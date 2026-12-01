@@ -29,7 +29,7 @@ Un sous-dossier de `app/components/` = un préfixe de nom (`ui/Button.vue` → `
 
 ## `layout/` — structure du site
 - `Header`.
-- `LanguageSwitcher` : bouton sur toute la carte + menu de liens `useSwitchLocalePath`, pas de `<select>` natif ; menu pleine largeur sous l'en-tête sur mobile, aligné à droite au bureau ; fermeture par Échap, clic extérieur ou changement de route.
+- `LanguageSwitcher` : bouton sur toute la carte + menu de liens `useSwitchLocalePath`, pas de `<select>` natif ; menu ancré sur le bord droit du bouton, de 168 px sur mobile (pour rester dans l'écran) et 200 px au bureau ; fermeture par Échap, clic extérieur ou changement de route.
 - `ExploreMenu`, `SearchBox` : voir [accueil-recherche.md](accueil-recherche.md). `AccountMenu` : voir [connexion-compte.md](connexion-compte.md).
 
 ## Autres dossiers
