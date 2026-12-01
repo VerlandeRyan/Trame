@@ -4,9 +4,15 @@ import { setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminListItem, AdminPage } from '~/utils/admin'
 import type { AuthState } from '~/utils/auth'
+import { createGate } from '~/test-support/gate'
 import CataloguePage from './index.vue'
 
 enableAutoUnmount(afterEach)
+
+// While set, the lists answer only once it is released: a test sees the loading state.
+let gate: Promise<void> | null = null
+/** The lists answer with a server error while set. */
+let listFails = false
 
 const WORKS: AdminPage<AdminListItem> = {
   items: [
@@ -47,10 +53,14 @@ beforeEach(() => {
   restoreFails = null
   removeFails = null
   draftCounts = { works: 2, people: 1, publishers: 0 }
+  gate = null
+  listFails = false
   for (const kind of ['works', 'people', 'publishers']) {
-    registerEndpoint(`/api/v1/admin/${kind}`, (event) => {
+    registerEndpoint(`/api/v1/admin/${kind}`, async (event) => {
       const query = Object.fromEntries(new URL(event.path, 'http://localhost').searchParams)
       requests.push({ path: kind, query })
+      await gate
+      if (listFails) throw createError({ statusCode: 500, data: { code: 'INTERNAL_ERROR' } })
       // A later archive page that holds a single row.
       if (query.lifecycle === 'archived' && Number(query.page) > 1)
         return { items: [WORKS.items[1]], page: Number(query.page), pageSize: 20, total: 21 }
@@ -160,6 +170,64 @@ describe('page Catalogue d’administration', () => {
       path: 'works',
       query: { lifecycle: 'active', page: '1', pageSize: '20' },
     })
+  })
+
+  it('montre des lignes squelettes pendant le chargement d’un onglet, puis les fiches', async () => {
+    const wrapper = await mountCatalogue()
+    expect(wrapper.find('[data-testid="admin-rows-skeleton"]').exists()).toBe(false)
+    const held = createGate()
+    gate = held.promise
+
+    await wrapper.get('[role="tab"]:nth-child(2)').trigger('click')
+
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="admin-rows-skeleton"]').exists()).toBe(true),
+    )
+    expect(wrapper.findAll('.rows-skeleton__row')).toHaveLength(2)
+    expect(wrapper.find('[data-testid="admin-rows"]').exists()).toBe(false)
+    expect(wrapper.get('.catalogue').attributes('aria-busy')).toBe('true')
+
+    held.release()
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="admin-rows-skeleton"]').exists()).toBe(false),
+    )
+    expect(wrapper.get('.catalogue').attributes('aria-busy')).toBe('false')
+  })
+
+  it('remplace les anciennes lignes par une erreur quand un autre onglet ne charge pas', async () => {
+    const wrapper = await mountCatalogue()
+    listFails = true
+
+    await wrapper.get('[role="tab"]:nth-child(2)').trigger('click')
+
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="admin-list-error"]').exists()).toBe(true),
+    )
+    expect(wrapper.find('[data-testid="admin-rows"]').exists()).toBe(false)
+
+    listFails = false
+    await wrapper.get('[data-testid="admin-list-retry"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="admin-list-error"]').exists()).toBe(false),
+    )
+  })
+
+  it('garde les lignes en place quand la liste se relit après une écriture', async () => {
+    const wrapper = await mountCatalogue('/admin/catalogue?lifecycle=archived')
+    const held = createGate()
+    gate = held.promise
+
+    await wrapper.get('[data-testid="admin-restore"]').trigger('click')
+    await wrapper
+      .get('[data-testid="restore-confirm"] [data-testid="confirm-accept"]')
+      .trigger('click')
+    await vi.waitFor(() => expect(writes).toEqual(['restore']))
+
+    expect(wrapper.find('[data-testid="admin-rows-skeleton"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="admin-rows"]').exists()).toBe(true)
+
+    held.release()
+    await flushPromises()
   })
 
   it('montre quatre onglets, avec le nombre d’archives', async () => {

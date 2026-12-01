@@ -75,15 +75,24 @@ export async function useReadingList(
     (page) => {
       items.value = page?.items ?? []
       total.value = page?.total ?? 0
-      statusCounts.value = page?.statusCounts ?? { ...NO_STATUS_COUNTS }
-      totals.value = page?.totals ?? { chaptersRead: 0, volumesRead: 0 }
+      // A failed read keeps the last known tab counts and totals: they describe the whole list,
+      // not the query that failed.
+      if (page) {
+        statusCounts.value = page.statusCounts
+        totals.value = page.totals
+      }
       loadedPages = page ? 1 : 0
       hasLoadMoreFailed.value = false
     },
     { immediate: true },
   )
 
-  const hasMore = computed(() => hasMorePages(items.value.length, total.value))
+  // No next page while the first one reloads: the rows still on screen belong to the previous query.
+  const hasMore = computed(
+    () => status.value !== 'pending' && hasMorePages(items.value.length, total.value),
+  )
+  const isLoadingQuery = useIsLoadingNewQuery(status, firstPageQuery, SKELETON_DELAY_MS)
+  const hasFailedQuery = useHasFailedNewQuery(status, firstPageQuery)
 
   /** Appends the next page, skipping works already shown. */
   async function loadMore() {
@@ -195,6 +204,8 @@ export async function useReadingList(
     statusCounts,
     totals,
     status,
+    isLoadingQuery,
+    hasFailedQuery,
     error,
     isBusy,
     isLoadingMore,

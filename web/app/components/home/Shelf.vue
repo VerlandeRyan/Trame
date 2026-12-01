@@ -85,26 +85,8 @@ function ratingLabel(work: ShelfWork): string | null {
   font-weight: 700;
 }
 
-// A single row: as many works as the width allows, sharing it. The following ones wrap onto
-// zero-height rows, so they are hidden, never cut in two.
 .shelf__list {
-  --shelf-item: 104px;
-
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--shelf-item), 1fr));
-  grid-template-rows: auto;
-  grid-auto-rows: 0;
-  gap: 0 12px;
-  // Compensating margin: `overflow: hidden` must not clip the covers' shadow or lift.
-  margin: -4px -4px 0 0;
-  padding: 4px 4px 0 0;
-  overflow: hidden;
-
-  @media (min-width: 768px) {
-    --shelf-item: 136px;
-
-    gap: 0 16px;
-  }
+  @include shelf-tracks;
 }
 
 .shelf__item {

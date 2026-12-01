@@ -49,6 +49,17 @@ const searchPlaceholder = computed(() =>
 
 const unit = ref<'chapters' | 'volumes'>('chapters')
 const isLoading = computed(() => list.status.value === 'pending')
+/** A new tab, search or sort is loading: placeholders replace the rows. */
+const isReplacingRows = list.isLoadingQuery
+/** Placeholders per view: one per work shown before the reload. */
+const skeletonRows = computed(() =>
+  skeletonCount(list.items.value.length, SKELETON_MAX_ROWS, SKELETON_ROWS),
+)
+const skeletonGridItems = computed(() =>
+  skeletonCount(list.items.value.length, SKELETON_MAX_GRID_ITEMS, SKELETON_GRID_ITEMS),
+)
+const results = ref<HTMLElement | null>(null)
+const resultsMinHeight = useKeepHeightWhileLoading(results, isReplacingRows)
 const isEmpty = computed(
   () =>
     countEntriesOfAllStatuses(list.statusCounts.value) === 0 &&
@@ -89,7 +100,7 @@ const sentinel = useLoadMoreOnScroll(list)
     />
 
     <UiStatePanel
-      v-else-if="list.error.value && !list.items.value.length"
+      v-else-if="list.error.value && !list.items.value.length && !list.hasFailedQuery.value"
       tone="error"
       :title="t('errorPage.title')"
       :text="t('list.loadError')"
@@ -138,33 +149,60 @@ const sentinel = useLoadMoreOnScroll(list)
         />
       </div>
 
-      <UiStatePanel
-        v-if="!list.items.value.length"
-        :title="t('list.noMatch')"
-        :text="t('list.noMatchText')"
-      />
-      <div
-        v-else-if="state.view === 'grid'"
-        class="member-list__grid"
-        data-testid="member-list-grid"
-      >
-        <ListGridItem
-          v-for="item in list.items.value"
-          :key="item.work.id"
-          :item="item"
-          :unit="unit"
-          is-read-only
+      <div ref="results" :style="{ minHeight: resultsMinHeight }">
+        <UiStatePanel
+          v-if="list.hasFailedQuery.value"
+          tone="error"
+          :title="t('errorPage.title')"
+          :text="t('list.loadError')"
+          data-testid="member-list-query-error"
+        >
+          <UiButton data-testid="member-list-query-retry" @click="list.refresh()">
+            {{ t('list.retry') }}
+          </UiButton>
+        </UiStatePanel>
+
+        <UiStatePanel
+          v-else-if="!list.items.value.length && !isReplacingRows"
+          :title="t('list.noMatch')"
+          :text="t('list.noMatchText')"
         />
-      </div>
-      <div v-else class="member-list__table" data-testid="member-list-table">
-        <div class="member-list__columns" aria-hidden="true">
-          <span>{{ t('list.headerWork') }}</span>
-          <span>{{ t('list.headerStatus') }}</span>
-          <span class="member-list__center">{{ t('counter.chapters.label') }}</span>
-          <span class="member-list__center">{{ t('counter.volumes.label') }}</span>
-          <span>{{ t('list.headerRating') }}</span>
+        <div
+          v-else-if="state.view === 'grid'"
+          class="member-list__grid"
+          data-testid="member-list-grid"
+        >
+          <template v-if="isReplacingRows">
+            <ListGridItemSkeleton v-for="slot in skeletonGridItems" :key="slot" />
+          </template>
+          <ListGridItem
+            v-for="item in list.items.value"
+            v-else
+            :key="item.work.id"
+            :item="item"
+            :unit="unit"
+            is-read-only
+          />
         </div>
-        <ListRow v-for="item in list.items.value" :key="item.work.id" :item="item" is-read-only />
+        <div v-else class="member-list__table" data-testid="member-list-table">
+          <div class="member-list__columns" aria-hidden="true">
+            <span>{{ t('list.headerWork') }}</span>
+            <span>{{ t('list.headerStatus') }}</span>
+            <span class="member-list__center">{{ t('counter.chapters.label') }}</span>
+            <span class="member-list__center">{{ t('counter.volumes.label') }}</span>
+            <span>{{ t('list.headerRating') }}</span>
+          </div>
+          <template v-if="isReplacingRows">
+            <ListRowSkeleton v-for="slot in skeletonRows" :key="slot" is-read-only />
+          </template>
+          <ListRow
+            v-for="item in list.items.value"
+            v-else
+            :key="item.work.id"
+            :item="item"
+            is-read-only
+          />
+        </div>
       </div>
 
       <div ref="sentinel" class="member-list__more" data-testid="member-list-more">
@@ -320,13 +358,7 @@ const sentinel = useLoadMoreOnScroll(list)
 }
 
 .member-list__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: var(--space-3);
-
-  @media (min-width: 768px) {
-    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-  }
+  @include list-grid-tracks;
 }
 
 .member-list__more {

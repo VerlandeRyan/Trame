@@ -101,6 +101,17 @@ const isEmptyList = computed(
     !list.error.value,
 )
 const isLoading = computed(() => list.status.value === 'pending')
+/** A new tab, search or sort is loading: placeholders replace the rows. */
+const isReplacingRows = list.isLoadingQuery
+/** Placeholders per view: one per work shown before the reload. */
+const skeletonRows = computed(() =>
+  skeletonCount(list.items.value.length, SKELETON_MAX_ROWS, SKELETON_ROWS),
+)
+const skeletonGridItems = computed(() =>
+  skeletonCount(list.items.value.length, SKELETON_MAX_GRID_ITEMS, SKELETON_GRID_ITEMS),
+)
+const results = ref<HTMLElement | null>(null)
+const resultsMinHeight = useKeepHeightWhileLoading(results, isReplacingRows)
 
 const sentinel = useLoadMoreOnScroll(list)
 </script>
@@ -119,7 +130,7 @@ const sentinel = useLoadMoreOnScroll(list)
     </header>
 
     <UiStatePanel
-      v-if="list.error.value && !list.items.value.length"
+      v-if="list.error.value && !list.items.value.length && !list.hasFailedQuery.value"
       tone="error"
       :title="t('errorPage.title')"
       :text="t('list.loadError')"
@@ -180,17 +191,33 @@ const sentinel = useLoadMoreOnScroll(list)
         </p>
       </div>
 
-      <div class="list__results" :class="{ 'list__results--loading': isLoading }">
+      <div ref="results" class="list__results" :style="{ minHeight: resultsMinHeight }">
         <UiStatePanel
-          v-if="!list.items.value.length"
+          v-if="list.hasFailedQuery.value"
+          tone="error"
+          :title="t('errorPage.title')"
+          :text="t('list.loadError')"
+          data-testid="list-query-error"
+        >
+          <UiButton data-testid="list-query-retry" @click="list.refresh()">
+            {{ t('list.retry') }}
+          </UiButton>
+        </UiStatePanel>
+
+        <UiStatePanel
+          v-else-if="!list.items.value.length && !isReplacingRows"
           :title="t('list.noMatch')"
           :text="t('list.noMatchText')"
           data-testid="list-no-match"
         />
 
         <div v-else-if="state.view === 'grid'" class="list__grid" data-testid="list-grid">
+          <template v-if="isReplacingRows">
+            <ListGridItemSkeleton v-for="slot in skeletonGridItems" :key="slot" />
+          </template>
           <ListGridItem
             v-for="item in list.items.value"
+            v-else
             :key="item.work.id"
             :item="item"
             :unit="unit"
@@ -207,8 +234,12 @@ const sentinel = useLoadMoreOnScroll(list)
             <span>{{ t('list.headerRating') }}</span>
             <span />
           </div>
+          <template v-if="isReplacingRows">
+            <ListRowSkeleton v-for="slot in skeletonRows" :key="slot" />
+          </template>
           <ListRow
             v-for="item in list.items.value"
+            v-else
             :key="item.work.id"
             :item="item"
             :counter-key="counterKey"
@@ -373,13 +404,8 @@ const sentinel = useLoadMoreOnScroll(list)
   font-size: 0.75rem;
 }
 
-// While loading, the previous list stays displayed, faded.
-.list__results--loading {
-  opacity: 0.5;
-}
-
 .list__table {
-  --list-columns: minmax(0, 1fr) 9rem 8.5rem 8.5rem 4.5rem 6.5rem;
+  @include list-table-columns;
 
   border: var(--border);
   border-radius: var(--radius);
@@ -407,13 +433,7 @@ const sentinel = useLoadMoreOnScroll(list)
 }
 
 .list__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: var(--space-3);
-
-  @media (min-width: 768px) {
-    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-  }
+  @include list-grid-tracks;
 }
 
 .list__more {

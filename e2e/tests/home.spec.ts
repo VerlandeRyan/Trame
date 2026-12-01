@@ -1,7 +1,19 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { waitForHydration } from '../support/hydration.js'
 
 // Données de démo (db/demo-data.sql) : À la une = Hollow Tide, Crépuscule, Aube ; mieux notées = 3 œuvres.
+// Hollow Tide (12 ajouts) et Crépuscule (9) gardent leur place quoi que fassent les autres specs.
+const FIRST_FEATURED = 'Marée creuse'
+const SECOND_FEATURED = 'Étoile Vagabonde – Crépuscule'
+
+/**
+ * Attend la troisième œuvre de « À la une » et renvoie son titre. Aube (5 ajouts) peut y être
+ * dépassée par une œuvre à laquelle d'autres specs ajoutent des entrées au même moment.
+ */
+async function readThirdFeatured(title: Locator): Promise<string> {
+  await expect(title).toHaveText(new RegExp(`^(?!(${FIRST_FEATURED}|${SECOND_FEATURED})$).+`))
+  return (await title.textContent()) ?? ''
+}
 test("accueil en français, sans préfixe d'URL", async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr-FR')
@@ -177,14 +189,15 @@ test('« À la une » : les œuvres populaires de la semaine, avec précédent e
   await waitForHydration(page)
   const title = page.getByTestId('featured-title')
 
-  await expect(title).toHaveText('Marée creuse')
+  await expect(title).toHaveText(FIRST_FEATURED)
   await page.getByTestId('featured-next').click()
-  await expect(title).toHaveText('Étoile Vagabonde – Crépuscule')
+  await expect(title).toHaveText(SECOND_FEATURED)
   await page.getByTestId('featured-dot').nth(2).click()
-  await expect(title).toHaveText('Étoile Vagabonde – Aube')
+  const third = await readThirdFeatured(title)
 
   await page.getByTestId('featured-open').click()
-  await expect(page).toHaveURL(/\/work\/9-etoile-vagabonde-aube$/)
+  await expect(page).toHaveURL(/\/work\/\d+-[a-z-]+$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(third)
 })
 
 test('« À la une » : le changement d’œuvre est animé, sans mouvement si l’animation est réduite', async ({
@@ -198,12 +211,12 @@ test('« À la une » : le changement d’œuvre est animé, sans mouvement si l
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await expect(next).toHaveCSS('transition-duration', /^0\.12s/)
   await next.click()
-  await expect(title).toHaveText('Étoile Vagabonde – Crépuscule')
+  await expect(title).toHaveText(SECOND_FEATURED)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(next).toHaveCSS('transition-duration', '0s')
   await page.getByTestId('featured-next').click()
-  await expect(title).toHaveText('Étoile Vagabonde – Aube')
+  await readThirdFeatured(title)
 })
 
 test('« À la une » : chaque pastille mène à son œuvre, y compris celle du milieu', async ({
@@ -215,11 +228,11 @@ test('« À la une » : chaque pastille mène à son œuvre, y compris celle du 
   const dots = page.getByTestId('featured-dot')
 
   await dots.nth(1).click()
-  await expect(title).toHaveText('Étoile Vagabonde – Crépuscule')
+  await expect(title).toHaveText(SECOND_FEATURED)
   await dots.nth(2).click()
-  await expect(title).toHaveText('Étoile Vagabonde – Aube')
+  await readThirdFeatured(title)
   await dots.nth(0).click()
-  await expect(title).toHaveText('Marée creuse')
+  await expect(title).toHaveText(FIRST_FEATURED)
 })
 
 // Régression : des zones tactiles invisibles qui se recouvraient faisaient capter le clic de la

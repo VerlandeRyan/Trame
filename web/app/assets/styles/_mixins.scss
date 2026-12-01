@@ -316,3 +316,166 @@ $tilt-tiers: (
     box-shadow: $overflow;
   }
 }
+
+// Box of a search result: `SearchResultItem` and its loading placeholder share it, so the page
+// does not move when the results arrive.
+@mixin result-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+
+  @media (min-width: 768px) {
+    gap: 14px;
+  }
+}
+
+// Footprint of the "Add" button of a result, and of the placeholder that holds its place.
+@mixin result-action-size {
+  width: 44px;
+  min-height: 36px;
+
+  @media (min-width: 768px) {
+    width: 92px;
+  }
+
+  @media (pointer: coarse) {
+    min-height: var(--touch);
+  }
+}
+
+// Frame of a cover (`WorkCover`) and of its loading placeholder.
+@mixin cover-frame {
+  aspect-ratio: 2 / 3;
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+// Grid of a reading-list row (`ListRow`) and of its placeholder: a card on mobile, the columns of
+// the page header (`--list-columns`) from 1024 px.
+@mixin list-row-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px dashed var(--color-rule);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: var(--list-columns);
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+// Cover and title of a list row: on mobile they are cells of the row grid, from 1024 px they share
+// the first column.
+@mixin list-row-work {
+  display: contents;
+
+  @media (min-width: 1024px) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+}
+
+// Cover cell of a list row: spans the three lines on mobile.
+@mixin list-row-cover {
+  grid-row: 1 / span 3;
+  align-self: start;
+
+  @media (min-width: 1024px) {
+    grid-row: auto;
+  }
+}
+
+// Title cell of a list row: shares the first line with the edit button on mobile.
+@mixin list-row-title {
+  grid-row: 1;
+  grid-column: 2 / -1;
+  min-width: 0;
+  padding-right: var(--touch);
+
+  @media (min-width: 1024px) {
+    grid-row: auto;
+    grid-column: auto;
+    padding-right: 0;
+  }
+}
+
+// Columns of the "My list" table, given to its header and rows (`--list-columns`).
+@mixin list-table-columns {
+  --list-columns: minmax(0, 1fr) 9rem 8.5rem 8.5rem 4.5rem 6.5rem;
+}
+
+// Covers of a list in grid view, and of its placeholders.
+@mixin list-grid-tracks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--space-3);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  }
+}
+
+// Frame of the administration catalogue table, shared by its rows and its loading placeholder.
+@mixin admin-rows-frame {
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+// A line of that table (heading or row): the columns in `--rows-columns`.
+@mixin admin-rows-line {
+  display: grid;
+  grid-template-columns: var(--rows-columns);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+}
+
+// Heading line of that table.
+@mixin admin-rows-head {
+  border-bottom: var(--border);
+  color: var(--color-ink-soft);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+// Dashed rule between two rows of that table (include it in the row rule).
+@mixin admin-rows-separator {
+  & + & {
+    border-top: 1px dashed var(--color-ink-soft);
+  }
+}
+
+// Single row of covers of a home shelf, and of its placeholders: as many as the width allows,
+// sharing it. The following ones wrap onto zero-height rows, so they are hidden, never cut in two.
+@mixin shelf-tracks {
+  --shelf-item: 104px;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--shelf-item), 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: 0;
+  gap: 0 12px;
+  // Compensating margin: `overflow: hidden` must not clip the covers' shadow or lift.
+  margin: -4px -4px 0 0;
+  padding: 4px 4px 0 0;
+  overflow: hidden;
+
+  @media (min-width: 768px) {
+    --shelf-item: 136px;
+
+    gap: 0 16px;
+  }
+}

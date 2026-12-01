@@ -111,8 +111,16 @@ async function navigateToSearch(
   )
 }
 
-// While loading, the previous list stays displayed, faded.
 const loading = computed(() => status.value === 'pending')
+// A new search, filter, sort, page or language: placeholders stand in for the results (the heading
+// keeps the previous count). A retry of the same search keeps the results in place.
+const isReplacingResults = useIsLoadingNewQuery(status, computed(searchKey), SKELETON_DELAY_MS)
+/** One placeholder per result shown before the reload. */
+const skeletonRows = computed(() =>
+  skeletonCount(data.value?.works.items.length ?? 0, SKELETON_MAX_ROWS, SKELETON_ROWS),
+)
+const resultsPanel = ref<{ $el: HTMLElement } | null>(null)
+const resultsMinHeight = useKeepHeightWhileLoading(resultsPanel, isReplacingResults)
 
 const filtersOpen = ref(false)
 const sheetFilters = ref<{ allOpen: boolean; setAll: (open: boolean) => void } | null>(null)
@@ -215,11 +223,7 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
           />
         </aside>
 
-        <section
-          class="search-page__results"
-          :class="{ 'search-page__results--loading': loading }"
-          :aria-busy="loading"
-        >
+        <section class="search-page__results" :aria-busy="loading">
           <header class="search-page__head">
             <!-- Only the number of results is announced to screen readers. -->
             <h1 class="search-page__count" aria-live="polite" data-testid="search-count">
@@ -278,7 +282,7 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
           </div>
 
           <UiStatePanel
-            v-if="total === 0"
+            v-if="!isReplacingResults && total === 0"
             :title="
               chips.length > 0 && query === ''
                 ? t('search.noResultFilters')
@@ -294,8 +298,24 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
             </UiButton>
           </UiStatePanel>
 
-          <UiPanel v-else class="search-page__list">
-            <ul class="search-page__items">
+          <UiPanel
+            v-else
+            ref="resultsPanel"
+            class="search-page__list"
+            :style="{ minHeight: resultsMinHeight }"
+          >
+            <!-- Hidden as a whole: five empty list items would still be announced. -->
+            <ul
+              v-if="isReplacingResults"
+              class="search-page__items"
+              aria-hidden="true"
+              data-testid="search-skeleton"
+            >
+              <li v-for="slot in skeletonRows" :key="slot">
+                <SearchResultSkeleton />
+              </li>
+            </ul>
+            <ul v-else class="search-page__items">
               <li v-for="work in data.works.items" :key="work.id">
                 <SearchResultItem
                   :work="work"
@@ -308,7 +328,7 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
             </ul>
           </UiPanel>
           <UiPagination
-            v-if="total > 0"
+            v-if="total > 0 && !isReplacingResults"
             class="search-page__pagination"
             :page="state.page"
             :pages="pages"
@@ -418,17 +438,6 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
 
 .search-page__results {
   min-width: 0;
-}
-
-.search-page__results--loading {
-  opacity: 0.55;
-  transition: opacity 0.15s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search-page__results--loading {
-    transition: none;
-  }
 }
 
 .search-page__count {

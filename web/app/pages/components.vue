@@ -276,6 +276,17 @@ const tabs = computed(() => [
       </AdminNamesakeNotice>
     </section>
 
+    <section class="gallery__section" data-testid="gallery-skeletons">
+      <h2>{{ t('gallery.skeletons') }}</h2>
+      <UiPanel><SearchResultSkeleton /></UiPanel>
+      <UiPanel class="gallery__skeleton-rows"><ListRowSkeleton /></UiPanel>
+      <div class="gallery__skeleton-grid">
+        <ListGridItemSkeleton v-for="slot in 3" :key="slot" />
+      </div>
+      <AdminRowsSkeleton kind="people" />
+      <HomeBodySkeleton :featured-count="1" :recent-count="8" :top-rated-count="3" />
+    </section>
+
     <UiStatePanel :title="t('gallery.emptyTitle')" :text="t('gallery.emptyText')" />
     <UiStatePanel tone="error" :title="t('errorPage.title')" :text="t('errorPage.text')" />
     <UiFormError>{{ t('error.HANDLE_TAKEN') }}</UiFormError>
@@ -296,6 +307,8 @@ const tabs = computed(() => [
 </template>
 
 <style scoped lang="scss">
+@use '~/assets/styles/mixins' as *;
+
 .gallery,
 .gallery__section {
   display: grid;
@@ -326,6 +339,16 @@ const tabs = computed(() => [
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.gallery__skeleton-rows {
+  @include list-table-columns;
+}
+
+.gallery__skeleton-grid {
+  @include list-grid-tracks;
+
+  max-width: 480px;
 }
 
 @media (min-width: 768px) {

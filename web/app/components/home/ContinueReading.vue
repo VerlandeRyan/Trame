@@ -8,7 +8,9 @@ import { coverUrl, workSlug } from '~/utils/work'
  * "Continue reading" strip of the signed-in hero: the works in progress, with a +1 that counts a
  * chapter (or a volume for a work followed by volumes); finishing the work asks for confirmation.
  */
-const props = defineProps<{ entries: ListedEntry[] }>()
+const props = withDefaults(defineProps<{ entries: ListedEntry[]; isLoading?: boolean }>(), {
+  isLoading: false,
+})
 // Cards side by side between 768 and 1023 px (see the style).
 const TABLET_COLUMNS = 2
 const { t, te } = useI18n()
@@ -52,6 +54,7 @@ const addOneLabel = (item: ListedEntry) =>
       '--continue-reading-count-tablet': Math.min(items.length, TABLET_COLUMNS),
     }"
     :aria-labelledby="headingId"
+    :aria-busy="isLoading"
     data-testid="home-continue-reading"
   >
     <div class="continue-reading__header">
@@ -68,8 +71,25 @@ const addOneLabel = (item: ListedEntry) =>
     </div>
 
     <ul class="continue-reading__list">
+      <!-- Reloading: one placeholder card per work, in the same box as a real card. -->
+      <template v-if="isLoading">
+        <li
+          v-for="item in items"
+          :key="item.work.id"
+          class="continue-reading__item"
+          aria-hidden="true"
+        >
+          <UiSkeleton shape="cover" size="sm" class="continue-reading__cover" />
+          <div class="continue-reading__text">
+            <UiSkeleton class="continue-reading__skeleton-title" />
+            <UiSkeleton class="continue-reading__skeleton-progress" />
+          </div>
+          <UiSkeleton shape="button" class="continue-reading__skeleton-add" />
+        </li>
+      </template>
       <li
         v-for="item in items"
+        v-else
         :key="item.work.id"
         class="continue-reading__item"
         data-testid="continue-reading-work"
@@ -235,6 +255,23 @@ const addOneLabel = (item: ListedEntry) =>
   color: var(--color-ink);
   font-size: 0.6875rem;
   font-weight: 800;
+}
+
+.continue-reading__skeleton-title {
+  width: 70%;
+  height: 1rem;
+}
+
+.continue-reading__skeleton-progress {
+  width: 50%;
+  height: 0.8125rem;
+  margin-top: 8px;
+}
+
+.continue-reading__skeleton-add {
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
 }
 
 .continue-reading__add-one {

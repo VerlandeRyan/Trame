@@ -129,60 +129,28 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
 
 .row {
   position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3);
-  border-bottom: 1px dashed var(--color-rule);
 
-  &:last-child {
-    border-bottom: 0;
-  }
-
-  // Desktop: the columns of the `pages/list.vue` header (`--list-columns`).
-  @media (min-width: 1024px) {
-    grid-template-columns: var(--list-columns);
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-  }
+  @include list-row-grid;
 }
 
 .row__work {
-  display: contents;
-
-  @media (min-width: 1024px) {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-  }
+  @include list-row-work;
 }
 
 .row__cover {
   display: block;
-  grid-row: 1 / span 3;
-  align-self: start;
+
+  @include list-row-cover;
 
   @media (min-width: 1024px) {
     flex: none;
-    grid-row: auto;
   }
 }
 
 // Rows placed by hand on mobile: the edit button shares the first row, and
 // automatic placement would push the title under the cover.
 .row__title-block {
-  grid-row: 1;
-  grid-column: 2 / -1;
-  min-width: 0;
-  padding-right: var(--touch);
-
-  @media (min-width: 1024px) {
-    grid-row: auto;
-    grid-column: auto;
-    padding-right: 0;
-  }
+  @include list-row-title;
 }
 
 .row__title {

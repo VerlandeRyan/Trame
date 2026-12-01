@@ -85,11 +85,13 @@ async function loadHomeBlocks(): Promise<HomeData> {
   }
 }
 
-const { data } = await useAsyncData<HomeData>(
-  () => `home-${locale.value}-${member.value ? 'member' : 'visitor'}`,
-  loadHomeBlocks,
-  { watch: [locale, member] },
-)
+/** Cache key of the home blocks: they depend on the language and on being signed in. */
+const homeKey = () => `home-${locale.value}-${member.value ? 'member' : 'visitor'}`
+const { data, status } = await useAsyncData<HomeData>(homeKey, loadHomeBlocks, {
+  watch: [locale, member],
+})
+/** A new language or session is loading: placeholders stand in for the featured work and shelves. */
+const isReloadingBlocks = useIsLoadingNewQuery(status, computed(homeKey), SKELETON_DELAY_MS)
 
 const isReadingListEmpty = computed(() => data.value?.continueReading?.isReadingListEmpty === true)
 
@@ -180,29 +182,39 @@ useHead({ title: () => t('app.name') })
       <HomeContinueReading
         v-if="data?.continueReading && !isReadingListEmpty"
         :entries="data.continueReading.items"
+        :is-loading="isReloadingBlocks"
         class="home__continue-reading"
       />
 
       <HomePitch v-if="!member" class="home__pitch" />
     </section>
 
-    <div class="home__body">
-      <HomeFeatured v-if="data?.featured.length" :works="data.featured" />
-
-      <HomeShelf
-        v-if="data?.recent.length"
-        test-id="home-recent"
-        :title="t('home.recent.title')"
-        :works="data.recent"
-        :see-all-to="{ path: localePath('/search'), query: { sort: 'recent' } }"
+    <div class="home__body" :aria-busy="isReloadingBlocks">
+      <HomeBodySkeleton
+        v-if="isReloadingBlocks"
+        :featured-count="data?.featured.length ?? 0"
+        :recent-count="data?.recent.length ?? 0"
+        :top-rated-count="data?.topRated.length ?? 0"
       />
 
-      <HomeShelf
-        v-if="data?.topRated.length"
-        test-id="home-top-rated"
-        :title="t('home.topRated.title')"
-        :works="data.topRated"
-      />
+      <template v-else>
+        <HomeFeatured v-if="data?.featured.length" :works="data.featured" />
+
+        <HomeShelf
+          v-if="data?.recent.length"
+          test-id="home-recent"
+          :title="t('home.recent.title')"
+          :works="data.recent"
+          :see-all-to="{ path: localePath('/search'), query: { sort: 'recent' } }"
+        />
+
+        <HomeShelf
+          v-if="data?.topRated.length"
+          test-id="home-top-rated"
+          :title="t('home.topRated.title')"
+          :works="data.topRated"
+        />
+      </template>
 
       <!-- Inactive until proposing a work exists (sign-in required). -->
       <UiPanel class="home__missing" data-testid="home-missing">

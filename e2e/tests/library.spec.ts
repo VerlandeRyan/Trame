@@ -101,6 +101,8 @@ test('ajouter une œuvre, la faire avancer, la noter, la dater, puis la retirer'
       response.ok(),
   )
   await page.getByTestId('library-finished').fill('2026-03-04')
+  // WebKit only fires `change` on a date field when it loses the focus.
+  await page.getByTestId('library-finished').blur()
   await dateSaved
 
   // Tout est enregistré : rechargée, la fiche retrouve ses valeurs.
