@@ -51,6 +51,19 @@ describe('galerie de composants', () => {
     expect((wrapper.get('#gallery-search').element as HTMLInputElement).value).toBe('manga')
   })
 
+  it('présente les squelettes de chargement, ignorés des lecteurs d’écran', async () => {
+    const wrapper = await mountSuspended(ComponentsPage)
+    const section = wrapper.get('[data-testid="gallery-skeletons"]')
+
+    expect(section.get('h2').text()).toBe('Squelettes de chargement')
+    expect(section.find('[data-testid="home-skeleton"]').exists()).toBe(true)
+    // Search result, list row and three grid covers, then the featured work and 8 + 3 shelf covers.
+    expect(section.findAll('.skeleton--cover')).toHaveLength(5 + 1 + 11)
+    expect(section.find('[data-testid="admin-rows-skeleton"]').exists()).toBe(true)
+    expect(section.findAll('[aria-hidden="true"]').length).toBeGreaterThan(0)
+    expect(section.find('a, button').exists()).toBe(false)
+  })
+
   it('montre un bouton par statut de lecture', async () => {
     const wrapper = await mountSuspended(ComponentsPage)
     const labels = wrapper.findAll('button').map((button) => button.text())

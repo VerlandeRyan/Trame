@@ -33,8 +33,11 @@ const suggestions = ref<WorkPage | null>(null)
 const open = ref(false)
 const activeIndex = ref(-1)
 const root = ref<HTMLElement | null>(null)
+/** The suggestions are late: placeholders stand in for them. */
+const isLoading = ref(false)
 
 let timer: ReturnType<typeof setTimeout> | undefined
+let loadingTimer: ReturnType<typeof setTimeout> | undefined
 // Only the latest request counts.
 let latestRequest = 0
 // Avoids repeating a request already made or running when the menu reopens.
@@ -54,6 +57,7 @@ const activeId = computed(() =>
 function close() {
   open.value = false
   activeIndex.value = -1
+  stopLoading()
 }
 
 /** Localised address of a work page. */
@@ -76,6 +80,9 @@ function formatWorkSummary(work: WorkPage['items'][number]): string {
 async function load(text: string) {
   const request = ++latestRequest
   pendingFor = text
+  // A fast answer never shows the placeholders.
+  clearTimeout(loadingTimer)
+  loadingTimer = setTimeout(() => (isLoading.value = true), SKELETON_DELAY_MS)
   try {
     const page = await api.request<WorkPage>('/works', {
       query: { q: text, lang: locale.value, pageSize: SUGGESTION_COUNT },
@@ -89,8 +96,17 @@ async function load(text: string) {
     // Suggestions are optional: Enter always leads to the results.
     if (request === latestRequest) close()
   } finally {
-    if (request === latestRequest) pendingFor = ''
+    if (request === latestRequest) {
+      pendingFor = ''
+      stopLoading()
+    }
   }
+}
+
+/** Drops the placeholders and the timer that would show them. */
+function stopLoading() {
+  clearTimeout(loadingTimer)
+  isLoading.value = false
 }
 
 /** Requests suggestions after a pause in typing; text that is too short clears them. */
@@ -130,7 +146,7 @@ function move(step: 1 | -1) {
 // Escape does not clear the field (Chrome's behaviour); with the menu closed, the event bubbles up to the header.
 /** Closes the open suggestions on Escape. */
 function onEscape(event: KeyboardEvent) {
-  if (!expanded.value) return
+  if (!expanded.value && !isLoading.value) return
   event.preventDefault()
   close()
 }
@@ -169,6 +185,7 @@ onMounted(() => document.addEventListener('pointerdown', onPointerDown))
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPointerDown)
   clearTimeout(timer)
+  clearTimeout(loadingTimer)
 })
 watch(
   () => route.fullPath,
@@ -198,7 +215,7 @@ watch(
         :placeholder="props.placeholder ?? t('nav.searchPlaceholder')"
         aria-autocomplete="list"
         :aria-expanded="expanded"
-        :aria-controls="listboxId"
+        :aria-controls="isLoading ? undefined : listboxId"
         :aria-activedescendant="activeId"
         data-testid="search-input"
         @input="onInput"
@@ -221,15 +238,35 @@ watch(
     </form>
 
     <ul
-      v-show="expanded"
+      v-show="expanded || isLoading"
       :id="listboxId"
       class="search-box__menu"
-      role="listbox"
+      :role="isLoading ? undefined : 'listbox'"
       :aria-label="t('search.suggestions')"
+      :aria-busy="isLoading"
       data-testid="search-suggestions"
     >
+      <template v-if="isLoading">
+        <li
+          v-for="slot in SUGGESTION_COUNT"
+          :key="slot"
+          class="search-box__option"
+          aria-hidden="true"
+          data-testid="search-suggestions-skeleton"
+        >
+          <UiSkeleton shape="cover" size="sm" />
+          <span class="search-box__text">
+            <UiSkeleton class="search-box__skeleton-title" />
+            <UiSkeleton class="search-box__skeleton-meta" />
+          </span>
+        </li>
+        <li class="search-box__option search-box__option--all" aria-hidden="true">
+          <UiSkeleton class="search-box__skeleton-all" />
+        </li>
+      </template>
       <li
         v-for="(work, index) in items"
+        v-else
         :id="`${uid}-option-${index}`"
         :key="work.id"
         role="option"
@@ -246,6 +283,7 @@ watch(
         </span>
       </li>
       <li
+        v-if="!isLoading"
         :id="`${uid}-option-${items.length}`"
         role="option"
         class="search-box__option search-box__option--all"
@@ -284,6 +322,25 @@ watch(
   left: 12px;
   color: var(--color-ink-soft);
   pointer-events: none;
+}
+
+// Fixed widths: the text cell shrinks to its content, which has none here.
+.search-box__skeleton-title {
+  width: 9rem;
+  max-width: 100%;
+  height: 1rem;
+  margin-bottom: 8px;
+}
+
+.search-box__skeleton-meta {
+  width: 14rem;
+  max-width: 100%;
+  height: 0.8125rem;
+}
+
+.search-box__skeleton-all {
+  width: 8rem;
+  height: 1rem;
 }
 
 // Label reserved for screen readers; the help text is the placeholder.

@@ -40,6 +40,31 @@ function mountContinueReading(entries: ListedEntry[]) {
   return mountSuspended(HomeContinueReading, { props: { entries } })
 }
 
+describe('HomeContinueReading en chargement', () => {
+  it('remplace chaque carte par un squelette, sans lien ni bouton, et garde le titre', async () => {
+    const wrapper = await mountSuspended(HomeContinueReading, {
+      props: { entries: [listed(1), listed(2)], isLoading: true },
+    })
+
+    expect(wrapper.findAll('.continue-reading__item .skeleton--cover')).toHaveLength(2)
+    expect(wrapper.find('[data-testid="continue-reading-work"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="continue-reading-add-one"]').exists()).toBe(false)
+    expect(wrapper.get('.continue-reading__title').text()).toBe('Reprendre la lecture')
+    expect(wrapper.get('[data-testid="home-continue-reading"]').attributes('aria-busy')).toBe(
+      'true',
+    )
+  })
+
+  it('montre les cartes réelles une fois chargé', async () => {
+    const wrapper = await mountSuspended(HomeContinueReading, {
+      props: { entries: [listed(1)], isLoading: false },
+    })
+
+    expect(wrapper.findAll('[data-testid="continue-reading-work"]')).toHaveLength(1)
+    expect(wrapper.find('.skeleton').exists()).toBe(false)
+  })
+})
+
 describe('HomeContinueReading', () => {
   beforeEach(() => {
     // Les annonces vivent dans l'état partagé : repartir de zéro à chaque test.

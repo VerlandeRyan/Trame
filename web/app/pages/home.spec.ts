@@ -1,7 +1,11 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { enableAutoUnmount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createGate } from '~/test-support/gate'
 import HomePage from './home.vue'
+
+// While set, the home endpoints answer only once it is released: a test sees the loading state.
+let gate: Promise<void> | null = null
 
 // Une page restée montée relit ses données quand la connexion change : elle fausserait le test suivant.
 enableAutoUnmount(afterEach)
@@ -39,10 +43,12 @@ describe("page d'accueil", () => {
     useRuntimeConfig().apiBase = ''
     failing = []
     empty = false
+    gate = null
     // Les données de la page sont gardées par clé entre deux montages : chaque test repart de zéro.
     clearNuxtData()
-    registerEndpoint('/api/v1/works/featured', () =>
-      respond('featured', {
+    registerEndpoint('/api/v1/works/featured', async () => {
+      await gate
+      return respond('featured', {
         items: empty
           ? []
           : [
@@ -53,8 +59,8 @@ describe("page d'accueil", () => {
                 isPopular: true,
               },
             ],
-      }),
-    )
+      })
+    })
     registerEndpoint('/api/v1/works/top-rated', () =>
       respond('top-rated', {
         items: empty
@@ -92,6 +98,29 @@ describe("page d'accueil", () => {
       'claque',
     ])
     expect(wrapper.find('[role="combobox"]').exists()).toBe(true)
+  })
+
+  it('montre des squelettes à la place des blocs quand la langue change, puis les œuvres', async () => {
+    const wrapper = await mountSuspended(HomePage)
+    expect(wrapper.find('[data-testid="home-skeleton"]').exists()).toBe(false)
+    const held = createGate()
+    gate = held.promise
+
+    await useNuxtApp().$i18n.setLocale('en')
+
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="home-skeleton"]').exists()).toBe(true),
+    )
+    expect(wrapper.find('[data-testid="home-featured"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="home-recent"]').exists()).toBe(false)
+    expect(wrapper.get('.home__body').attributes('aria-busy')).toBe('true')
+
+    held.release()
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="home-skeleton"]').exists()).toBe(false),
+    )
+    expect(wrapper.find('[data-testid="home-featured"]').exists()).toBe(true)
+    await useNuxtApp().$i18n.setLocale('fr')
   })
 
   it('affiche les cinq tampons de formats, masqués aux lecteurs d’écran', async () => {

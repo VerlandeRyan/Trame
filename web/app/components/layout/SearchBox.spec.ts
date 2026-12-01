@@ -1,8 +1,11 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NAVIGATION_TIMEOUT_MS } from '~~/vitest.support'
+import { createGate } from '~/test-support/gate'
 import LayoutSearchBox from './SearchBox.vue'
 
+// While set, the API answers only once it is released: a test sees the loading state.
+let gate: Promise<void> | null = null
 const requests: Record<string, unknown>[] = []
 let failing = false
 
@@ -21,9 +24,11 @@ const suggestion = (id: number, title: string) => ({
 beforeEach(() => {
   requests.length = 0
   failing = false
+  gate = null
   useRuntimeConfig().apiBase = ''
-  registerEndpoint('/api/v1/works', (event) => {
+  registerEndpoint('/api/v1/works', async (event) => {
     requests.push(Object.fromEntries(new URL(event.path, 'http://localhost').searchParams))
+    await gate
     if (failing) throw createError({ statusCode: 500, data: { code: 'INTERNAL_ERROR' } })
     return {
       items: [suggestion(1, 'Étoile Vagabonde'), suggestion(2, 'Étoile Brisée')],
@@ -63,6 +68,55 @@ describe('LayoutSearchBox', () => {
     expect(options[0]).toContain('Étoile Vagabonde')
     expect(options[0]).toContain('Série · Manga · Auteur A')
     expect(options[2]).toBe('Voir les 34 résultats')
+  })
+
+  it('montre trois suggestions squelettes quand la réponse tarde, puis les vraies', async () => {
+    const held = createGate()
+    gate = held.promise
+    const wrapper = await mountSuspended(LayoutSearchBox)
+
+    await typeInto(wrapper, 'étoile')
+
+    const skeleton = '[data-testid="search-suggestions-skeleton"]'
+    await vi.waitFor(() => expect(wrapper.find(skeleton).exists()).toBe(true))
+    expect(wrapper.findAll(`${skeleton} .skeleton--cover`)).toHaveLength(3)
+    expect(wrapper.find(skeleton).attributes('aria-hidden')).toBe('true')
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
+    expect(wrapper.get('input').attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('[data-testid="search-suggestions"]').attributes('aria-busy')).toBe('true')
+    // No empty listbox for assistive technology while only placeholders show.
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+    expect(wrapper.get('input').attributes('aria-controls')).toBeUndefined()
+
+    held.release()
+    await vi.waitFor(() => expect(wrapper.findAll('[role="option"]')).toHaveLength(3))
+    expect(wrapper.find(skeleton).exists()).toBe(false)
+    expect(wrapper.get('[role="listbox"]').attributes('aria-busy')).toBe('false')
+    expect(wrapper.get('input').attributes('aria-controls')).toBeDefined()
+  })
+
+  it('referme les suggestions squelettes avec Échap pendant le chargement', async () => {
+    const held = createGate()
+    gate = held.promise
+    const wrapper = await mountSuspended(LayoutSearchBox)
+    await typeInto(wrapper, 'étoile')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="search-suggestions-skeleton"]').exists()).toBe(true),
+    )
+
+    await wrapper.get('input').trigger('keydown.esc')
+
+    expect(wrapper.find('[data-testid="search-suggestions-skeleton"]').exists()).toBe(false)
+    held.release()
+  })
+
+  it('ne montre pas de squelette quand la réponse est rapide', async () => {
+    const wrapper = await mountSuspended(LayoutSearchBox)
+
+    await typeInto(wrapper, 'étoile')
+    await vi.waitFor(() => expect(wrapper.findAll('[role="option"]')).toHaveLength(3))
+
+    expect(wrapper.find('[data-testid="search-suggestions-skeleton"]').exists()).toBe(false)
   })
 
   it('la croix efface la saisie, referme les suggestions et rend le focus au champ', async () => {

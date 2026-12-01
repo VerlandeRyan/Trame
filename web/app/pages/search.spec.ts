@@ -1,7 +1,10 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createGate } from '~/test-support/gate'
 import SearchPage from './search.vue'
 
+// While set, the API answers only once it is released: a test sees the loading state.
+let gate: Promise<void> | null = null
 const requests: { path: string; query: Record<string, unknown> }[] = []
 let total = 34
 let failing = false
@@ -30,8 +33,10 @@ beforeEach(() => {
   failing = false
   approximate = false
   lastPage = Number.POSITIVE_INFINITY
+  gate = null
   useRuntimeConfig().apiBase = ''
-  registerEndpoint('/api/v1/works', (event) => {
+  registerEndpoint('/api/v1/works', async (event) => {
+    await gate
     requests.push({ path: '/works', query: queryOf(event.path) })
     if (failing) throw createError({ statusCode: 500, data: { code: 'INTERNAL_ERROR' } })
     const page = Number(queryOf(event.path).page ?? 1)
@@ -286,6 +291,32 @@ describe('page de résultats', () => {
     await vi.waitFor(() =>
       expect(wrapper.find('[data-testid="search-result"]').exists()).toBe(true),
     )
+  })
+
+  it('remplace les résultats par des squelettes pendant un rechargement, puis les rend', async () => {
+    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit' })
+    expect(wrapper.find('[data-testid="search-skeleton"]').exists()).toBe(false)
+    const held = createGate()
+    gate = held.promise
+
+    await navigateTo({ path: '/search', query: { q: 'autre' } })
+
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="search-skeleton"]').exists()).toBe(true),
+    )
+    // One placeholder per result of the list being replaced (the endpoint answers two).
+    expect(wrapper.findAll('[data-testid="search-skeleton"] .skeleton--cover')).toHaveLength(2)
+    expect(wrapper.get('.search-page__results').attributes('aria-busy')).toBe('true')
+    expect(wrapper.get('[data-testid="search-skeleton"]').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.find('.search-page__pagination').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="search-result"]').exists()).toBe(false)
+
+    held.release()
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="search-skeleton"]').exists()).toBe(false),
+    )
+    expect(wrapper.find('[data-testid="search-result"]').exists()).toBe(true)
+    expect(wrapper.get('.search-page__results').attributes('aria-busy')).toBe('false')
   })
 
   it('réinitialise les filtres en gardant la recherche', async () => {

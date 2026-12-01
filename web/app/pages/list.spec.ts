@@ -4,8 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthState } from '~/utils/auth'
 import type { LibraryEntry } from '~/utils/library'
 import type { ListedEntry, ListPage, StatusCounts } from '~/utils/reading-list'
+import { createGate } from '~/test-support/gate'
 import ListPageComponent from './list.vue'
 
+// While set, the API answers only once it is released: a test sees the loading state.
+let gate: Promise<void> | null = null
 const requests: Record<string, unknown>[] = []
 let savedBodies: Record<number, Record<string, unknown>[]> = {}
 const deletedIds: number[] = []
@@ -82,7 +85,9 @@ beforeEach(() => {
   ]
   total = 2
   failing = false
-  registerEndpoint('/api/v1/me/entries', (event) => {
+  gate = null
+  registerEndpoint('/api/v1/me/entries', async (event) => {
+    await gate
     const query = queryOf(event.path)
     requests.push(query)
     if (failing) throw createError({ statusCode: 500, data: { code: 'INTERNAL_ERROR' } })
@@ -333,6 +338,89 @@ describe('page Ma liste de lecture', () => {
       expect(useToasts().toasts.value).toMatchObject([
         { tone: 'success', messageKey: 'toast.entrySaved' },
       ]),
+    )
+  })
+
+  it('montre des lignes squelettes pendant un rechargement, puis les œuvres', async () => {
+    const wrapper = await mountList()
+    const held = createGate()
+    gate = held.promise
+
+    await wrapper
+      .findAll('[role="tab"]')
+      .find((tab) => tab.text().startsWith('En cours'))!
+      .trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.findAll('.row-skeleton')).toHaveLength(2))
+    expect(wrapper.find('[data-testid="list-row"]').exists()).toBe(false)
+    expect(wrapper.get('.list').attributes('aria-busy')).toBe('true')
+
+    held.release()
+    await vi.waitFor(() => expect(wrapper.findAll('[data-testid="list-row"]')).toHaveLength(2))
+    expect(wrapper.find('.row-skeleton').exists()).toBe(false)
+    expect(wrapper.get('.list').attributes('aria-busy')).toBe('false')
+  })
+
+  it('remplace les anciennes lignes par une erreur quand un autre onglet ne charge pas, puis les rend', async () => {
+    const wrapper = await mountList()
+    failing = true
+
+    await wrapper
+      .findAll('[role="tab"]')
+      .find((tab) => tab.text().startsWith('En cours'))!
+      .trigger('click')
+
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="list-query-error"]').exists()).toBe(true),
+    )
+    expect(wrapper.find('[data-testid="list-row"]').exists()).toBe(false)
+    // The tabs stay, so the reader can go back, with the counts and totals last known.
+    expect(wrapper.findAll('[role="tab"]')[0]!.text()).toContain('3')
+    expect(wrapper.get('[data-testid="list-total-chapters"]').text()).toContain('24')
+
+    failing = false
+    await wrapper.get('[data-testid="list-query-retry"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll('[data-testid="list-row"]')).toHaveLength(2))
+    expect(wrapper.find('[data-testid="list-query-error"]').exists()).toBe(false)
+  })
+
+  it('ne propose pas la suite de la liste tant que la première page se recharge', async () => {
+    total = 3
+    const wrapper = await mountList()
+    expect(wrapper.find('[data-testid="list-load-more"]').exists()).toBe(true)
+    const held = createGate()
+    gate = held.promise
+
+    await wrapper
+      .findAll('[role="tab"]')
+      .find((tab) => tab.text().startsWith('En cours'))!
+      .trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('.row-skeleton').exists()).toBe(true))
+    expect(wrapper.find('[data-testid="list-load-more"]').exists()).toBe(false)
+
+    held.release()
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="list-load-more"]').exists()).toBe(true),
+    )
+  })
+
+  it('montre des couvertures squelettes en grille pendant un rechargement', async () => {
+    const wrapper = await mountList('/list?view=grid')
+    const held = createGate()
+    gate = held.promise
+
+    await wrapper
+      .findAll('[role="tab"]')
+      .find((tab) => tab.text().startsWith('En cours'))!
+      .trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.findAll('.grid-skeleton')).toHaveLength(2))
+    expect(wrapper.find('[data-testid="list-grid-item"]').exists()).toBe(false)
+
+    held.release()
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('[data-testid="list-grid-item"]')).toHaveLength(2),
     )
   })
 

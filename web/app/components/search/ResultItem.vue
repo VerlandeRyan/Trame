@@ -53,12 +53,12 @@ const authorLine = computed(() =>
       </ul>
       <p class="result__meta">{{ authorLine }}</p>
     </div>
-    <div class="result__action">
+    <div class="result__action" :aria-busy="isSignedIn && !isListLoaded">
       <!-- List not read yet: no 'Add', so a work already in the list is never offered for adding. -->
-      <div
+      <UiSkeleton
         v-if="isSignedIn && !isListLoaded"
+        shape="button"
         class="result__loading"
-        aria-busy="true"
         data-testid="result-loading"
       />
       <UiButton
@@ -81,14 +81,7 @@ const authorLine = computed(() =>
 @use '~/assets/styles/mixins' as *;
 
 .result {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-
-  @media (min-width: 768px) {
-    gap: 14px;
-  }
+  @include result-box;
 }
 
 .result__cover {
@@ -164,20 +157,7 @@ const authorLine = computed(() =>
 
 // Same footprint as the button, so the row does not shift when the status arrives.
 .result__loading {
-  width: 44px;
-
-  @media (min-width: 768px) {
-    width: 92px;
-  }
-
-  min-height: 36px;
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-field-soft);
-
-  @media (pointer: coarse) {
-    min-height: var(--touch);
-  }
+  @include result-action-size;
 }
 
 // Mobile: '+' alone, the label stays in `aria-label`.

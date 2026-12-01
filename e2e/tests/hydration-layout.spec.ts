@@ -6,10 +6,12 @@ type Box = [x: number, y: number, width: number, height: number]
 
 /**
  * Rounded box of every visible element of the header and the main area, keyed by tag, first class
- * and rank among its twins, so a moved or resized element is reported by name.
+ * and rank among its twins, so a moved or resized element is reported by name. Measured once the
+ * web fonts are loaded: a late font resizes the text without any hydration at fault.
  */
 async function measureLayout(page: Page): Promise<Record<string, Box>> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    await document.fonts.ready
     const seen: Record<string, number> = {}
     const boxes: Record<string, Box> = {}
     for (const element of document.querySelectorAll('header *, main *')) {

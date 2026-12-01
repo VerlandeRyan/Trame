@@ -7,6 +7,7 @@ import {
   type AdminListItem,
   type ArchiveImpact,
 } from '~/utils/admin'
+import { adminColumnNames, adminGridColumns } from '~/utils/admin-rows'
 import { updateAge } from '~/utils/profile'
 
 /**
@@ -37,21 +38,17 @@ const hasPublicationColumn = computed(
   () => isWorks.value && props.items.some((item) => item.lifecycle === 'draft'),
 )
 /** Column headings of the table for the kind. */
-const columns = computed(() => {
-  if (!isWorks.value) return ['name', 'kindLabel', 'works']
-  const base = ['work', 'typeFormat', 'author', 'status']
-  return hasPublicationColumn.value ? [...base, 'publication'] : base
-})
+const columns = computed(() =>
+  adminColumnNames(props.kind, { hasPublication: hasPublicationColumn.value }),
+)
 
-const ACTION_COLUMN = '7.5rem'
-const MORE_COLUMN = '2.5rem'
 /** CSS grid columns of a row; an archive adds the "⋮" column. */
-const gridColumns = computed(() => {
-  const action = props.items.some(isArchived) ? `${ACTION_COLUMN} ${MORE_COLUMN}` : ACTION_COLUMN
-  if (!isWorks.value) return `minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr) ${action}`
-  const publication = hasPublicationColumn.value ? ' minmax(0, 1.8fr)' : ''
-  return `minmax(0, 3fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr)${publication} ${action}`
-})
+const gridColumns = computed(() =>
+  adminGridColumns(props.kind, {
+    hasPublication: hasPublicationColumn.value,
+    hasArchive: props.items.some(isArchived),
+  }),
+)
 
 /** What the Publication column says about a work: ready, the fields it lacks, or when it was published. */
 function publicationState(item: AdminListItem): 'ready' | 'missing' | 'published' | null {
@@ -335,27 +332,17 @@ function removeMenuItem() {
 @use '~/assets/styles/mixins' as *;
 
 .rows {
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: var(--shadow);
+  @include admin-rows-frame;
 }
 
 // Columns (`--rows-columns`, set by the component): wide record cell, cells, then the action.
 .rows__head,
 .rows__row {
-  display: grid;
-  grid-template-columns: var(--rows-columns);
-  gap: var(--space-4);
-  align-items: center;
-  padding: var(--space-3) var(--space-4);
+  @include admin-rows-line;
 }
 
 .rows__head {
-  border-bottom: var(--border);
-  color: var(--color-ink-soft);
-  font-size: 0.75rem;
-  font-weight: 800;
+  @include admin-rows-head;
 }
 
 .rows__list {
@@ -363,8 +350,8 @@ function removeMenuItem() {
   padding: 0;
 }
 
-.rows__row + .rows__row {
-  border-top: 1px dashed var(--color-ink-soft);
+.rows__row {
+  @include admin-rows-separator;
 }
 
 .rows__main {

@@ -2,7 +2,11 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthState } from '~/utils/auth'
 import type { ListedEntry, ListedWork, ListPage } from '~/utils/reading-list'
+import { createGate } from '~/test-support/gate'
 import MemberListPage from './list.vue'
+
+// While set, the API answers only once it is released: a test sees the loading state.
+let gate: Promise<void> | null = null
 
 const WORK: ListedWork = {
   id: 7,
@@ -56,7 +60,9 @@ beforeEach(() => {
   requests.length = 0
   total = 1
   failing = false
-  registerEndpoint('/api/v1/users/lectrice/entries', (event) => {
+  gate = null
+  registerEndpoint('/api/v1/users/lectrice/entries', async (event) => {
+    await gate
     const query = Object.fromEntries(new URL(event.path, 'http://localhost').searchParams)
     requests.push(query)
     if (failing) throw createError({ statusCode: 500, data: { code: 'INTERNAL_ERROR' } })
@@ -83,6 +89,45 @@ describe('page Liste de lecture d’un membre', () => {
     expect(wrapper.find('[data-testid="list-chapters"] input').exists()).toBe(false)
     expect(wrapper.get('[data-testid="member-list-back"]').attributes('href')).toBe('/u/lectrice')
     expect(requests[0]).toMatchObject({ sort: 'updated', page: '1' })
+  })
+
+  it('montre des lignes squelettes sans bouton « Modifier » pendant un rechargement', async () => {
+    const wrapper = await mountMemberList('/u/lectrice/list')
+    const held = createGate()
+    gate = held.promise
+
+    await wrapper
+      .findAll('[role="tab"]')
+      .find((tab) => tab.text().startsWith('En cours'))!
+      .trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.findAll('.row-skeleton')).toHaveLength(1))
+    expect(wrapper.find('[data-testid="list-row"]').exists()).toBe(false)
+    expect(wrapper.find('.row-skeleton .skeleton--button').exists()).toBe(true)
+    expect(wrapper.findAll('.row-skeleton__edit')).toHaveLength(0)
+
+    held.release()
+    await vi.waitFor(() => expect(wrapper.findAll('[data-testid="list-row"]')).toHaveLength(1))
+    expect(wrapper.find('.row-skeleton').exists()).toBe(false)
+  })
+
+  it('remplace les anciennes lignes par une erreur quand un autre onglet ne charge pas', async () => {
+    const wrapper = await mountMemberList('/u/lectrice/list')
+    failing = true
+
+    await wrapper
+      .findAll('[role="tab"]')
+      .find((tab) => tab.text().startsWith('En cours'))!
+      .trigger('click')
+
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="member-list-query-error"]').exists()).toBe(true),
+    )
+    expect(wrapper.find('[data-testid="list-row"]').exists()).toBe(false)
+
+    failing = false
+    await wrapper.get('[data-testid="member-list-query-retry"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll('[data-testid="list-row"]')).toHaveLength(1))
   })
 
   it('lit l’onglet de statut dans l’adresse', async () => {

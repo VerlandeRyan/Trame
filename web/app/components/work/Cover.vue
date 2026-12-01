@@ -50,12 +50,10 @@ $sizes: (
   display: grid;
   place-items: center;
   width: var(--cover-width, auto);
-  aspect-ratio: 2 / 3;
   overflow: hidden;
-  border: var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   background: var(--color-surface);
+
+  @include cover-frame;
 }
 
 @each $name, $width in $sizes {

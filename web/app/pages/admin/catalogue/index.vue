@@ -22,7 +22,7 @@ watch(query, (value) => (lastList.value = value), { immediate: true })
 
 // The four reads are independent: they start together and the page waits for the slowest.
 const [
-  { data: page, refresh },
+  { data: page, status: listStatus, refresh },
   // Number of archives of the current kind, shown on the "Archives" tab.
   { data: archivesCount, refresh: refreshArchivesCount },
   // Drafts to finish, per kind, announced above the list.
@@ -133,6 +133,20 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
 const isArchives = computed(() => query.value.lifecycle === 'archived')
 const newLocation = computed(() => localePath(adminEditPath(query.value.kind, 'new')))
 
+/** A new tab, search, filter, sort or page is loading; a reload after a write keeps the rows. */
+const isLoading = useIsLoadingNewQuery(
+  listStatus,
+  computed(() => adminListKey(query.value)),
+  SKELETON_DELAY_MS,
+)
+/** The list of a new tab, search, filter, sort or page failed to load: the rows on screen are stale. */
+const hasFailedQuery = useHasFailedNewQuery(
+  listStatus,
+  computed(() => adminListKey(query.value)),
+)
+const results = ref<HTMLElement | null>(null)
+const resultsMinHeight = useKeepHeightWhileLoading(results, isLoading)
+
 const announceFailure = useAdminFailure()
 // Archiving, restoring or deleting: a refusal from the API is shown above the list, a transient failure by a toast.
 const errorKey = ref<string>()
@@ -194,7 +208,7 @@ const remove = (item: AdminListItem) =>
 </script>
 
 <template>
-  <div class="catalogue">
+  <div class="catalogue" :aria-busy="isLoading">
     <AdminNav />
     <div class="catalogue__heading">
       <h1 class="catalogue__title">{{ t('admin.catalogue.title') }}</h1>
@@ -262,23 +276,48 @@ const remove = (item: AdminListItem) =>
     </div>
     <p v-if="isArchives" class="catalogue__note">{{ t('admin.archivesNote') }}</p>
     <UiFormError v-if="errorKey">{{ t(errorKey) }}</UiFormError>
-    <AdminResourceRows
-      v-if="page && page.items.length > 0"
-      :kind="query.kind"
-      :items="page.items"
-      :load-impact="loadImpact"
-      @restore="restore"
-      @archive="archive"
-      @remove="remove"
+    <div ref="results" :style="{ minHeight: resultsMinHeight }">
+      <UiStatePanel
+        v-if="hasFailedQuery"
+        tone="error"
+        :title="t('errorPage.title')"
+        :text="t('errorPage.text')"
+        data-testid="admin-list-error"
+      >
+        <UiButton data-testid="admin-list-retry" @click="refresh()">{{
+          t('action.retry')
+        }}</UiButton>
+      </UiStatePanel>
+      <AdminRowsSkeleton
+        v-else-if="isLoading"
+        :kind="query.kind"
+        :count="skeletonCount(page?.items.length ?? 0, SKELETON_MAX_ROWS, SKELETON_ROWS)"
+      />
+      <AdminResourceRows
+        v-else-if="page && page.items.length > 0"
+        :kind="query.kind"
+        :items="page.items"
+        :load-impact="loadImpact"
+        @restore="restore"
+        @archive="archive"
+        @remove="remove"
+      />
+      <UiStatePanel
+        v-else
+        :title="t('admin.empty')"
+        :text="
+          isArchives
+            ? undefined
+            : t('admin.emptyHint', { action: t(`admin.newKind.${query.kind}`) })
+        "
+      />
+    </div>
+    <UiPagination
+      v-if="page && !isLoading"
+      :page="page.page"
+      :pages="pageCount(page)"
+      :link-for="linkFor"
     />
-    <UiStatePanel
-      v-else
-      :title="t('admin.empty')"
-      :text="
-        isArchives ? undefined : t('admin.emptyHint', { action: t(`admin.newKind.${query.kind}`) })
-      "
-    />
-    <UiPagination v-if="page" :page="page.page" :pages="pageCount(page)" :link-for="linkFor" />
   </div>
 </template>
 
