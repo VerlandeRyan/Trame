@@ -113,7 +113,8 @@ watch(
   top: calc(100% + var(--space-2));
   right: 0;
   z-index: 20;
-  min-width: 200px;
+  // Anchored to the button: narrow on a phone so it stays inside the screen when the button is far from the edge.
+  min-width: 168px;
   border: var(--border);
   border-color: var(--color-blue);
   border-radius: var(--radius);
@@ -122,6 +123,10 @@ watch(
   overflow: hidden;
 
   @include menu-open-animation;
+
+  @media (min-width: 768px) {
+    min-width: 200px;
+  }
 }
 
 .language-switcher__item {

@@ -174,17 +174,30 @@ async function confirmSignOut() {
 
 .account-menu__trigger {
   max-width: 100%;
+
+  // Icon only on a phone: as wide as the 44 px squares around it.
+  @media (max-width: 767px) {
+    padding-inline: 10px;
+  }
 }
 
+// On a phone only the icon shows: the handle stays for screen readers.
 .account-menu__handle {
-  min-width: 0;
-  max-width: 8rem;
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip-path: inset(50%);
   white-space: nowrap;
 
   @media (min-width: 768px) {
+    position: static;
+    width: auto;
+    height: auto;
     max-width: 14rem;
+    min-width: 0;
+    clip-path: none;
+    text-overflow: ellipsis;
   }
 }
 
@@ -199,6 +212,12 @@ async function confirmSignOut() {
   padding: 4px 16px 8px;
 
   @include menu-open-animation;
+
+  // Anchored to the button, which sits left of the ☰ (44 px) and the header gaps: the panel gives up
+  // width there so it stays inside the screen.
+  @media (max-width: 767px) {
+    max-width: calc(100vw - 4.25rem);
+  }
 }
 
 .account-menu__who {

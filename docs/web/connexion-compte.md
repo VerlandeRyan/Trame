@@ -25,7 +25,8 @@ Comportement côté front (Nuxt) de la connexion Google, de l'inscription (choix
 - Teintes : jaune = information (annulations), vert = réussite, rouge = erreur (codes d'erreur de l'API, échecs).
 
 ## Menu de compte (`layout/AccountMenu`, #98)
-- En-tête connecté : `@pseudo`, « Ma liste de lecture » et « Mon profil » (liens, #25), puis « Proposer une œuvre » et « Mes soumissions » **visibles mais inactifs** en attendant leur ticket, groupe « Administration » (Soumissions, Catalogue, Signalements, inactifs, sans compteurs) si `isAdmin` fourni par `Header`, enfin « Se déconnecter » avec confirmation `UiConfirm`.
+- En-tête connecté : bouton `@pseudo` (icône seule sous 768 px, le pseudo reste lu par les lecteurs d'écran), « Ma liste de lecture » et « Mon profil » (liens, #25), puis « Proposer une œuvre » et « Mes soumissions » **visibles mais inactifs** en attendant leur ticket, groupe « Administration » (Soumissions, Catalogue, Signalements, inactifs, sans compteurs) si `isAdmin` fourni par `Header`, enfin « Se déconnecter » avec confirmation `UiConfirm`.
+- Sous 768 px, le panneau reste aligné sur le bord droit de son bouton et se resserre (`max-width: calc(100vw - 4.25rem)`) pour rester dans l'écran dès 280 px.
 - Panneau de 280 px **à plat** comme la maquette `accueil-v2` : pseudo avec avatar, lignes de 52 px à filet et chevron, « Se déconnecter » en rouge, aucun cadre de bouton ; défilant sur petit écran.
 - Fermeture par clic extérieur et Échap : `useDismissableMenu` (partagé avec `LanguageSwitcher`).
 - Un échec de déconnexion ou d'abandon est annoncé, jamais silencieux.

@@ -56,6 +56,73 @@ for (const width of [320, 390]) {
   })
 }
 
+for (const width of [300, 320]) {
+  for (const isMember of [false, true]) {
+    test(`${isMember ? 'membre connecté' : 'visiteur'} : le menu des langues ouvert tient dans l'écran à ${width} px`, async ({
+      page,
+      context,
+    }) => {
+      await page.setViewportSize({ width, height: 640 })
+      if (isMember) await signUp(context, uniqueHandle(MAX_HANDLE_LENGTH))
+      await page.goto('/')
+      await waitForHydration(page)
+
+      await page.getByRole('button', { name: "Langue de l'interface" }).click()
+      const box = await page.locator('.language-switcher__menu').boundingBox()
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+    })
+  }
+}
+
+for (const width of [280, 320]) {
+  test(`membre connecté : le menu du compte ouvert tient dans l'écran, aligné sur son bouton, à ${width} px`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width, height: 640 })
+    await signUp(context, uniqueHandle(MAX_HANDLE_LENGTH))
+    await page.goto('/')
+    await waitForHydration(page)
+
+    const trigger = page.getByTestId('account-menu')
+    await trigger.click()
+    const box = await page.locator('.account-menu__panel').boundingBox()
+    const triggerBox = await trigger.boundingBox()
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    // The blue button is tilted at rest: its box is a little wider than its right edge.
+    const gap = Math.abs(box!.x + box!.width - (triggerBox!.x + triggerBox!.width))
+    expect(gap).toBeLessThanOrEqual(3)
+  })
+}
+
+test("mobile connecté : le bouton du compte n'affiche que l'icône, le pseudo reste lu", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const handle = await signUp(context, uniqueHandle(MAX_HANDLE_LENGTH))
+  await page.goto('/')
+  await waitForHydration(page)
+
+  const account = page.getByTestId('account-menu')
+  await expect(account).toContainText(`@${handle}`)
+  const handleBox = await page.locator('.account-menu__handle').boundingBox()
+  const accountBox = await account.boundingBox()
+  expect(handleBox!.width).toBeLessThanOrEqual(1)
+  expect(accountBox!.width).toBeLessThanOrEqual(48)
+})
+
+test('bureau connecté : le pseudo reste affiché à côté de l’icône', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signUp(context)
+  await page.goto('/')
+  await waitForHydration(page)
+
+  const handleBox = await page.locator('.account-menu__handle').boundingBox()
+  expect(handleBox!.width).toBeGreaterThan(40)
+})
+
 test('le menu du compte liste les entrées, sans Administration pour un membre', async ({
   page,
   context,
