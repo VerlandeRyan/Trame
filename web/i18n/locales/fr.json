@@ -62,6 +62,7 @@
     "reset": "Réinitialiser",
     "viewResults": "Voir {count} résultat | Voir {count} résultats",
     "removeFilter": "Retirer le filtre {label}",
+    "removeQuery": "Retirer la recherche {query}",
     "close": "Fermer",
     "pagination": "Pagination",
     "previous": "Précédent",

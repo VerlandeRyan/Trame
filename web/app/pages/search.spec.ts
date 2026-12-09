@@ -182,6 +182,29 @@ describe('page de résultats', () => {
     expect(chip.findAll('button')).toHaveLength(1)
   })
 
+  it('montre le texte cherché en pastille et le retire en gardant les filtres', async () => {
+    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&type=series' })
+
+    const chip = wrapper.get('.search-page__query-chip')
+    expect(chip.text()).toBe('tit')
+    expect(chip.findAll('button')).toHaveLength(1)
+    const remove = chip.get('button')
+    expect(remove.attributes('aria-label')).toBe('Retirer la recherche tit')
+    await remove.trigger('click')
+
+    await vi.waitFor(() => expect(useRoute().query).toEqual({ type: 'series' }))
+    expect(wrapper.find('.search-page__query-chip').exists()).toBe(false)
+  })
+
+  it('affiche la pastille du texte même sans filtre, et pas pour un texte trop court', async () => {
+    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit' })
+    expect(wrapper.get('.search-page__query-chip').text()).toBe('tit')
+
+    await navigateTo({ path: '/search', query: { q: 'a' } })
+
+    await vi.waitFor(() => expect(wrapper.find('.search-page__query-chip').exists()).toBe(false))
+  })
+
   it('propose les trois tris, envoie le choix à la liste et revient à la page 1', async () => {
     const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&page=3&sort=title' })
 

@@ -2,6 +2,7 @@
 import {
   activeFilters,
   activeQuery,
+  clearQuery,
   changeSort,
   filterValueLabel,
   hasSearchText,
@@ -239,7 +240,19 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
             {{ t('search.approximate') }}
           </p>
 
-          <ul v-if="chips.length > 0" class="search-page__filterbar">
+          <ul v-if="query !== '' || chips.length > 0" class="search-page__filterbar">
+            <li v-if="query !== ''" class="search-page__query-chip">
+              <Icon name="tabler:search" size="14" aria-hidden="true" />
+              <span class="search-page__chip-label">{{ query }}</span>
+              <button
+                type="button"
+                class="search-page__query-remove"
+                :aria-label="t('search.removeQuery', { query })"
+                @click="navigateToSearch(clearQuery(state), { replace: true })"
+              >
+                <Icon name="tabler:x" size="12" aria-hidden="true" />
+              </button>
+            </li>
             <li v-for="chip in chips" :key="`${chip.key}-${chip.code}`" class="search-page__chip">
               <span class="search-page__chip-label">{{ labelOf(chip.key, chip.code) }}</span>
               <button
@@ -489,8 +502,11 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
   }
 }
 
+// The search text chip shares the filter chip's look; its own classes keep it out of the
+// filter chips' selectors.
 // 44 px touch area through the pseudo-element.
-.search-page__chip {
+.search-page__chip,
+.search-page__query-chip {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -511,7 +527,8 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
 }
 
 // Only the cross is a button; its gesture area reaches 44 px with a finger only.
-.search-page__chip-remove {
+.search-page__chip-remove,
+.search-page__query-remove {
   @include dismiss-button;
   @include finger-reach(12px);
 
