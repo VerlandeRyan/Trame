@@ -9,6 +9,7 @@ import {
   originalLine,
   pageItems,
   parseSearchQuery,
+  clearQuery,
   resetFilters,
   toApiQuery,
   toRouteQuery,
@@ -166,6 +167,19 @@ describe('critères et filtres', () => {
   it('réinitialise les filtres en gardant la recherche', () => {
     const state = resetFilters(parseSearchQuery({ q: 'tit', type: 'series', page: '2' }))
     expect(state).toEqual({ q: 'tit', page: 1, sort: 'relevance', filters: {} })
+  })
+
+  it('efface le texte cherché en gardant les filtres, et quitte le tri par pertinence', () => {
+    const state = clearQuery(
+      parseSearchQuery({ q: 'tit', type: 'series', page: '2', sort: 'relevance' }),
+    )
+    expect(state).toEqual({ q: '', page: 1, sort: 'recent', filters: { type: ['series'] } })
+    expect(toRouteQuery(state)).toEqual({ type: 'series' })
+  })
+
+  it('efface le texte cherché sans changer un tri choisi', () => {
+    const state = clearQuery(parseSearchQuery({ q: 'tit', sort: 'title' }))
+    expect(toRouteQuery(state)).toEqual({ sort: 'title' })
   })
 
   it('change le tri en gardant la recherche et revient à la première page', () => {

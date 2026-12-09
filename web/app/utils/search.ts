@@ -172,6 +172,13 @@ export function resetFilters(state: SearchState): SearchState {
   return { ...state, filters: {}, page: 1 }
 }
 
+/** Clears the search text and goes back to the first page; the filters stay. */
+export function clearQuery(state: SearchState): SearchState {
+  // Relevance only exists with search text.
+  const sort = state.sort === 'relevance' ? defaultSort('') : state.sort
+  return { ...state, q: '', sort, page: 1 }
+}
+
 /** Changes the sort and goes back to the first page. */
 export function changeSort(state: SearchState, sort: SearchSort): SearchState {
   return { ...state, sort, page: 1 }

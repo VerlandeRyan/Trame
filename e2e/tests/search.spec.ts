@@ -89,6 +89,19 @@ test.describe('page de résultats', () => {
     await expect(page.getByTestId('search-result')).toHaveCount(3)
   })
 
+  test('la pastille du texte cherché le retire et garde les filtres', async ({ page }) => {
+    await page.goto('/search?q=basalte&type=series')
+    await waitForHydration(page)
+    await expect(page.getByTestId('search-result')).toHaveCount(1)
+
+    await page.getByRole('button', { name: 'Retirer la recherche basalte' }).click()
+
+    await expect(page).toHaveURL(/\/search\?type=series$/)
+    await expect(page.locator('.search-page__query-chip')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Retirer le filtre Série' })).toBeVisible()
+    await expect(page.getByTestId('search-count')).not.toContainText('basalte')
+  })
+
   test('liste les résultats, filtre par type et retire le filtre', async ({ page }) => {
     await page.goto('/search?q=basalte')
     // Hydratation terminée : sinon la case cochée trop tôt n'est pas prise en compte.
