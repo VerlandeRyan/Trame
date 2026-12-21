@@ -35,7 +35,7 @@ watch(
       aria-haspopup="true"
       :aria-expanded="isOpen"
       :aria-controls="menuId"
-      :aria-label="t('nav.languageLabel')"
+      :aria-label="`${locale.toUpperCase()} · ${t('nav.languageLabel')}`"
       @click="isOpen = !isOpen"
     >
       <Icon name="tabler:world" size="16" aria-hidden="true" />

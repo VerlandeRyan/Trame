@@ -7,7 +7,7 @@ describe('LayoutLanguageSwitcher', () => {
     const wrapper = await mountSuspended(LayoutLanguageSwitcher)
     const trigger = wrapper.get('button')
 
-    expect(trigger.attributes('aria-label')).toBe("Langue de l'interface")
+    expect(trigger.attributes('aria-label')).toBe("FR · Langue de l'interface")
     expect(trigger.text()).toBe('FR')
     expect(trigger.attributes('aria-expanded')).toBe('false')
     expect((wrapper.get('ul').element as HTMLElement).style.display).toBe('none')

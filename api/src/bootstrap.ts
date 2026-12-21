@@ -20,7 +20,7 @@ export async function startServer(
   const docs =
     process.env.NODE_ENV === 'production'
       ? undefined
-      : (await import('@scalar/express-api-reference')).apiReference({
+      : (await import('@scalar/express-api-reference')).Scalar({
           url: '/api/v1/openapi.json',
         });
   const app = createApp({

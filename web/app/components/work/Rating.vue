@@ -30,8 +30,8 @@ const formatNumber = (value: number) => new Intl.NumberFormat(locale.value).form
     </div>
     <div class="rating__details">
       <p class="rating__members" data-testid="work-members">
-        <span class="rating__label">{{ t('work.rating.members') }}</span
-        >{{ ' ' }}<strong>{{ formatNumber(memberCount) }}</strong>
+        <span class="rating__label">{{ t('work.rating.members') }}</span>{{ ' '
+        }}<strong>{{ formatNumber(memberCount) }}</strong>
       </p>
       <p v-if="average === null" class="rating__label">
         {{ t('work.rating.threshold', { min: minRatings }) }}
