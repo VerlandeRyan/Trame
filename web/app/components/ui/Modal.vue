@@ -10,10 +10,8 @@ withDefaults(
     closeLabel: string
     placement?: 'center' | 'bottom'
     plain?: boolean
-    /** Destructive action: red title. */
-    danger?: boolean
   }>(),
-  { placement: 'center', plain: false, danger: false },
+  { placement: 'center', plain: false },
 )
 const open = defineModel<boolean>({ default: false })
 const dialog = ref<HTMLDialogElement | null>(null)
@@ -35,7 +33,7 @@ watch(open, (isOpen) => {
   <dialog
     ref="dialog"
     class="modal"
-    :class="[`modal--${placement}`, plain && 'modal--plain', danger && 'modal--danger']"
+    :class="[`modal--${placement}`, plain && 'modal--plain']"
     @close="open = false"
     @click="onDialogClick"
   >
@@ -54,40 +52,33 @@ watch(open, (isOpen) => {
 <style scoped lang="scss">
 @use '~/assets/styles/mixins' as *;
 
+// Centred window: 24 px corners, no frame, a soft shadow over an ink veil.
 .modal {
-  width: min(480px, calc(100vw - 2 * var(--space-4)));
+  width: min(460px, calc(100vw - 2 * var(--space-4)));
   padding: 0;
-  border: var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  border: 0;
+  border-radius: 24px;
+  box-shadow: var(--float);
+  background: var(--surface);
+  color: var(--ink);
 
   &::backdrop {
-    background: rgb(27 42 92 / 60%);
+    background: rgb(var(--shadow-ink) / 40%);
   }
 }
 
+// Sheet from the bottom (phone).
 .modal--bottom {
   width: 100%;
   max-width: none;
-  max-height: 85dvh;
+  max-height: 84dvh;
   margin: auto 0 0;
-  border-width: 3px 0 0;
-  border-radius: 16px 16px 0 0;
-  box-shadow: 0 -4px 0 var(--color-ink);
+  border-radius: 24px 24px 0 0;
+  box-shadow: var(--sheet-shadow);
 
   &[open] {
     display: flex;
     flex-direction: column;
-  }
-
-  &::backdrop {
-    background: rgb(27 42 92 / 40%);
-  }
-
-  .modal__title {
-    color: var(--color-ink);
   }
 
   .modal__head {
@@ -117,30 +108,18 @@ watch(open, (isOpen) => {
 
   .modal__title {
     padding-right: 40px;
-    color: var(--color-blue);
-    font-size: 1.25rem;
-    font-weight: 800;
   }
 
-  // 28 px cross in the corner, 44 px touch area (`::after`).
+  // 40 px cross in the corner, 44 px touch area to the finger.
   .modal__close {
+    @include finger-reach(2px);
+
     position: absolute;
     top: 12px;
     right: 12px;
-    width: 28px;
-    height: 28px;
+    width: 40px;
+    height: 40px;
     padding: 0;
-    border: var(--border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: -8px;
-    }
-
-    @include lift-on-hover;
   }
 
   .modal__body {
@@ -152,17 +131,18 @@ watch(open, (isOpen) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 48px;
   padding: var(--space-3) var(--space-4);
-  border-bottom: var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
+// Title of a window or a sheet: Big Shoulders, always in ink (a destructive confirmation says it
+// with its red button, not its title).
 .modal__title {
   margin-right: auto;
-  font-size: 1.125rem;
-}
-
-.modal--danger .modal__title {
-  color: var(--color-danger);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.05;
 }
 
 .modal__actions {
@@ -171,13 +151,7 @@ watch(open, (isOpen) => {
 }
 
 .modal__close {
-  display: grid;
-  place-items: center;
-  width: var(--touch);
-  height: var(--touch);
-  border: 0;
-  background: none;
-  cursor: pointer;
+  @include dismiss-button;
 }
 
 .modal__body {
@@ -188,7 +162,7 @@ watch(open, (isOpen) => {
   display: flex;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4) var(--space-4);
-  border-top: 1px dashed var(--color-rule);
+  border-top: 1px solid var(--line);
 }
 </style>
 

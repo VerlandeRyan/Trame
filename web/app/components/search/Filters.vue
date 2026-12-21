@@ -89,8 +89,8 @@ defineExpose({ allOpen, setAll })
 
 .filters__title {
   color: var(--color-ink);
-  font-size: 1rem;
-  font-weight: 800;
+  font-size: 1.5rem;
+  font-weight: var(--weight-title);
 }
 
 .filters__collapse,

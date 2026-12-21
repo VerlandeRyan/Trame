@@ -19,9 +19,10 @@ body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh; // hauteur réelle sous Safari iOS (barre d'adresse)
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 0.9375rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -42,9 +43,16 @@ h1,
 h2,
 h3 {
   margin: 0;
-  color: var(--color-blue);
+  color: var(--ink);
   font-weight: var(--weight-title);
   line-height: 1.2;
+}
+
+// Page and section titles in the display face; card titles (h3) stay in the text face.
+h1,
+h2 {
+  font-family: var(--font-display);
+  line-height: 1.1;
 }
 
 // Lists: no bullets or indent; each component styles its own.
@@ -56,11 +64,11 @@ ol {
 }
 
 a {
-  color: var(--color-blue);
+  color: var(--accent-strong);
 }
 
-// Already underlined link ('See all', back): on hover the line thickens and the text turns
-// blue, the only possible signal since there is no underline to reveal.
+// Already underlined link ('See all', back): on hover the line thickens, the only possible
+// signal since there is no underline to reveal.
 // `--link-hover-color`: a link of another colour (a destructive action's red) keeps it.
 .link-underlined {
   @include touch-target;
@@ -68,7 +76,7 @@ a {
   text-decoration: underline;
 
   @include on-hover {
-    color: var(--link-hover-color, var(--color-blue));
+    color: var(--link-hover-color, var(--accent-strong));
 
     text-decoration-thickness: 3px;
 
@@ -89,7 +97,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-blue);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 

@@ -42,13 +42,14 @@ const iconName = computed(
 .state-panel {
   display: grid;
   align-content: center;
+  border-radius: 22px;
 }
 
 .state-panel__body {
   display: grid;
   justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-4);
+  gap: 10px;
+  padding: var(--space-1) 0;
   text-align: center;
 }
 
@@ -57,24 +58,26 @@ const iconName = computed(
   place-items: center;
   width: 4rem;
   height: 4rem;
+  margin-bottom: var(--space-1);
   border-radius: 50%;
-  background: var(--color-cover-empty);
-  color: var(--color-ink);
+  background: var(--sunk);
+  color: var(--ink-3);
 }
 
 .state-panel--error .state-panel__badge {
-  background: var(--color-chip);
-  color: var(--color-crimson);
+  background: color-mix(in srgb, var(--crimson) 12%, var(--surface));
+  color: var(--crimson);
 }
 
 .state-panel__title {
-  color: var(--color-blue);
-  font-size: 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.05;
 }
 
 .state-panel__text {
-  max-width: 420px;
+  max-width: 380px;
   margin: 0;
-  color: var(--color-ink-soft);
+  color: var(--ink-2);
 }
 </style>

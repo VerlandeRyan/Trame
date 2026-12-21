@@ -76,7 +76,7 @@ function ratingLabel(work: ShelfWork): string | null {
 
 .shelf__title {
   color: var(--color-ink);
-  font-size: 1.0625rem;
+  font-size: 1.6rem;
 }
 
 .shelf__all {

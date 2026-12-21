@@ -9,8 +9,21 @@ export default defineNuxtConfig({
 
   modules: ['@nuxtjs/i18n', '@nuxt/icon', '@nuxt/eslint'],
 
-  // Poppins 800, Latin subset only (OFL licence, served by our own server).
-  css: ['@fontsource/poppins/latin-800.css', '~/assets/styles/main.scss'],
+  // Fonts served by our own server (OFL licence): Big Shoulders Display 700, Latin subset, for
+  // titles; Sofia Sans as a variable font (every weight), each subset loaded only when used.
+  css: [
+    '@fontsource/big-shoulders-display/latin-700',
+    '@fontsource-variable/sofia-sans/wght',
+    '~/assets/styles/main.scss',
+  ],
+
+  // Fonts stay files: inlined, the small Cyrillic subset of Sofia Sans would weigh on every page,
+  // while the browser only downloads the subsets a page needs.
+  vite: {
+    build: {
+      assetsInlineLimit: (filePath) => (filePath.endsWith('.woff2') ? false : undefined),
+    },
+  },
 
   runtimeConfig: {
     // Overridden by NUXT_API_BASE (server): internal address of the API.

@@ -212,8 +212,9 @@ test('le bouton de statut prend la couleur du statut', async ({ page, context })
   await addToList(page)
   await chooseStatus(page, 'reading')
 
-  // `--status-reading` : #4cc38a.
-  await expect(statusButton(page)).toHaveCSS('background-color', 'rgb(76, 195, 138)')
+  // Pastille du statut : `--status-reading` à 15 % sur la surface (valeur `color-mix`).
+  await expect(statusButton(page)).toHaveClass(/btn--status-reading/)
+  await expect(statusButton(page)).not.toHaveCSS('background-color', 'rgb(253, 253, 253)')
 })
 
 // Annuler, fermer par la croix, par Échap ou en cliquant à côté : rien n'est enregistré.

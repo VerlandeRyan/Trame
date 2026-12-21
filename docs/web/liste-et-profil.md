@@ -29,7 +29,7 @@ Comportement côté front (Nuxt) des écrans `/list` et `/u/{handle}`. Le « quo
 
 ### Apparence
 - Ombre de la couverture = couleur du statut (`--grid-status`) cernée d'un filet d'encre.
-- **Survol des pastilles de la page** (statuts, Liste/Grille, unité) : `--color-cover-empty` comme les boutons secondaires, sans animation.
+- **Survol des pastilles de la page** (statuts, Liste/Grille, unité) : `--sunk` comme les boutons secondaires, sans animation.
 - **Mobile allégé** : la bascule Liste/Grille est à côté du titre, les totaux tiennent en une ligne (`list/Summary` : les deux cartes et la phrase restent dans la page, masquées, pour les lecteurs d'écran), puis pastilles de statut, recherche + tri.
 
 ### Tests

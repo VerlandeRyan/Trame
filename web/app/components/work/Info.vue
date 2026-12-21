@@ -96,11 +96,11 @@ const rows = computed(() => {
 </template>
 
 <style scoped lang="scss">
-// Mobile: 15 px title under a faded screentone. Desktop: 12 px title underlined
-// by a solid 2 px rule, no screentone.
+// Mobile: title under a faded screentone. Desktop: the same title underlined by a rule, no
+// screentone.
 .info__title {
   color: var(--color-ink);
-  font-size: 0.9375rem;
+  font-size: 1.5rem;
 }
 
 .info__title--static {
@@ -144,7 +144,6 @@ const rows = computed(() => {
     margin-top: var(--space-1);
     padding-bottom: var(--space-1);
     border-bottom: var(--border);
-    font-size: 0.75rem;
   }
 
   // On desktop the list is always visible, whatever the mobile state.

@@ -11,12 +11,13 @@ const props = defineProps<{ toast: Toast }>()
 const emit = defineEmits<{ dismiss: []; action: [] }>()
 const { t } = useI18n()
 
-const TONE_ICONS: Record<ToastTone, string> = {
+/** Icon of each tone; a success has none, its message says it. */
+const TONE_ICONS: Partial<Record<ToastTone, string>> = {
   info: 'tabler:info-circle',
-  success: 'tabler:circle-check',
   error: 'tabler:alert-circle',
 }
 
+const icon = computed(() => TONE_ICONS[props.toast.tone])
 const durationMs = toastDismissDelay(props.toast)
 const { isPaused, pauseListeners } = useAutoDismiss(durationMs, () => emit('dismiss'))
 </script>
@@ -33,7 +34,7 @@ const { isPaused, pauseListeners } = useAutoDismiss(durationMs, () => emit('dism
     data-testid="toast"
     v-on="pauseListeners"
   >
-    <Icon :name="TONE_ICONS[toast.tone]" size="20" aria-hidden="true" />
+    <Icon v-if="icon" :name="icon" size="20" aria-hidden="true" />
     <p class="toast__text">
       {{ t(toast.messageKey) }}
       <span v-if="toast.hintKey" class="toast__hint">{{ t(toast.hintKey) }}</span>
@@ -67,13 +68,14 @@ const { isPaused, pauseListeners } = useAutoDismiss(durationMs, () => emit('dism
   position: relative;
   overflow: hidden;
   display: flex;
-  gap: var(--space-2);
+  gap: 10px;
   align-items: center;
-  padding: var(--space-2) var(--space-3);
-  border: var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  font-weight: 700;
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-4);
+  border-radius: 14px;
+  background: var(--ink);
+  box-shadow: var(--toast-shadow);
+  color: var(--on-ink);
+  font-weight: 550;
   pointer-events: auto;
 
   @media (prefers-reduced-motion: no-preference) {
@@ -95,23 +97,15 @@ const { isPaused, pauseListeners } = useAutoDismiss(durationMs, () => emit('dism
   }
 }
 
-.toast--info {
-  background: var(--color-yellow);
-}
-
-// Status "reading" green: ink text, AA contrast.
-.toast--success {
-  background: var(--status-reading);
-}
-
-// White on `crimson`: at least 4.5:1 (checked by `contrast.spec.ts`).
+// Information and success share the ink toast; an error takes the crimson, text on ink
+// (`contrast.spec.ts` checks both pairs in each theme).
 .toast--error {
-  background: var(--color-crimson);
-  color: var(--color-surface);
+  background: var(--crimson);
 }
 
 .toast__text {
   flex: 1;
+  min-width: 0;
   margin: 0;
 }
 
@@ -119,20 +113,30 @@ const { isPaused, pauseListeners } = useAutoDismiss(durationMs, () => emit('dism
 // message and the "Retry" button already say it.
 .toast__hint {
   display: none;
+  font-size: 0.875rem;
+  font-weight: 450;
+  opacity: 0.85;
 
   @media (min-width: 768px) {
     display: block;
   }
 }
 
-// Finger: the button reaches the touch size, as the close cross does.
+// A veil of the text colour on the toast's own background, never a light button.
 .toast__action {
-  @media (pointer: coarse) {
-    min-height: var(--touch);
-  }
+  min-height: 40px;
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  box-shadow: none;
+  color: inherit;
+  font-weight: 700;
+
+  @include hover-background(color-mix(in srgb, currentcolor 24%, transparent));
+  @include finger-reach(2px);
 }
 
+// Drawn at 40 px, the touch area reaches 44 px.
 .toast__close {
-  @include dismiss-button;
+  @include dismiss-button(40px);
+  @include finger-reach(2px);
 }
 </style>

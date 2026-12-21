@@ -4,13 +4,16 @@
 </template>
 
 <style scoped lang="scss">
+// Tag (type, format, genre): surface with a 1 px rule, no colour.
 .chip {
-  display: inline-block;
-  padding: 1px 9px;
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-chip);
-  font-size: 0.6875rem;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-tag);
+  background: var(--surface);
+  box-shadow: var(--outline);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 </style>

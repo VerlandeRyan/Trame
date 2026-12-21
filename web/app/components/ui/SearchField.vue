@@ -85,14 +85,14 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--touch);
+  min-height: 46px;
   padding: 0 var(--space-3);
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
 
   &:focus-within {
-    outline: 3px solid var(--color-ink);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 
@@ -107,7 +107,7 @@ defineExpose({
 
 .search__icon {
   flex: none;
-  color: var(--color-ink-soft);
+  color: var(--ink-3);
   font-size: 20px;
 
   .search--small & {
@@ -140,7 +140,7 @@ defineExpose({
 .search__input {
   flex: 1;
   min-width: 0;
-  min-height: calc(var(--touch) - 6px);
+  min-height: var(--touch);
   padding: 0;
   border: 0;
   background: transparent;

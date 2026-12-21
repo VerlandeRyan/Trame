@@ -126,36 +126,43 @@ const clear = () => {
   align-items: center;
   min-height: var(--touch);
   padding: 0 var(--space-3);
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  border: 0;
+  border-radius: var(--radius-choice);
+  background: var(--surface);
+  box-shadow: var(--outline);
+  color: var(--ink);
+  font-weight: 600;
   cursor: pointer;
 
-  @include on-hover {
-    background: var(--color-cover-empty);
-  }
-
-  @include press-background(var(--color-cover-empty));
+  @include hover-background(var(--sunk));
 }
 
+// A filter that holds a choice: filled anthracite, like a selected filter button.
 .multi-select__trigger--active {
-  background: var(--color-field-soft);
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+
+  @include hover-background(filled-hover(var(--accent)));
+
+  .multi-select__label {
+    color: color-mix(in srgb, var(--on-accent) 75%, transparent);
+  }
 }
 
 .multi-select__label {
-  color: var(--color-ink-soft);
+  color: var(--ink-3);
 }
 
 .multi-select__value {
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .multi-select__count {
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--color-blue);
-  color: var(--color-surface);
+  background: var(--on-accent);
+  color: var(--accent);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.5;
@@ -171,13 +178,12 @@ const clear = () => {
   z-index: 20;
   min-width: 100%;
   margin: 0;
-  padding: 0;
+  padding: 6px;
   overflow-x: hidden;
   overflow-y: auto;
-  border: var(--border);
-  border-color: var(--color-blue);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
 
   @include menu-open-animation;
 }
@@ -193,44 +199,17 @@ const clear = () => {
   gap: var(--space-3);
   align-items: center;
   min-height: var(--touch);
-  padding: 0 var(--space-3);
+  padding: 0 10px;
+  border-radius: var(--radius-tag);
+  font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
 
-  @include on-hover {
-    background: var(--color-cover-empty);
-  }
-
-  @include press-background(var(--color-cover-empty));
-
-  & + & {
-    border-top: 1px dashed var(--color-rule);
-  }
+  @include hover-background(var(--sunk));
 }
 
-// Drawn checkbox: the native look varies between browsers.
 .multi-select__checkbox {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  border: 3px solid var(--color-ink);
-  border-radius: 4px;
-  background: var(--color-surface);
-  appearance: none;
-  cursor: pointer;
-
-  &:checked {
-    background-color: var(--color-blue);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2 4 7.6 8.5 2.4' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
-    background-position: center;
-    background-size: 100%;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--color-ink);
-    outline-offset: 2px;
-  }
+  @include checkbox;
 }
 
 .multi-select__clear {
@@ -238,17 +217,18 @@ const clear = () => {
   align-items: center;
   width: 100%;
   min-height: var(--touch);
-  padding: 0 var(--space-3);
+  margin-top: 6px;
+  padding: 0 10px;
   border: 0;
-  border-top: var(--border);
+  border-top: 1px solid var(--line);
   background: none;
-  color: var(--color-ink);
-  font-weight: 700;
+  color: var(--accent-strong);
+  font-weight: 650;
   text-decoration: underline;
   cursor: pointer;
 
   &:disabled {
-    color: var(--color-ink-soft);
+    color: var(--ink-3);
     cursor: default;
   }
 }

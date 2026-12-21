@@ -525,7 +525,7 @@ useHead({ title: () => t('app.name') })
 
 .home__missing-title {
   color: var(--color-blue);
-  font-size: 1rem;
+  font-size: 1.75rem;
 }
 
 .home__missing-text {

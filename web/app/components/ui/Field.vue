@@ -78,38 +78,40 @@ const describedBy = computed(() => {
 }
 
 .field__label {
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 650;
 }
 
+// The input outline is `--control` (3:1); with a prefix the wrapper carries it and the focus ring.
 .field__box {
   display: flex;
   align-items: center;
-  min-height: var(--touch);
+  min-height: 46px;
   padding: 0 var(--space-3);
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
 
   &:focus-within {
-    outline: 3px solid var(--color-ink);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 }
 
 .field--error .field__box {
-  border-color: var(--color-crimson);
+  border-color: var(--crimson);
 }
 
 .field__prefix {
   margin-right: var(--space-1);
-  color: var(--color-ink-soft);
+  color: var(--ink-3);
   font-size: 1rem;
 }
 
 .field__input {
   flex: 1;
   min-width: 0;
-  min-height: calc(var(--touch) - 6px);
+  min-height: var(--touch);
   padding: 0;
   border: 0;
   background: transparent;
@@ -124,7 +126,7 @@ const describedBy = computed(() => {
 
 .field__hint {
   margin: 0;
-  color: var(--color-ink-soft);
+  color: var(--ink-3);
   font-size: 0.875rem;
 }
 </style>

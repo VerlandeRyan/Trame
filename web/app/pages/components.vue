@@ -119,6 +119,17 @@ const unitOptions = computed(() => [
   },
 ])
 const sampleStatus = ref<LibraryStatus>('reading')
+const sampleSort = ref('recent')
+const sortOptions = computed(() =>
+  (['relevance', 'recent', 'title'] as const).map((value) => ({
+    value,
+    label: t(`search.sort.${value}`),
+  })),
+)
+const sampleTypes = ref<string[]>(['series'])
+const typeOptions = computed(() =>
+  sampleWorks.map(({ type }) => ({ value: type, label: t(`workType.${type}`) })),
+)
 const activeTab = ref('all')
 const tabs = computed(() => [
   { id: 'all', label: t('gallery.tabAll'), count: 53 },
@@ -152,6 +163,36 @@ const tabs = computed(() => [
           {{ t(`readingStatus.${status}`) }}
         </UiButton>
       </div>
+      <div class="gallery__row">
+        <UiButton variant="success">{{ t('admin.save') }}</UiButton>
+        <UiButton variant="danger">{{ t('admin.archive') }}</UiButton>
+        <UiButton variant="danger-solid">{{ t('admin.archive') }}</UiButton>
+        <UiButton variant="secondary" size="small">{{ t('action.add') }}</UiButton>
+        <UiButton variant="primary" disabled>{{ t('admin.save') }}</UiButton>
+        <UiChip>{{ t('workType.series') }}</UiChip>
+        <UiChip>{{ t('workType.oneshot') }}</UiChip>
+        <LayoutThemeButton />
+      </div>
+    </section>
+
+    <section class="gallery__section" data-testid="gallery-choices">
+      <h2>{{ t('search.filters') }}</h2>
+      <div class="gallery__row">
+        <UiSelect
+          v-model="sampleSort"
+          boxed
+          :options="sortOptions"
+          :label="t('search.sortLabel')"
+        />
+        <UiMultiSelect
+          v-model="sampleTypes"
+          :options="typeOptions"
+          :label="t('admin.filter.type')"
+          :empty-label="t('admin.filter.all')"
+          :clear-label="t('admin.filter.clear')"
+        />
+      </div>
+      <UiPagination :page="3" :pages="12" :link-for="() => '#'" />
     </section>
 
     <section class="gallery__section">
@@ -309,9 +350,11 @@ const tabs = computed(() => [
 <style scoped lang="scss">
 @use '~/assets/styles/mixins' as *;
 
+// `minmax(0, 1fr)`: a wide sample (the skeleton grid) never widens the page past a phone screen.
 .gallery,
 .gallery__section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -319,6 +362,7 @@ const tabs = computed(() => [
 .gallery__progress {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
 }
 

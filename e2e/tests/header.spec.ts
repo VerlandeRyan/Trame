@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { waitForHydration } from '../support/hydration.js'
 import { signUp, uniqueHandle } from '../support/session.js'
 
@@ -17,10 +17,10 @@ test("l'en-tête présente la recherche et la connexion", async ({ page }) => {
   await expect(header.getByRole('button', { name: 'Se connecter', exact: true })).toBeVisible()
 })
 
-test("« Se connecter » est le bouton bleu de l'en-tête", async ({ page }) => {
+test("« Se connecter » est le bouton anthracite de l'en-tête", async ({ page }) => {
   await page.goto('/')
   const signIn = page.getByRole('banner').getByRole('button', { name: 'Se connecter', exact: true })
-  await expect(signIn).toHaveCSS('background-color', 'rgb(35, 64, 184)')
+  await expect(signIn).toHaveCSS('background-color', 'rgb(47, 53, 57)')
   await expect(signIn).toHaveCSS('color', 'rgb(255, 255, 255)')
 })
 
@@ -282,7 +282,7 @@ test('bureau : « Voir tout le catalogue » mène à la recherche', async ({ pag
   await expect(page).toHaveURL(/\/search$/)
 })
 
-test("bureau : la recherche remplit l'espace entre le logo et Explorer, collé à la langue", async ({
+test("bureau : la recherche remplit l'espace entre le logo et Explorer, collé au thème et à la langue", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 800 })
@@ -291,10 +291,12 @@ test("bureau : la recherche remplit l'espace entre le logo et Explorer, collé �
   const search = await page.locator('.layout-header__search').boundingBox()
   const logo = await page.locator('.layout-header__logo').boundingBox()
   const explore = await page.getByTestId('explore-open').boundingBox()
+  const theme = await page.getByRole('banner').getByTestId('theme-button').boundingBox()
   const language = await page.getByRole('button', { name: "Langue de l'interface" }).boundingBox()
   expect(search!.x - (logo!.x + logo!.width)).toBeLessThan(40)
   expect(explore!.x - (search!.x + search!.width)).toBeLessThan(20)
-  expect(language!.x - (explore!.x + explore!.width)).toBeLessThan(20)
+  expect(theme!.x - (explore!.x + explore!.width)).toBeLessThan(20)
+  expect(language!.x - (theme!.x + theme!.width)).toBeLessThan(20)
 })
 
 test("bureau : le bouton reste blanc ouvert, la fenêtre reste dans l'écran à 800 px", async ({
@@ -312,7 +314,7 @@ test("bureau : le bouton reste blanc ouvert, la fenêtre reste dans l'écran à 
     expect(box!.x + box!.width).toBeLessThanOrEqual(width)
     await expect(page.getByTestId('explore-open')).toHaveCSS(
       'background-color',
-      'rgb(255, 255, 255)',
+      'rgb(253, 253, 253)',
     )
   }
 })
@@ -331,7 +333,7 @@ test("mobile : ☰ ouvre Explorer, recherche et menu s'excluent, zones de clic �
 
   await trigger.click()
   await expect(page.getByTestId('explore-panel')).toBeVisible()
-  await expect(trigger).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(trigger).toHaveCSS('background-color', 'rgb(253, 253, 253)')
   // Le volet occupe toute la largeur, sous l'en-tête.
   const panelBox = await page.getByTestId('explore-panel').boundingBox()
   expect(Math.round(panelBox!.width)).toBe(390)
@@ -427,4 +429,57 @@ test('en anglais : le contenu du menu Explorer est traduit', async ({ page }) =>
     /\d{1,6} works?/,
   )
   await expect(panel).not.toContainText('œuvre')
+})
+
+/** Fond de page des deux thèmes (`--bg`). */
+const LIGHT_BACKGROUND = 'rgb(236, 238, 240)'
+const DARK_BACKGROUND = 'rgb(18, 20, 22)'
+
+async function openWorkPage(page: Page) {
+  await page.goto(WORK_PATH)
+  await waitForHydration(page)
+  return {
+    html: page.locator('html'),
+    body: page.locator('body'),
+    themeButton: page.getByRole('banner').getByTestId('theme-button'),
+  }
+}
+
+test.describe('bascule de thème, système en clair', () => {
+  test.use({ colorScheme: 'light' })
+
+  test('passe du système au clair puis au sombre, et garde le choix au rechargement', async ({
+    page,
+  }) => {
+    const { html, body, themeButton } = await openWorkPage(page)
+    await expect(html).not.toHaveAttribute('data-theme')
+    await expect(body).toHaveCSS('background-color', LIGHT_BACKGROUND)
+
+    await themeButton.click()
+    await expect(html).toHaveAttribute('data-theme', 'light')
+    await themeButton.click()
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await expect(body).toHaveCSS('background-color', DARK_BACKGROUND)
+
+    // Le cookie est lu au rendu serveur : la page arrive déjà en sombre.
+    await page.reload()
+    await waitForHydration(page)
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await expect(body).toHaveCSS('background-color', DARK_BACKGROUND)
+
+    await themeButton.click()
+    await expect(html).not.toHaveAttribute('data-theme')
+    await expect(body).toHaveCSS('background-color', LIGHT_BACKGROUND)
+  })
+})
+
+test.describe('bascule de thème, système en sombre', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('le clair forcé l’emporte sur le système', async ({ page }) => {
+    const { body, themeButton } = await openWorkPage(page)
+    await expect(body).toHaveCSS('background-color', DARK_BACKGROUND)
+    await themeButton.click()
+    await expect(body).toHaveCSS('background-color', LIGHT_BACKGROUND)
+  })
 })

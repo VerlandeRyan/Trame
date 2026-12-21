@@ -176,7 +176,7 @@ const descriptionLine = computed(() => {
 
 .featured__title {
   color: var(--color-ink);
-  font-size: 1.0625rem;
+  font-size: 1.6rem;
 }
 
 // 14 px: the arrows' 44 px touch areas touch without overlapping.

@@ -382,7 +382,7 @@ test.describe('page de résultats', () => {
 // La démo n'a que 11 œuvres (une page de 20) : la liste est simulée côté navigateur pour obtenir
 // 45 résultats, sans toucher aux données partagées par les autres tests. La recherche part de
 // l'accueil, pour que la page de résultats charge sa liste depuis le navigateur.
-test('pagination : les pages montent d’1 px au survol, la page courante ne change pas', async ({
+test('pagination : les pages prennent le fond creux au survol, sans bouger, la page courante ne change pas', async ({
   page,
   hasTouch,
 }) => {
@@ -412,12 +412,12 @@ test('pagination : les pages montent d’1 px au survol, la page courante ne cha
 
   const secondPage = page.locator('.pagination__item', { hasText: /^2$/ })
   await secondPage.hover()
-  await expect(secondPage).toHaveCSS('background-color', 'rgb(207, 216, 255)')
-  await expect(secondPage).toHaveCSS('transform', 'matrix(1, 0, 0, 1, -1, -1)')
+  await expect(secondPage).toHaveCSS('background-color', 'rgb(225, 228, 231)')
+  await expect(secondPage).toHaveCSS('transform', 'none')
 
   const currentPage = page.locator('.pagination__item--current')
   await currentPage.hover()
-  await expect(currentPage).toHaveCSS('background-color', 'rgb(35, 64, 184)')
+  await expect(currentPage).toHaveCSS('background-color', 'rgb(47, 53, 57)')
   await expect(currentPage).toHaveCSS('transform', 'none')
 })
 

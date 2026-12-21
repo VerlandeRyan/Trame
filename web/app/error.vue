@@ -7,6 +7,8 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 
 const notFound = computed(() => props.error.status === 404)
+// Replaces `app.vue`, so it sets the forced theme itself.
+useThemeAttribute()
 useHead({
   title: t(props.error.status === 404 ? 'errorPage.notFoundTitle' : 'errorPage.title'),
 })
@@ -63,10 +65,10 @@ async function goHome() {
 .not-found__title {
   margin-top: var(--space-2);
   color: var(--color-blue);
-  font-size: 1.25rem;
+  font-size: 1.75rem;
 
   @media (min-width: 768px) {
-    font-size: 1.375rem;
+    font-size: 2.25rem;
   }
 }
 

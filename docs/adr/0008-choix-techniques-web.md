@@ -12,7 +12,7 @@ Le squelette Nuxt (#18) fixe la base visuelle. Les maquettes ont une identité m
 - **Icônes Tabler** en SVG embarqués par `@nuxt/icon` (aucun CDN, aucune police d'icônes).
 - **État partagé : `useState` de Nuxt, pas de Pinia.** Chaque état (session, annonces, brouillon d'administration, fiche de lecture…) vit dans un composable `useXxx` qui enveloppe `useState` avec une clé unique ; il est sérialisé du rendu serveur au navigateur, sans scintillement. Pinia se reconsidère si plusieurs composants modifient un même objet par des actions nommées.
 - Primitives **headless** (accessibilité des modales complexes, combobox de recherche) ajoutées plus tard, au besoin ; `<dialog>` natif pour les modales simples.
-- Pile de polices système tant que la police finale n'est pas choisie ; elle sera auto-hébergée.
+- Polices auto-hébergées (`@fontsource`, licence OFL, aucun CDN) : Big Shoulders Display pour les titres, Sofia Sans (police variable) pour le texte.
 - Qualité : `vue-tsc`, ESLint, E2E Playwright (bureau Chromium, WebKit iPhone).
 
 ## Alternatives écartées

@@ -92,13 +92,12 @@ const safeLinks = (links: ExternalLink[]) => links.filter((link) => isSafeLink(l
 // Same treatment as 'Information': faded screentone on mobile, solid 2 px rule on desktop.
 .people__title {
   color: var(--color-ink);
-  font-size: 0.9375rem;
+  font-size: 1.5rem;
 
   @media (min-width: 768px) {
     margin-top: var(--space-1);
     padding-bottom: var(--space-1);
     border-bottom: var(--border);
-    font-size: 0.75rem;
   }
 }
 

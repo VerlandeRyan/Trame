@@ -4,7 +4,7 @@ Comportement côté front (Nuxt) des écrans `/`, `/search` et de la page d'erre
 
 ## Recherche (#21, maquettes 03/04, US-01)
 - `layout/SearchBox` : combobox ARIA (suggestions dès 2 caractères après 200 ms, 3 lignes + « Voir les N résultats », flèches/Entrée/Échap, clic extérieur ; une erreur d'API ferme le menu sans message) dans l'en-tête, la 404 et la page `/search`.
-- Au mobile, l'en-tête n'affiche qu'une icône qui **déploie le champ dans l'en-tête** (logo, langue et compte s'effacent, croix pour fermer, Échap ou changement de page aussi) : la page courante reste dessous et le menu s'y pose ; l'icône est masquée sur `/search`, qui porte son propre champ.
+- Au mobile, l'en-tête n'affiche qu'une icône qui **déploie le champ dans l'en-tête** (logo, thème, langue et compte s'effacent, croix pour fermer, Échap ou changement de page aussi) : la page courante reste dessous et le menu s'y pose ; l'icône est masquée sur `/search`, qui porte son propre champ.
 
 ### Page `/search` (`pages/search.vue`)
 - L'**URL est la source de vérité** (`q`, `type`, `format`, `genre`, `status`, `originalLanguage`, `page`) ; valeurs invalides ignorées (`parseSearchQuery`), **plusieurs valeurs par groupe** (liste séparée par des virgules dans l'URL ; OU dans un groupe sauf les genres en ET, ET entre groupes), changer un filtre revient à la page 1.
@@ -33,8 +33,8 @@ Comportement côté front (Nuxt) des écrans `/`, `/search` et de la page d'erre
 `pages/home.vue` charge en parallèle `GET /works/featured`, `/works?sort=recent&pageSize=12` et `/works/top-rated` ; **un bloc vide ou dont l'appel échoue est masqué** (`optional()`), jamais d'erreur affichée. La page d'accueil est `pages/home.vue` (`path: '/'`).
 
 ### Hero visiteur (#95, accueil v2)
-- Bande sur fond bleu pâle `--color-field-soft` (seule bande teintée, le reste reste sur le papier).
-- À gauche : titre en Poppins 800 (`--font-display`, `@fontsource/poppins/latin-800.css`, auto-hébergée), tampons de formats inclinés (décor `aria-hidden`, une seule ligne jusqu'à 320 px : corps `min(0.78rem, 2.9vw)`), sous-titre à mots clés surlignés (`i18n-t`, `<mark>`), recherche.
+- Bande sur le fond creux `--color-field-soft` (alias de `--sunk` ; seule bande teintée, le reste sur le fond de page).
+- À gauche : titre en Big Shoulders Display (`--font-display`, auto-hébergée), tampons de formats inclinés (décor `aria-hidden`, une seule ligne jusqu'à 320 px : corps `min(0.78rem, 2.9vw)`), sous-titre à mots clés surlignés (`i18n-t`, `<mark>`), recherche.
 - À droite : `home/Pitch` (« Pourquoi Trame ? » : 3 engagements, bouton « Créer ma liste de lecture » qui ouvre la fenêtre de connexion ; sous la recherche au mobile).
 
 ### Accueil connecté (#96, maquettes finales 3 à 6 d'`accueil-v2`)

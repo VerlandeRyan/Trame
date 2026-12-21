@@ -76,6 +76,12 @@
       "originalLanguage": "Original language"
     }
   },
+  "theme": {
+    "system": "system",
+    "light": "light",
+    "dark": "dark",
+    "switch": "Theme: {current}. Switch to the {next} theme"
+  },
   "language": {
     "fr": "French",
     "en": "English",

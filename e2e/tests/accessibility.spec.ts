@@ -67,3 +67,14 @@ for (const { name, path } of pages) {
     expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 }
+
+test.describe('en sombre', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test("aucune violation d'accessibilité : fiche œuvre et son en-tête", async ({ page }) => {
+    await page.goto('/work/1-les-lanternes-de-brume')
+    await waitForHydration(page)
+
+    await expectNoViolation(page)
+  })
+})

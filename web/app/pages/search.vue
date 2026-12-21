@@ -455,6 +455,7 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
 
 .search-page__count {
   color: var(--color-ink);
+  font-family: var(--font-sans);
   font-size: 1rem;
   font-weight: 800;
 

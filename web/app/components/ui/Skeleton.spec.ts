@@ -57,14 +57,9 @@ describe('UiSkeleton', () => {
     expect(source).toMatch(/:where\(\.skeleton\)\s*\{\s*display: block;/)
   })
 
-  it('ne fait briller que sous « prefers-reduced-motion: no-preference »', () => {
+  it('reste immobile : ni reflet ni animation', () => {
     const source = readFileSync(resolve(process.cwd(), 'app/components/ui/Skeleton.vue'), 'utf8')
-    const animation = source.indexOf('animation:')
 
-    expect(animation).toBeGreaterThan(-1)
-    expect(source.lastIndexOf('prefers-reduced-motion: no-preference', animation)).toBeGreaterThan(
-      -1,
-    )
-    expect(source).not.toMatch(/!important/)
+    expect(source).not.toMatch(/animation|@keyframes|transition/)
   })
 })

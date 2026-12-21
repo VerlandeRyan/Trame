@@ -1,70 +1,61 @@
-// Jetons de design. Source unique : tout composant lit ces variables, jamais de valeur en dur.
+// Design tokens. Single source: every component reads these variables, never a literal value.
+// Palette "ink and grey": an anthracite grey scale. The reading statuses are the only colours,
+// with error, destructive action, rank, weekly gain, star and focus.
+// `contrast.spec.ts` reads this file and keeps every pair at the AA threshold, light and dark.
 :root {
-  // Couleurs
-  --color-paper: #f7f4ef;
-  --color-surface: #ffffff;
-  --color-ink: #1b2a5c;
-  --color-ink-soft: #4d5a8a;
-  --color-blue: #2340b8;
-  --color-rose: #f07a9c;
-  // Hover: pink and blue get stronger. `rose-strong` is the darkest pink that keeps
-  // ink text at the AA threshold (4.55:1); `contrast.spec.ts` checks it.
-  --color-rose-strong: #ea6a91;
-  --color-rose-soft: #f4a0b9;
-  --color-blue-strong: #16297d;
-  // Link blue on hover, lighter than the site blue (body text: 5.4:1 on paper).
-  --color-blue-light: #3558d9;
-  --color-chip: #fde3ea;
-  --color-cover-empty: #cfd8ff;
-  // Cover without an image: pale blue background and bright pink screentone.
-  --color-cover-blank: #bcc8ff;
-  --color-rose-vivid: #ff2f9e;
-  // Card of an admin form row: cool grey, so the `cover-empty` hover of the
-  // buttons and selects it contains stays visible.
-  --color-row-card: #e2e2ea;
-  // Decorative right-edge screentone: same bright pink as the
-  // screentone of covers without an image.
-  --color-trame-side: var(--color-rose-vivid);
-  --color-field-soft: #eef1ff;
-  // Visitor home: 'Featured' badge and discovery icon, keyword highlight,
-  // 'N readers'. Ink text on `yellow` and `cyan`, `crimson` on white (`contrast.spec.ts`).
-  --color-yellow: #ffc933;
-  --color-cyan: #8ff3fa;
-  --color-crimson: #a3174f;
-  --color-danger: #b3263e;
-  --color-danger-strong: #8f1e32;
-  // Line of a hovered underlined tab (3:1 on paper).
-  --color-blue-line: #6f86e6;
-  --color-rule: rgb(27 42 92 / 27%);
-  // Format cards of the Explore menu (an unknown format keeps --color-field-soft)
-  --color-format-manga: #ffd3ea;
-  --color-format-manhwa: #e5d9fb;
-  --color-format-webtoon: #fff3b8;
-  --color-format-bd: #dde4ff;
-  --color-format-webcomic: #d6f8f4;
-  // Reading statuses (keys are the library entry status codes)
-  --status-reading: #4cc38a;
-  --status-completed: #7fa0ff;
-  --status-plan_to_read: #cfc2f5;
-  --status-on_hold: #f6d36b;
-  --status-dropped: #e8707c;
-  // Hover and press background of a status button: 10% black. 'Completed' and 'Dropped'
-  // fall below 4.5:1 with ink text while hovered (accepted exception, `contrast.spec.ts`).
-  --status-reading-strong: #44b07c;
-  --status-completed-strong: #7290e6;
-  --status-plan_to_read-strong: #baafdd;
-  --status-on_hold-strong: #ddbe60;
-  --status-dropped-strong: #d16570;
-  // Forme
-  --border: 3px solid var(--color-ink);
+  color-scheme: light dark;
+  // Grey scale: page, surfaces, sunk background, rules, input outlines.
+  --bg: #eceef0;
+  --surface: #fdfdfd;
+  --side: #f5f6f7;
+  --sunk: #e1e4e7;
+  --line: #d4d8dc;
+  --control: #83898f;
+  // Text: primary, secondary, tertiary (resting icons, captions), and text on ink.
+  --ink: #1a1e21;
+  --ink-2: #444a4f;
+  --ink-3: #596066;
+  --on-ink: #ffffff;
+  // Anthracite of every filled control, its text, links, and the 20 % grey of selections.
+  --accent: #2f3539;
+  --on-accent: #ffffff;
+  --accent-strong: #1a1e21;
+  --accent-soft: #d6dade;
+  // Roles: error and required (crimson), destructive action (danger), rank, weekly gain, star,
+  // focus ring, frame of a featured cover (white in both themes).
+  --crimson: #a3174f;
+  --danger: #b3263e;
+  --badge: #ffd23f;
+  --pulse: #157a50;
+  --star: #e8a10c;
+  --focus: #2f45e0;
+  --frame: #ffffff;
+  // Reading statuses (keys are the library entry status codes): dots, bars, and pills at 15 %.
+  --status-reading: #2c8460;
+  --status-completed: #3f63b8;
+  --status-plan_to_read: #737a80;
+  --status-on_hold: #a7721a;
+  --status-dropped: #d0573f;
+  // RGB channels of shadows and veils, used as `rgb(var(--shadow-ink) / 40%)`.
+  --shadow-ink: 18 22 25;
+  --float: 0 0 0 1px var(--line), 0 16px 34px -14px rgb(var(--shadow-ink) / 40%);
+  --menu-shadow: 0 0 0 1px var(--line), 0 18px 40px -12px rgb(var(--shadow-ink) / 35%);
+  --sheet-shadow: 0 -20px 50px rgb(var(--shadow-ink) / 25%);
+  --toast-shadow: 0 14px 34px rgb(var(--shadow-ink) / 30%);
+  // Shape: radii by role, 1 px outlines.
+  --radius-panel: 16px;
+  --radius-control: 12px;
+  --radius-choice: 10px;
+  --radius-tag: 8px;
+  --outline: inset 0 0 0 1px var(--line);
+  --gutter: 16px;
   --header-height: 76px;
-  --radius: 4px;
-  --shadow: 3px 3px 0 var(--color-ink);
-  --shadow-small: 2px 2px 0 var(--color-ink);
-  // Typography: system stack, and Poppins 800 (self-hosted, `nuxt.config.ts`) for headline titles.
-  --font-sans: system-ui, -apple-system, 'Segoe UI', roboto, 'Helvetica Neue', arial, sans-serif;
-  --font-display: 'Poppins', var(--font-sans);
-  --weight-title: 800;
+  // Typography: Big Shoulders Display (titles, 20 px and up) and Sofia Sans, self-hosted
+  // (`nuxt.config.ts`).
+  --font-sans:
+    'Sofia Sans Variable', system-ui, -apple-system, 'Segoe UI', roboto, arial, sans-serif;
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', var(--font-sans);
+  --weight-title: 700;
   // Spacing (4 px scale)
   --space-1: 4px;
   --space-2: 8px;
@@ -74,6 +65,89 @@
   --space-8: 32px;
   // Minimum touch target size (WCAG)
   --touch: 44px;
+
+  @media (min-width: 768px) {
+    --gutter: 24px;
+  }
+
+  @media (min-width: 1024px) {
+    --gutter: 36px;
+  }
+
+  // Former palette, kept as aliases while the screens outside `ui/` are redrawn; removed with them.
+  --color-paper: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-2);
+  --color-blue: var(--accent);
+  --color-rose: var(--accent-soft);
+  --color-rose-strong: var(--line);
+  --color-rose-soft: var(--accent-soft);
+  --color-rose-vivid: var(--ink-3);
+  --color-chip: var(--accent-soft);
+  --color-cover-empty: var(--sunk);
+  --color-cover-blank: var(--sunk);
+  --color-row-card: var(--side);
+  --color-trame-side: var(--line);
+  --color-field-soft: var(--sunk);
+  --color-yellow: var(--badge);
+  --color-cyan: var(--accent-soft);
+  --color-crimson: var(--crimson);
+  --color-danger: var(--danger);
+  --color-rule: var(--line);
+  --color-format-manga: var(--accent-soft);
+  --color-format-manhwa: var(--accent-soft);
+  --color-format-webtoon: var(--accent-soft);
+  --color-format-bd: var(--accent-soft);
+  --color-format-webcomic: var(--accent-soft);
+  --border: 1px solid var(--line);
+  --radius: var(--radius-control);
+  --shadow: none;
+  --shadow-small: none;
+}
+
+// Dark theme: forced by `data-theme="dark"` on html (header button), or taken from the system
+// unless light is forced. The values live in one mixin, applied in both cases.
+@mixin dark-theme {
+  color-scheme: dark;
+  --bg: #121416;
+  --surface: #1b1e21;
+  --side: #16181a;
+  --sunk: #25292c;
+  --line: #31363a;
+  --control: #687076;
+  --ink: #eff2f4;
+  --ink-2: #c1c7cc;
+  --ink-3: #9fa6ac;
+  --on-ink: #121416;
+  --accent: #cdd3d8;
+  --on-accent: #121416;
+  --accent-strong: #eff2f4;
+  --accent-soft: #33393d;
+  --crimson: #f08aa6;
+  --danger: #f29277;
+  --pulse: #63c395;
+  --focus: #8ea6f0;
+  --status-reading: #63c395;
+  --status-completed: #8ea6f0;
+  --status-plan_to_read: #9fa6ac;
+  --status-on_hold: #e3b35d;
+  --status-dropped: #f29277;
+  --float: 0 0 0 1px var(--line), 0 18px 38px -12px rgb(0 0 0 / 75%);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  @include dark-theme;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-theme;
+  }
 }
 
 // Points de rupture (media queries, valeurs non variabilisables en CSS) :

@@ -282,7 +282,7 @@ onMounted(() => {
 
 .work__title {
   color: var(--color-blue);
-  font-size: 1.5rem;
+  font-size: 2.2rem;
   font-weight: var(--weight-title);
   overflow-wrap: anywhere;
 }
@@ -328,7 +328,7 @@ onMounted(() => {
   }
 
   .work__title {
-    font-size: 2.125rem;
+    font-size: 2.2rem;
   }
 
   .work__alternatives {

@@ -108,13 +108,8 @@ test('le +1 qui atteint le total propose « Terminé » ; confirmer annonce la f
   expect((await stored.json()).entry.status).toBe('completed')
 })
 
-// #164 : le « +1 » est incliné au survol (palier small) et, appuyé, s'enfonce de 2 px sur son
-// ombre comme tout bouton qui en a une.
-test('le +1 s’incline au survol et s’enfonce de 2 px à l’appui', async ({
-  page,
-  context,
-  hasTouch,
-}) => {
+// Rendu plat : le « +1 » ne bouge ni au survol ni à l'appui.
+test('le +1 ne bouge ni au survol ni à l’appui', async ({ page, context, hasTouch }) => {
   test.skip(hasTouch, 'Pas de survol sur écran tactile')
   await signUp(context)
   await context.request.put(`/api/v1/works/${CHRONIQUES}/entry`, {
@@ -124,11 +119,10 @@ test('le +1 s’incline au survol et s’enfonce de 2 px à l’appui', async ({
 
   const addOne = page.getByTestId('continue-reading-add-one')
   await addOne.hover()
-  await expect(addOne).not.toHaveCSS('transform', 'none')
+  await expect(addOne).toHaveCSS('transform', 'none')
 
   await page.mouse.down()
-  await expect(addOne).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 2, 2)')
-  await expect(addOne).toHaveCSS('box-shadow', 'rgb(27, 42, 92) 1px 1px 0px 0px')
+  await expect(addOne).toHaveCSS('transform', 'none')
   await page.mouse.up()
 })
 

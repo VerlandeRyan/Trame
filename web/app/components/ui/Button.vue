@@ -3,10 +3,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { LibraryStatus } from '~/contract/api'
 
-/** Hover tilt tier, chosen by button width. */
-type Tilt = 'small' | 'medium' | 'wide'
-
-const props = withDefaults(
+withDefaults(
   defineProps<{
     variant?: 'primary' | 'secondary' | 'blue' | 'success' | 'danger' | 'danger-solid'
     size?: 'normal' | 'small'
@@ -16,7 +13,7 @@ const props = withDefaults(
     href?: string
     /** An internal site link (navigation without reload) styled as a button. */
     to?: RouteLocationRaw
-    /** Full width, less tilted on hover. */
+    /** Full width. */
     block?: boolean
   }>(),
   {
@@ -28,12 +25,6 @@ const props = withDefaults(
     block: false,
   },
 )
-// Hover tilt tier by width: `wide` for full width, `small` for the small size, otherwise
-// `medium`. A very narrow button ("+1") overrides it with `tilt-on-hover` in its parent's style.
-const tiltTier = computed<Tilt>(() => {
-  if (props.block) return 'wide'
-  return props.size === 'small' ? 'small' : 'medium'
-})
 const NuxtLink = resolveComponent('NuxtLink')
 </script>
 
@@ -49,7 +40,6 @@ const NuxtLink = resolveComponent('NuxtLink')
       `btn--${size}`,
       status && `btn--status-${status}`,
       block && 'btn--block',
-      `btn--tilt-${tiltTier}`,
     ]"
   >
     <slot />
@@ -59,6 +49,7 @@ const NuxtLink = resolveComponent('NuxtLink')
 <style scoped lang="scss">
 @use '~/assets/styles/mixins' as *;
 
+// Flat button: a 1 px rule drawn inside (its size never changes), hover by background only.
 .btn {
   display: inline-flex;
   align-items: center;
@@ -66,15 +57,12 @@ const NuxtLink = resolveComponent('NuxtLink')
   gap: var(--space-2);
   min-height: var(--touch);
   padding: 0 var(--space-4);
-  border: var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  color: var(--color-ink);
-  font-weight: 700;
+  border: 0;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font-weight: 650;
   text-decoration: none;
   cursor: pointer;
-
-  @include press-down;
 
   // Without this, a disabled button looks active.
   &:disabled {
@@ -83,83 +71,64 @@ const NuxtLink = resolveComponent('NuxtLink')
   }
 }
 
-// Hover and press: tilt; white button → `--color-cover-empty`, coloured button → darker
-// background, text untouched.
-.btn--primary {
-  background: var(--color-rose);
+// Filled anthracite: the main action. `blue` is its former name, kept for its callers.
+.btn--primary,
+.btn--blue {
+  background: var(--accent);
+  color: var(--on-accent);
 
-  @include tilt-on-hover(var(--color-rose-strong));
+  @include hover-background(filled-hover(var(--accent)));
 }
 
 .btn--secondary {
-  background: var(--color-surface);
+  background: var(--surface);
+  box-shadow: var(--outline);
 
-  @include tilt-on-hover(var(--color-cover-empty));
+  @include hover-background(var(--sunk));
 }
 
-.btn--blue {
-  background: var(--color-blue);
-  color: var(--color-surface);
-
-  @include tilt-on-hover(var(--color-blue-strong));
-}
-
-// Confirm (save): the 'reading' green, ink text (AA contrast).
+// Confirm (save): the 'reading' green.
 .btn--success {
   background: var(--status-reading);
+  color: var(--on-ink);
 
-  @include tilt-on-hover(var(--status-reading-strong));
+  @include hover-background(filled-hover(var(--status-reading), var(--ink)));
 }
 
-// Action destructrice : cadre et texte rouges sur fond blanc.
+// Destructive action: red outline and text on the surface.
 .btn--danger {
-  border-color: var(--color-danger);
-  background: var(--color-surface);
-  color: var(--color-danger);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px currentcolor;
+  color: var(--danger);
 
-  // Hover stays red: pale pink background, red frame and text.
-  @include tilt-on-hover(var(--color-chip));
+  @include hover-background(var(--sunk));
 }
 
-// Destructive action confirmation: red background, white text (6.3:1).
+// Destructive action confirmation: the only solid red button.
 .btn--danger-solid {
-  background: var(--color-danger);
-  color: var(--color-surface);
+  background: var(--danger);
+  color: var(--on-ink);
 
-  @include tilt-on-hover(var(--color-danger-strong));
+  @include hover-background(filled-hover(var(--danger)));
 }
 
 .btn--small {
   padding: 0 14px;
-  box-shadow: var(--shadow-small);
   font-size: 0.8125rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
-// Statuses: their colour is data, so it is darkened.
+// Statuses: a pill of the status colour.
 @each $status in (reading, completed, plan_to_read, on_hold, dropped) {
   .btn--status-#{$status} {
-    background: var(--status-#{$status});
+    box-shadow: none;
 
-    // The status background wins over the variant's hover.
-    @include tilt-on-hover(var(--status-#{$status}-strong));
-  }
-}
-
-// Tilt tier by width (see `_mixins.scss`). After the variants and statuses,
-// to win over their current tier.
-@each $tier in (small, medium, wide) {
-  .btn--tilt-#{$tier} {
-    @include tilt-on-hover(null, $tier);
+    @include status-pill(var(--status-#{$status}), $hoverable: true);
   }
 }
 
 .btn--block {
   display: flex;
   width: 100%;
-}
-
-.btn--small:active:not(:disabled) {
-  box-shadow: none;
 }
 </style>

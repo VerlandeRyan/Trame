@@ -52,15 +52,12 @@ describe('UiButton', () => {
     expect((await mountSuspended(UiButton)).classes()).not.toContain('btn--block')
   })
 
-  it('choisit le palier d’inclinaison selon la largeur : medium, small, wide', async () => {
-    const tilt = async (props: Record<string, unknown>) =>
-      (await mountSuspended(UiButton, { props }))
-        .classes()
-        .find((name) => name.startsWith('btn--tilt-'))
-
-    expect(await tilt({})).toBe('btn--tilt-medium')
-    expect(await tilt({ size: 'small' })).toBe('btn--tilt-small')
-    expect(await tilt({ block: true })).toBe('btn--tilt-wide')
+  it('ne porte plus de palier d’inclinaison (rendu plat)', async () => {
+    const variants: { size?: 'small'; block?: boolean }[] = [{}, { size: 'small' }, { block: true }]
+    for (const props of variants) {
+      const classes = (await mountSuspended(UiButton, { props })).classes()
+      expect(classes.some((name) => name.startsWith('btn--tilt-'))).toBe(false)
+    }
   })
 
   it('prend la couleur du statut de lecture', async () => {

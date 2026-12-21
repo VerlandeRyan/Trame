@@ -39,8 +39,8 @@ describe('UiConfirm', () => {
       },
     })
 
-    expect(neutral.get('dialog').classes()).not.toContain('modal--danger')
-    expect(destructive.get('dialog').classes()).toContain('modal--danger')
+    // The title stays in ink: only the button says the action destroys.
+    expect(destructive.get('dialog').classes()).not.toContain('modal--danger')
     expect(neutral.get('[data-testid="confirm-accept"]').classes()).toContain('btn--primary')
     expect(destructive.get('[data-testid="confirm-accept"]').classes()).toContain(
       'btn--danger-solid',

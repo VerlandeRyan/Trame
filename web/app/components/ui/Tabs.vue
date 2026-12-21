@@ -185,75 +185,99 @@ function registerButton(element: unknown, index: number) {
 <style scoped lang="scss">
 @use '~/assets/styles/mixins' as *;
 
+// 2 px above and below: the scroll container would clip the tabs' finger reach.
 .tabs {
   display: flex;
   gap: var(--space-2);
-  padding-bottom: var(--space-1);
+  padding: 2px 0 var(--space-1);
   overflow-x: auto;
-  border-bottom: var(--border);
 }
 
+// Boxed tab: a filter button drawn at 40 px (44 px to the finger); the current one anthracite.
 .tabs__tab {
+  @include finger-reach(2px);
+
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--touch);
+  min-height: 40px;
   padding: 0 var(--space-3);
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font-weight: 700;
+  border: 0;
+  border-radius: var(--radius-choice);
+  background: var(--surface);
+  box-shadow: var(--outline);
+  color: var(--ink);
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 
   // Never on the current tab: a hover must not look like a selection.
   &:not(.tabs__tab--active) {
     @include on-hover {
-      background: var(--color-cover-empty);
+      background: var(--sunk);
 
-      // The count pill, of the same tint as this background, turns white to stay visible.
+      // The count pill, of the same grey as this background, turns to the surface to stay visible.
       .tabs__count {
-        background: var(--color-surface);
+        background: var(--surface);
       }
     }
 
-    @include press-background(var(--color-cover-empty));
+    @include press-background(var(--sunk));
 
     &:active .tabs__count {
-      background: var(--color-surface);
+      background: var(--surface);
     }
   }
 }
 
 .tabs__tab--active {
-  background: var(--color-ink);
-  color: var(--color-surface);
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+
+  .tabs__count {
+    background: var(--on-accent);
+    color: var(--accent);
+  }
 }
 
-// Two stacked lines: the bar's ink rule and the tab's blue line.
+// Two stacked lines: the bar's 1 px rule and the tab's line.
 .tabs--underline {
   @include underline-tab-bar;
 
   gap: 0;
+  padding: 0;
 
   .tabs__tab {
     // Le trait de l'onglet actif couvre l'onglet entier, pas seulement son texte.
-    padding: 0 var(--space-4);
+    min-height: var(--touch);
+    padding: 0 var(--space-3);
+    box-shadow: none;
+    font-weight: 650;
+
+    // Drawn at the full 44 px: no reach beyond the tab.
+    &::after {
+      content: none;
+    }
 
     @include underline-tab('tabs__tab--active');
 
-    // The background stays the paper's: the pill keeps its resting tint.
     &:not(.tabs__tab--active) {
       @include on-hover {
         .tabs__count {
-          background: var(--color-cover-blank);
+          background: var(--sunk);
         }
       }
 
       &:active .tabs__count {
-        background: var(--color-cover-blank);
+        background: var(--sunk);
       }
     }
+  }
+
+  .tabs__tab--active .tabs__count {
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   // Chevrons replace the scrollbar.
@@ -296,10 +320,11 @@ function registerButton(element: unknown, index: number) {
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 3px solid var(--color-rose);
+  border: 0;
   border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-ink);
+  background: var(--surface);
+  box-shadow: var(--float);
+  color: var(--ink);
   cursor: pointer;
   transform: translateY(-50%);
 
@@ -312,22 +337,21 @@ function registerButton(element: unknown, index: number) {
   }
 }
 
-// Same crimson as the tab's dot, ringed in the chevron's white so it stays readable on it.
+// Same crimson as the tab's dot, ringed in the chevron's surface so it stays readable on it.
 .tabs__arrow-alert {
   position: absolute;
   top: -6px;
   right: -2px;
   width: 13px;
   height: 13px;
-  border: 2px solid var(--color-surface);
+  border: 2px solid var(--surface);
   border-radius: 50%;
-  background: var(--color-crimson);
+  background: var(--crimson);
 }
 
 .tabs__status-dot {
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--color-ink);
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 
@@ -335,14 +359,19 @@ function registerButton(element: unknown, index: number) {
   flex: none;
   width: 9px;
   height: 9px;
-  fill: var(--color-crimson);
+  fill: var(--crimson);
 }
 
 .tabs__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
   padding: 0 6px;
-  border-radius: var(--radius);
-  background: var(--color-cover-blank);
-  color: var(--color-ink);
+  border-radius: 11px;
+  background: var(--sunk);
+  color: var(--ink-2);
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 </style>
