@@ -11,7 +11,7 @@ describe('ListStatusButton', () => {
 
     const trigger = wrapper.get('[data-testid="list-status"]')
     expect(trigger.text()).toContain('En cours')
-    expect(trigger.attributes('aria-label')).toContain('Aube')
+    expect(trigger.attributes('aria-label')).toBe('En cours · Changer le statut de « Aube »')
   })
 
   it('ouvre le menu des cinq statuts et marque le statut actuel', async () => {

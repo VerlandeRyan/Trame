@@ -17,7 +17,7 @@ const { t } = useI18n()
         aria-haspopup="menu"
         :aria-expanded="isOpen"
         :aria-controls="menuId"
-        :aria-label="t('list.changeStatus', { title })"
+        :aria-label="`${t(`readingStatus.${status}`)} · ${t('list.changeStatus', { title })}`"
         data-testid="list-status"
         @click="toggle"
       >

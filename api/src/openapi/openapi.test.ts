@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { apiReference } from '@scalar/express-api-reference';
+import { Scalar } from '@scalar/express-api-reference';
 import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -261,7 +261,7 @@ describe('interface /docs', () => {
   });
 
   it('sert Scalar quand elle est fournie', async () => {
-    const withDocs = createApp({ db, docs: apiReference({ url: '/api/v1/openapi.json' }) });
+    const withDocs = createApp({ db, docs: Scalar({ url: '/api/v1/openapi.json' }) });
     const res = await request(withDocs).get('/docs');
     expect(res.status).toBe(200);
     expect(res.text).toContain('/api/v1/openapi.json');

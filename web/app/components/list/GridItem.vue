@@ -135,7 +135,7 @@ function preventOpeningAfterSwipe(event: MouseEvent) {
           type="button"
           class="grid-item__step grid-item__step--down"
           :disabled="progress.read === 0"
-          :aria-label="t('counter.decrease', { label: unitLabel })"
+          :aria-label="`−1 · ${t('counter.decrease', { label: unitLabel })}`"
           data-testid="list-grid-minus"
           @click="changeCounterBy(-1)"
         >
@@ -145,7 +145,7 @@ function preventOpeningAfterSwipe(event: MouseEvent) {
           v-if="!isReadOnly"
           type="button"
           class="grid-item__step grid-item__step--up"
-          :aria-label="t('counter.increase', { label: unitLabel })"
+          :aria-label="`+1 · ${t('counter.increase', { label: unitLabel })}`"
           data-testid="list-grid-plus"
           @click="changeCounterBy(1)"
         >

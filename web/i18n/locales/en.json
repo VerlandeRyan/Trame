@@ -147,8 +147,8 @@
       "chapter": "Chapter {value}",
       "volume": "Volume {value}",
       "addOne": "+1",
-      "addChapter": "Add a chapter to {title}",
-      "addVolume": "Add a volume to {title}"
+      "addChapter": "+1: add a chapter to {title}",
+      "addVolume": "+1: add a volume to {title}"
     },
     "empty": {
       "title": "Welcome to Trame, {handle}",

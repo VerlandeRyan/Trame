@@ -101,13 +101,13 @@ describe('HomeContinueReading', () => {
     )
     expect(works[0]!.text()).toContain('En cours')
     expect(works[0]!.get('[data-testid="continue-reading-add-one"]').attributes('aria-label')).toBe(
-      'Ajouter un chapitre à Œuvre fictive 1',
+      '+1 : ajouter un chapitre à Œuvre fictive 1',
     )
     expect(works[1]!.get('[data-testid="continue-reading-progress"]').text()).toBe(
       'Webtoon · Tome 2',
     )
     expect(works[1]!.get('[data-testid="continue-reading-add-one"]').attributes('aria-label')).toBe(
-      'Ajouter un tome à Œuvre fictive 2',
+      '+1 : ajouter un tome à Œuvre fictive 2',
     )
     expect(wrapper.get('[data-testid="home-continue-reading-list-link"]').attributes('href')).toBe(
       '/list',

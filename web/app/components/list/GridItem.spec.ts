@@ -56,6 +56,13 @@ describe('ListGridItem', () => {
     await wrapper.get('[data-testid="list-grid-minus"]').trigger('click')
 
     expect(wrapper.emitted('change')).toEqual([[{ chaptersRead: 13 }], [{ chaptersRead: 11 }]])
+    // The accessible name starts with the visible text (WCAG 2.5.3).
+    expect(wrapper.get('[data-testid="list-grid-plus"]').attributes('aria-label')).toMatch(
+      /^\+1 · /,
+    )
+    expect(wrapper.get('[data-testid="list-grid-minus"]').attributes('aria-label')).toMatch(
+      /^−1 · /,
+    )
 
     const volumes = await mountItem('volumes')
     await volumes.get('[data-testid="list-grid-plus"]').trigger('click')
