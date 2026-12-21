@@ -65,7 +65,12 @@ export async function useReadingList(
   )
   const { data, status, error, refresh } = await useAsyncData<ListPage>(
     `reading-list-${source}-${locale.value}`,
-    () => fetchPage(1),
+    // Nuxt keeps the status of a failure only on its own errors: the page reads `statusCode`.
+    () =>
+      fetchPage(1).catch((error_: unknown) => {
+        const { status: statusCode, code } = toApiError(error_)
+        throw createError({ statusCode, data: { code } })
+      }),
     { watch: [firstPageQuery] },
   )
   listReloader.reload = () => refresh()

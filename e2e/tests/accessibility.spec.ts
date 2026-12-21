@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { waitForAnimations } from '../support/animations.js'
 import { waitForHydration } from '../support/hydration.js'
 
 // Contrôle automatique d'accessibilité (WCAG 2 A et AA) sur chaque page existante.
@@ -17,6 +18,7 @@ const pages = [
 // États ouverts de la recherche : menu de suggestions, menu de tri, feuille de filtres mobile.
 // Ils ne sont pas dans le DOM initial, donc un contrôle de la page chargée ne les voit pas.
 async function expectNoViolation(page: import('@playwright/test').Page) {
+  await waitForAnimations(page)
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()

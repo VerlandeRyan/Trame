@@ -20,6 +20,7 @@ const items = computed(() => pageItems(props.page, props.pages))
           v-if="page > 1"
           :to="linkFor(page - 1)"
           rel="prev"
+          aria-current-value="false"
           class="pagination__item pagination__item--wide"
           data-testid="pagination-previous"
         >
@@ -41,6 +42,7 @@ const items = computed(() => pageItems(props.page, props.pages))
           v-else
           :to="linkFor(item)"
           class="pagination__item"
+          aria-current-value="false"
           :aria-label="t('search.page', { page: item })"
         >
           {{ item }}
@@ -51,6 +53,7 @@ const items = computed(() => pageItems(props.page, props.pages))
           v-if="page < pages"
           :to="linkFor(page + 1)"
           rel="next"
+          aria-current-value="false"
           class="pagination__item pagination__item--wide"
           data-testid="pagination-next"
         >

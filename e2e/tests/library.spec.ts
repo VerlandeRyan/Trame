@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { waitForAnimations } from '../support/animations.js'
 import { waitForHydration } from '../support/hydration.js'
 import { signUp, uniqueHandle } from '../support/session.js'
 
@@ -448,6 +449,7 @@ test.describe('accessibilité et mobile', () => {
     await openWork(page)
     await addToList(page)
     await statusButton(page).click()
+    await waitForAnimations(page)
 
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
