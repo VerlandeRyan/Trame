@@ -112,7 +112,7 @@ const addOneLabel = (item: ListedEntry) =>
             <span data-testid="continue-reading-progress">{{ progressLine(item) }}</span>
             <span
               class="continue-reading__status"
-              :style="{ background: `var(--status-${item.entry.status})` }"
+              :style="{ '--status-color': `var(--status-${item.entry.status})` }"
             >
               {{ t(`readingStatus.${item.entry.status}`) }}
             </span>
@@ -179,7 +179,7 @@ const addOneLabel = (item: ListedEntry) =>
 
 .continue-reading__title {
   color: var(--color-ink);
-  font-size: 1.0625rem;
+  font-size: 1.6rem;
 }
 
 .continue-reading__see-list {
@@ -249,12 +249,7 @@ const addOneLabel = (item: ListedEntry) =>
 }
 
 .continue-reading__status {
-  padding: 0 8px;
-  border: var(--border);
-  border-radius: var(--radius);
-  color: var(--color-ink);
-  font-size: 0.6875rem;
-  font-weight: 800;
+  @include status-tag;
 }
 
 .continue-reading__skeleton-title {

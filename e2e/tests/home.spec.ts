@@ -105,7 +105,9 @@ test('hero : les tampons et le panneau tiennent à 360 px, sans défilement hori
   expect(overflow).toBeLessThanOrEqual(0)
 })
 
-test('le titre est en Poppins auto-hébergée, sans appel à un CDN', async ({ page }) => {
+test('le titre est en Big Shoulders Display auto-hébergée, sans appel à un CDN', async ({
+  page,
+}) => {
   const outside: string[] = []
   await page.goto('/')
   const ownHost = new URL(page.url()).host
@@ -116,16 +118,19 @@ test('le titre est en Poppins auto-hébergée, sans appel à un CDN', async ({ p
   await page.reload()
   await waitForHydration(page)
 
-  await expect(page.getByTestId('home-title')).toHaveCSS('font-family', /Poppins/)
-  const loaded = await page.evaluate(() => document.fonts.check("800 1em 'Poppins'"))
+  await expect(page.getByTestId('home-title')).toHaveCSS('font-family', /Big Shoulders Display/)
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready
+    return document.fonts.check("700 1em 'Big Shoulders Display'")
+  })
   expect(loaded).toBe(true)
   expect(outside).toEqual([])
 })
 
-test('le hero est sur un fond bleu pâle, le reste de la page sur le papier', async ({ page }) => {
+test('le hero est sur le fond creux, le reste de la page sur le fond de page', async ({ page }) => {
   await page.goto('/')
 
-  await expect(page.locator('.home__hero')).toHaveCSS('background-color', 'rgb(238, 241, 255)')
+  await expect(page.locator('.home__hero')).toHaveCSS('background-color', 'rgb(225, 228, 231)')
   await expect(page.getByTestId('home-featured')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 })
 
@@ -134,7 +139,7 @@ test('le badge « Populaire cette semaine » est jaune doré', async ({ page }) 
 
   await expect(page.locator('.featured__badge').first()).toHaveCSS(
     'background-color',
-    'rgb(255, 201, 51)',
+    'rgb(255, 210, 63)',
   )
 })
 
@@ -145,20 +150,20 @@ test("l'accueil ne propose aucun lien vers la galerie, même activée", async ({
   await expect(page.locator('a[href="/components"]')).toHaveCount(0)
 })
 
-test('les titres de bloc sont à l’encre, seuls le titre et les œuvres sont bleus', async ({
+test('les titres de bloc sont à l’encre, seuls le titre et les œuvres sont en anthracite', async ({
   page,
 }) => {
   await page.goto('/')
 
-  const ink = 'rgb(27, 42, 92)'
-  const blue = 'rgb(35, 64, 184)'
+  const ink = 'rgb(26, 30, 33)'
+  const accent = 'rgb(47, 53, 57)'
   await expect(page.getByRole('heading', { level: 2, name: 'À la une' })).toHaveCSS('color', ink)
   await expect(page.getByRole('heading', { level: 2, name: 'Mieux notées' })).toHaveCSS(
     'color',
     ink,
   )
-  await expect(page.getByTestId('home-title')).toHaveCSS('color', blue)
-  await expect(page.getByTestId('featured-title')).toHaveCSS('color', blue)
+  await expect(page.getByTestId('home-title')).toHaveCSS('color', accent)
+  await expect(page.getByTestId('featured-title')).toHaveCSS('color', accent)
 })
 
 test('les rangées occupent toute la largeur : les œuvres se partagent la ligne', async ({
@@ -209,7 +214,7 @@ test('« À la une » : le changement d’œuvre est animé, sans mouvement si l
   const title = page.getByTestId('featured-title')
 
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await expect(next).toHaveCSS('transition-duration', /^0\.12s/)
+  await expect(next).toHaveCSS('transition-duration', /^0\.15s/)
   await next.click()
   await expect(title).toHaveText(SECOND_FEATURED)
 
@@ -325,21 +330,21 @@ test('survol à la souris : rose pour les formats, rose soutenu pour les genres,
   await page.getByTestId('explore-format-manga').hover()
   await expect(page.getByTestId('explore-format-manga')).toHaveCSS(
     'background-color',
-    'rgb(240, 122, 156)',
+    'rgb(214, 218, 222)',
   )
   await page.getByTestId('explore-genre-fantasy').hover()
   await expect(page.getByTestId('explore-genre-fantasy')).toHaveCSS(
     'background-color',
-    'rgb(244, 160, 185)',
+    'rgb(214, 218, 222)',
   )
   await page.getByTestId('explore-all-formats').hover()
   await expect(page.getByTestId('explore-all-formats')).toHaveCSS(
     'background-color',
-    'rgb(207, 216, 255)',
+    'rgb(225, 228, 231)',
   )
 })
 
-test('survol à la souris : la pastille sélectionnée du carrousel reste bleue', async ({
+test('survol à la souris : la pastille sélectionnée du carrousel reste anthracite', async ({
   page,
   hasTouch,
 }) => {
@@ -351,12 +356,12 @@ test('survol à la souris : la pastille sélectionnée du carrousel reste bleue'
     dots.nth(index).evaluate((dot) => getComputedStyle(dot, '::before').backgroundColor)
 
   await dots.nth(0).hover()
-  await expect.poll(() => circle(0)).toBe('rgb(35, 64, 184)')
+  await expect.poll(() => circle(0)).toBe('rgb(47, 53, 57)')
   await dots.nth(1).hover()
-  await expect.poll(() => circle(1)).toBe('rgb(207, 216, 255)')
+  await expect.poll(() => circle(1)).toBe('rgb(225, 228, 231)')
 })
 
-test('survol à la souris : « Tout voir » épaissit son trait, « Voir tout le catalogue » est au palier wide', async ({
+test('survol à la souris : « Tout voir » épaissit son trait, « Voir tout le catalogue » ne bouge pas', async ({
   page,
   hasTouch,
 }) => {
@@ -375,16 +380,7 @@ test('survol à la souris : « Tout voir » épaissit son trait, « Voir tout le
     .click()
   const catalogue = page.locator('.explore-menu__all')
   await catalogue.hover()
-  await expect
-    .poll(async () => {
-      const transform = await catalogue.evaluate((element) => getComputedStyle(element).transform)
-      const [a, b] = transform
-        .replace(/matrix\(|\)/g, '')
-        .split(',')
-        .map(Number)
-      return Math.round((Math.atan2(b!, a!) * 1800) / Math.PI) / 10
-    })
-    .toBe(-1.2)
+  await expect(catalogue).toHaveCSS('transform', 'none')
 })
 
 test('écran tactile : aucun état de survol ne reste collé après un toucher', async ({ page }) => {
@@ -397,7 +393,7 @@ test('écran tactile : aucun état de survol ne reste collé après un toucher',
   await next.tap()
   await expect(page.getByTestId('featured-title')).toHaveText('Étoile Vagabonde – Crépuscule')
   await expect(next).toHaveCSS('transform', 'none')
-  await expect(next).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(next).toHaveCSS('background-color', 'rgb(253, 253, 253)')
 })
 
 test('Explorer : chaque rangée de pastilles occupe toute la largeur', async ({ page }) => {
@@ -552,9 +548,9 @@ test('les icônes de « Pourquoi Trame ? » reprennent les couleurs de l’app',
   await page.goto('/')
 
   const icons = page.getByTestId('home-pitch').locator('.pitch__icon')
-  await expect(icons.nth(0)).toHaveCSS('background-color', 'rgb(76, 195, 138)')
-  await expect(icons.nth(1)).toHaveCSS('background-color', 'rgb(207, 194, 245)')
-  await expect(icons.nth(2)).toHaveCSS('background-color', 'rgb(255, 201, 51)')
+  await expect(icons.nth(0)).toHaveCSS('background-color', 'rgb(44, 132, 96)')
+  await expect(icons.nth(1)).toHaveCSS('background-color', 'rgb(115, 122, 128)')
+  await expect(icons.nth(2)).toHaveCSS('background-color', 'rgb(255, 210, 63)')
 })
 
 test('hero large : le panneau garde une marge à droite, le titre reste sur deux lignes', async ({

@@ -73,7 +73,7 @@ function genreLabel(code: string) {
 
 .explore__title {
   color: var(--color-ink);
-  font-size: 1.0625rem;
+  font-size: 1.6rem;
 }
 
 // Each row takes the full width. 16 px gap: the hover tilt overflows a little, and

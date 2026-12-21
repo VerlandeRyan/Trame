@@ -105,15 +105,19 @@ function commitTypedValue(event: Event) {
 }
 
 .counter__label {
-  color: var(--color-ink-soft);
+  color: var(--ink-3);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 650;
 }
 
+// The sunk tray holds the two buttons and the value.
 .counter__controls {
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--sunk);
 }
 
 .counter__button {
@@ -121,12 +125,14 @@ function commitTypedValue(event: Event) {
   place-items: center;
   width: var(--touch);
   height: var(--touch);
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border: 0;
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(var(--shadow-ink) / 12%);
   cursor: pointer;
 
-  @include lift-on-hover;
+  // Halfway between the surface and the tray, so the hovered button stays a button.
+  @include hover-background(color-mix(in srgb, var(--sunk) 60%, var(--surface)));
 
   &:disabled {
     opacity: 0.4;
@@ -138,19 +144,22 @@ function commitTypedValue(event: Event) {
   width: 3.5rem;
   min-height: var(--touch);
   border: 0;
-  border-radius: var(--radius);
-  background: var(--color-field-soft);
-  font-size: 1.375rem;
-  font-weight: 800;
+  border-radius: var(--radius-tag);
+  background: transparent;
+  font-size: 1.1rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
   text-align: center;
+
+  &:focus-visible {
+    background: var(--surface);
+  }
 }
 
-.counter__value--long {
-  font-size: 1.125rem;
-}
-
+// Never under 16 px: iOS would zoom the page on focus.
+.counter__value--long,
 .counter__value--longer {
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 // Work page size: 24 px buttons. The touch area is 44 px tall and stops at the edge of the value

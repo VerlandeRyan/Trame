@@ -39,9 +39,11 @@ onBeforeUnmount(removeGuard)
   gap: var(--space-2);
   pointer-events: none;
 
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
+    right: var(--space-6);
+    bottom: var(--space-6);
     left: auto;
-    width: 540px;
+    width: 420px;
   }
 }
 </style>

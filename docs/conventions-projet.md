@@ -1,6 +1,6 @@
 # Conventions de projet
 
-> Dernière mise à jour : 2026-11-10
+> Dernière mise à jour : 2026-12-21
 
 ## 1. Dépôt
 
@@ -38,6 +38,7 @@ trame/
 ## 3. Git
 
 - Branches : `feat/12-recherche`, `fix/…`, `docs/…`, `chore/…`, `refactor/…`, `hotfix/…` (numéro du ticket GitHub). Un travail de type `test` ou `ci` prend le préfixe `chore/`.
+- **Début de sujet** : l'assistant donne le nom de la branche **et** la commande prête à lancer en un clic, seule dans son bloc (`git switch -c feat/12-recherche main`, après `git switch main` et `git pull` si `main` n'est pas à jour), puis attend que Ryan l'ait lancée.
 - Commits : `type(scope): message (#12)` — types `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`.
 - Une PR par ticket, `Closes #12`, fusion en squash.
 - `main` est toujours déployable.
@@ -145,7 +146,7 @@ L'assistant lance ces revues **de lui-même** quand le déclencheur est rempli, 
 |---|---|
 | Écran important terminé (maquette validée, capture faite) | Audit d'accessibilité WCAG 2.1 AA |
 | Nouveaux textes d'interface | Relecture des libellés `fr` (ton, clarté, cohérence) avant de figer les clés ; les clés `en` se vérifient à part |
-| Avant chaque commit | `/simplify`, puis `/code-review` |
+| Avant chaque commit | `/simplify`, puis `/code-review` ; les corrections de l'un comme de l'autre sont listées à Ryan et appliquées après son accord |
 | Diff touchant l'API (route, authentification, SQL, migration) | Relecture sécurité et performance, en plus des deux précédentes |
 | Ticket transverse (API, web, E2E, docs) | Cycle de développement guidé, **après** la branche et le ticket « In progress » ; mêmes règles de tests et de git, aucun commit |
 | Fermeture d'un jalon du Project, ou sur demande | Contrôle d'écart entre `docs/` et le code (lecture seule) |
@@ -189,8 +190,11 @@ Règles de conception communes à tous les écrans (comportement écran par écr
 
 ### Jetons, textes, icônes
 
-- **Jetons d'abord** : couleurs, ombres, espacements viennent de `app/assets/styles/_tokens.scss` (variables CSS). Jamais de valeur de couleur en dur dans un composant.
-- **Contour** : `--border` (3 px d'encre, relevé des 2 px des maquettes qui paraissaient trop fins à l'écran) pour tous les cadres, champs, boutons et séparateurs : ne jamais écrire une épaisseur en dur.
+- **Jetons d'abord** : couleurs, ombres, rayons, espacements viennent de `app/assets/styles/_tokens.scss` (variables CSS). Jamais de valeur de couleur en dur dans un composant.
+- **Palette « Encre et gris »** : une échelle de gris anthracite (`--bg` fond de page, `--surface` cartes et champs, `--side`, `--sunk` fond creux, `--line` filets, `--control` contour des champs, `--ink`, `--ink-2`, `--ink-3` textes, `--accent` anthracite de tout contrôle plein, `--accent-soft` gris 20 % des sélections). Les seules couleurs : les statuts de lecture (`--status-*`), `--crimson`, `--danger`, `--badge` (rang), `--pulse` (gain de la semaine), `--star`, `--focus`. **Thème sombre** : mêmes jetons, autres valeurs, dans le mixin `dark-theme` de `_tokens.scss`, appliqué quand `<html data-theme="dark">` (bascule de l'en-tête, cookie `trame.theme` lu au rendu serveur) ou quand le système est en sombre sans `data-theme="light"`. Un composant n'a rien à écrire pour le sombre ; une exception (image en data URI) passe par le mixin `when-dark`.
+- **Polices** : Big Shoulders Display 700 (`--font-display` : logo, `h1` et `h2` de page et de section, grands chiffres ; jamais sous 20 px : une petite étiquette en `h2` repasse en `--font-sans`) et Sofia Sans (`--font-sans`, police variable : tout le reste, dont les `h3` de carte). Auto-hébergées (`@fontsource`), aucun CDN. Corps de base 15 px ; champs à 16 px.
+- **Rendu plat** : contour de 1 px dessiné à l'intérieur (`--outline` : `inset 0 0 0 1px var(--line)`), qui ne change pas la taille ; champs de saisie bordés de `--control` (3:1). Ni ombre décalée, ni dégradé, ni lueur. Rayons : `--radius-panel` 16 px, `--radius-control` 12 px (boutons, champs, menus), `--radius-choice` 10 px (filtres, pagination), `--radius-tag` 8 px (pastilles, couvertures). Ombres : couverture, menu (`--menu-shadow`), éléments flottants (`--float`) ; aucune sur les panneaux.
+- **Ancienne palette** : les jetons `--color-*`, `--border`, `--radius` et `--shadow` restent des alias des nouveaux le temps de redessiner les écrans hors `ui/`. Un composant de `ui/` ne les lit plus (`utils/hover-rules.spec.ts` le contrôle) ; tout nouveau code lit les nouveaux jetons.
 - **Icônes** : `<Icon name="tabler:…" />` uniquement ; aucune police d'icônes ni CDN.
 - **Feuilles de style liées, pas inlinées** (`features.inlineStyles: false`) : le serveur inline les styles dans l'ordre de rendu (page d'abord), le navigateur les charge dépendances d'abord ; deux règles de même spécificité (`.panel` et une classe de page) l'emporteraient donc différemment après l'hydratation et la page sauterait. `e2e/tests/hydration-layout.spec.ts` compare la mise en page sans et avec JavaScript.
 - **Listes** : `ul`/`ol` sans puces ni retrait par défaut (`main.scss`).
@@ -211,22 +215,22 @@ Une nouveauté ne doit créer **aucune divergence** : deux éléments qui jouent
 
 ### Survol et appui
 
-Système unique (#164). **Souris seulement**, via les mixins de `_mixins.scss` : `on-hover` (`@media (hover: hover) and (pointer: fine)`, jamais sur un élément désactivé), `tilt-on-hover` (inclinaison « autocollant » avec rebond), `lift-on-hover` (montée d'1 px) et `press-background` (fond d'appui). Sur écran tactile seul `:active` répond (sinon `:hover` reste collé après un toucher).
+**Souris seulement**, via les mixins de `_mixins.scss` : `on-hover` (`@media (hover: hover) and (pointer: fine)`, jamais sur un élément désactivé) et `press-background` (fond d'appui). Sur écran tactile seul `:active` répond (sinon `:hover` reste collé après un toucher). **Rien ne bouge** : ni inclinaison, ni soulèvement, ni enfoncement ; le survol et l'appui changent un fond, le texte reste. `utils/hover-rules.spec.ts` le contrôle.
 
-- **Blanc ou papier** (bouton, −/+, flèche, croix, onglet à cadre, déroulant, ligne de menu, pastille, pagination, bascule) : fond `--color-cover-empty`. L'inclinaison suit trois paliers de largeur (`tilt-on-hover`, jamais un angle libre) pour que les coins bougent à peu près de la même distance : `small` −2,5° (`UiButton size="small"`), `medium` −1,6° (boutons courants), `wide` −1,2° (cartes et chips d'Explorer, « Voir tout le catalogue », `block`). Les petits boutons carrés (flèches, −/+, croix, pagination) montent d'1 px avec ombre (`lift-on-hover`) ; pastilles, bascules et lignes de menu ne bougent pas.
-- **Bouton coloré** : inclinaison et fond plus foncé, **texte intact** (`rose-strong`, `blue-strong`, `danger-strong`, `--status-*-strong`). Jamais de `filter: brightness()` : un test (`hover-rules.spec.ts`) le refuse.
-- **Bouton blanc à contour rouge** (« Archiver », `UiButton variant="danger"`) : exception à la règle des boutons blancs, son survol est un fond rose pâle (`--color-chip`), cadre et texte restent rouges. Toute action destructrice du même style suit cette règle.
-- **Sélectionné** : fond plein encre ou bleu, jamais un survol ; le survol ne le change pas.
-- **Menu de choix unique** (Tri, Langue, statut de lecture) : un seul style. Contour bleu, lignes pleine largeur séparées par un pointillé, choix courant en fond bleu plein et texte blanc avec la coche à gauche ; seul le survol des autres lignes change de fond. Les tris sont encadrés (`UiSelect boxed`). Dans le menu de statut, « Retirer de ma liste » est précédé d'un trait bleu plein, avec une icône dans la colonne de coche et un survol rose pâle. Les menus d'actions (compte) gardent leur forme.
-- **Trois bleus pâles** : `--color-field-soft` (fond posé : bandes, pastilles, champs), `--color-cover-empty` (survol et appui), `--color-cover-blank` (couvertures sans image, pastille de nombre des onglets). `--color-row-card` (gris froid) est le fond des cartes de formulaire admin. Pas de quatrième nuance.
-- **Onglet souligné** : trait `--color-blue-line` à l'emplacement du trait actif, rien sur l'onglet courant. Un seul style, les mixins `underline-tab-bar` et `underline-tab` (`UiTabs underline` et barre de l'administration) ; `utils/underline-tab-rules.spec.ts` le contrôle.
-- **Lien ou bouton-texte déjà souligné** (« Tout voir », « Voir ma liste », retour, « Tout déplier », « Effacer ») : classe globale `.link-underlined` (trait de 3 px, texte bleu) ; tout nouveau lien souligné au repos la reçoit. Titre d'une œuvre (lien sans soulignement au repos) : souligné au survol.
-- **Aucun survol** : ligne de tableau non cliquable, champ de valeur du compteur, boutons « Explorer » et « Langue » du header (les lignes de leurs panneaux, elles, réagissent). Titre d'une œuvre dans une liste (Ma liste, catalogue admin) : souligné au survol.
-- **Appui** (souris et doigt) : même fond que le survol. Les boutons qui ont une ombre au repos (`UiButton`) s'enfoncent de 2 px ; les petits carrés sans ombre (−/+, flèches, croix, pagination) reviennent à plat, sans enfoncement.
-- **Croix qui efface, ferme ou retire** (toast, croix d'un champ ou d'un choix, pastille de filtre) : voile de la couleur du texte à 25 % au survol et à l'appui, rien ne bouge (`dismiss-button`). Dans un cadre, une boîte carrée de 30 px à 4 px du bord (`frame-dismiss-button`) ; dans une pastille, 20 px ; la croix de l'en-tête garde son cadre et reçoit le même voile. Zone tactile de 44 px au doigt seulement. Libellé de pastille : `text-box: trim-both cap alphabetic` pour le centrer sur la croix (sans effet dans Firefox). `utils/hover-rules.spec.ts` le contrôle.
-- **Rouge** : confirmation de perte de données (« Retirer de ma liste », « Quitter sans enregistrer », « Archiver ») = `UiConfirm danger`, soit `btn--danger-solid`.
-- Couvertures : **soulèvement** de 3 px.
-- `utils/contrast.spec.ts` lit `_tokens.scss` et garde ces fonds au seuil AA avec le texte d'encre ; les `--status-*-strong` assombrissent de 10 % ; « Terminé » (4,4:1) et « Abandonné » (3,8:1) passent sous 4,5:1 le temps du survol, exception assumée.
+- **Contrôle clair** (bouton à filet, −/+, flèche, onglet à cadre, déroulant, ligne de menu, filtre, pagination) : fond `--sunk`, par le mixin `hover-background` (`tilt-on-hover` et `lift-on-hover` n'en sont plus que des alias pour les écrans hors `ui/`).
+- **Contrôle plein** (anthracite, rouge plein) : sa couleur mêlée à 82 % de `--surface` (fonction `filled-hover`), texte intact. Le vert, trop clair pour cela, est mêlé à 82 % de `--ink`. Jamais de `filter: brightness()`.
+- **Case à cocher** : la case native, teintée par `accent-color: var(--accent)` (mixin `checkbox`) ; la coche reste lisible dans les deux thèmes.
+- **Pastille de statut** (`UiButton status`, `UiStateBadge`) : mixin `status-pill`, la couleur à 15 % sur `--surface`, texte à 60 % mêlé d'encre ; 25 % au survol. Statut écrit dans une ligne (Reprendre, liste en lecture seule, profil) : mixin `status-tag`, étiquette de 24 px, couleur passée par `--status-color`.
+- **Bouton destructif à filet** (« Archiver », `variant="danger"`) : texte et filet `--danger`, fond `--sunk` au survol.
+- **Sélectionné** : fond `--accent` (texte `--on-accent`) pour un filtre, un onglet à cadre ou la page courante ; jamais un survol, le survol ne le change pas.
+- **Menu de choix unique** (Tri, Langue, statut de lecture) : menu blanc à filet et ombre de menu, lignes arrondies de 44 px, choix courant en gris 20 % (`--accent-soft`, texte `--accent-strong`) sans coche ; seul le survol des autres lignes change de fond (`--sunk`). Les tris sont encadrés (`UiSelect boxed`).
+- **Segments** (`UiSegmented`) : bac `--sunk`, choix courant posé sur `--surface`.
+- **Onglet souligné** : filet de 1 px `--line` sous la barre, trait `--control` au survol, trait `--accent` et texte `--ink` sur l'onglet courant. Un seul style, les mixins `underline-tab-bar` et `underline-tab` (`UiTabs underline` et barre de l'administration) ; `utils/underline-tab-rules.spec.ts` le contrôle.
+- **Lien ou bouton-texte déjà souligné** (« Tout voir », « Voir ma liste », retour, « Tout déplier », « Effacer ») : classe globale `.link-underlined` (trait de 3 px au survol) ; tout nouveau lien souligné au repos la reçoit. Titre d'une œuvre (lien sans soulignement au repos) : souligné au survol.
+- **Aucun survol** : ligne de tableau non cliquable, champ de valeur du compteur. Titre d'une œuvre dans une liste (Ma liste, catalogue admin) : souligné au survol.
+- **Croix qui efface, ferme ou retire** (toast, croix d'un champ ou d'un choix, pastille de filtre, fenêtre) : voile de la couleur du texte à 14 % au survol et à l'appui (`dismiss-button`). Dans un cadre, une boîte carrée de 30 px à 4 px du bord (`frame-dismiss-button`) ; dans un toast ou une fenêtre, 40 px ; zone tactile de 44 px. Libellé de pastille : `text-box: trim-both cap alphabetic` pour le centrer sur la croix (sans effet dans Firefox). `utils/hover-rules.spec.ts` le contrôle.
+- **Rouge plein** : confirmation de perte de données (« Retirer de ma liste », « Quitter sans enregistrer », « Archiver ») = `UiConfirm danger`, soit `btn--danger-solid`, le seul bouton rouge plein.
+- `utils/contrast.spec.ts` lit `_tokens.scss` et garde chaque paire au seuil AA en clair **et** en sombre : textes sur leurs fonds, contours à 3:1, contrôles pleins au repos et au survol, pastilles de statut au repos et au survol.
 
 ### Zones de clic
 
@@ -242,6 +246,6 @@ Toute transition ou animation se déclare dans `@media (prefers-reduced-motion: 
 
 ### Accessibilité et appareils
 
-- **Contraste AA** (mesuré le 2026-10-14) : encre `#1b2a5c` sur les cinq couleurs de statut ≥ 4,59:1, sur le rose 5,20:1 ; blanc sur bleu 8,41:1. Ne jamais mettre de texte blanc sur une couleur de statut (1,45 à 2,98:1).
+- **Contraste AA**, contrôlé par `utils/contrast.spec.ts` dans les deux thèmes : `--ink-3` (le texte le plus pâle) ≥ 4,5:1 sur `--bg`, `--surface`, `--sunk` et `--accent-soft` ; `--control` et `--focus` ≥ 3:1. Une couleur de statut ne porte jamais de texte en plein : elle colore un point, une barre ou une pastille à 15 %. **Focus** : contour `--focus` de 3 px, décalé de 2 px (`:focus-visible`).
 - **Appareils** : zones tactiles ≥ 44 px (`--touch`), champs à 16 px minimum (Safari iOS), pas de défilement horizontal, `100dvh` plutôt que `100vh` seul. Points de rupture : 768 et 1024 px. **Tablette (768 à 1023 px)** : un tableau ou une rangée de colonnes qui n'y tient pas garde la mise en page du téléphone jusqu'à 1023 px (« Ma liste », catalogue d'administration) ; au plus deux cartes côte à côte (« Reprendre la lecture ») ; l'aide du champ de recherche de l'en-tête est raccourcie (`useNarrowScreen(1023)`). `utils/tablet-layout-rules.spec.ts` le contrôle.
 - Pas de `v-html` sur du contenu utilisateur ; données de démo fictives uniquement.

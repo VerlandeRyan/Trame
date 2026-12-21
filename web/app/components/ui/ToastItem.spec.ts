@@ -30,6 +30,16 @@ describe('UiToastItem', () => {
     expect(error.emitted('dismiss')).toHaveLength(1)
   })
 
+  it('montre une icône pour une information ou une erreur, aucune pour une réussite', async () => {
+    const INFO: Toast = { id: 3, tone: 'info', messageKey: 'auth.signedOut' }
+    const iconCount = async (toast: Toast) =>
+      (await mountSuspended(UiToastItem, { props: { toast } })).findAll('.toast > .iconify').length
+
+    expect(await iconCount(SUCCESS)).toBe(0)
+    expect(await iconCount(INFO)).toBe(1)
+    expect(await iconCount(ERROR)).toBe(1)
+  })
+
   it('ne se ferme plus une fois démontée', async () => {
     const wrapper = await mountSuspended(UiToastItem, { props: { toast: SUCCESS } })
 

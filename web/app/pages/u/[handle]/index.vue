@@ -271,7 +271,7 @@ const nextVisibility = computed<ProfileVisibility>(() => (isPublic.value ? 'priv
               <p class="profile__update-line">
                 <span
                   class="profile__badge"
-                  :style="{ background: `var(--status-${update.entry.status})` }"
+                  :style="{ '--status-color': `var(--status-${update.entry.status})` }"
                 >
                   {{ t(`readingStatus.${update.entry.status}`) }}
                 </span>
@@ -392,12 +392,12 @@ const nextVisibility = computed<ProfileVisibility>(() => (isPublic.value ? 'priv
   margin: 0;
   color: var(--color-blue);
   font-family: var(--font-display);
-  font-size: 1.375rem;
-  font-weight: 800;
+  font-size: 2.25rem;
+  font-weight: var(--weight-title);
   overflow-wrap: anywhere;
 
   @media (min-width: 768px) {
-    font-size: 1.5rem;
+    font-size: 3rem;
   }
 }
 
@@ -472,6 +472,7 @@ const nextVisibility = computed<ProfileVisibility>(() => (isPublic.value ? 'priv
   padding-bottom: 2px;
   border-bottom: var(--border);
   color: var(--color-ink);
+  font-family: var(--font-sans);
   font-size: 0.8125rem;
   font-weight: 800;
 
@@ -636,8 +637,8 @@ const nextVisibility = computed<ProfileVisibility>(() => (isPublic.value ? 'priv
   margin: 0;
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 800;
+  font-size: 1.6rem;
+  font-weight: var(--weight-title);
 }
 
 .profile__empty {
@@ -691,13 +692,7 @@ const nextVisibility = computed<ProfileVisibility>(() => (isPublic.value ? 'priv
 }
 
 .profile__badge {
-  padding: 0 var(--space-2);
-  border: 2px solid var(--color-ink);
-  border-radius: var(--radius);
-  color: var(--color-ink);
-  font-size: 0.75rem;
-  font-weight: 800;
-  line-height: 1.4;
+  @include status-tag;
 }
 
 .profile__progress::before {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import UiCounter from './Counter.vue'
@@ -5,6 +7,20 @@ import UiCounter from './Counter.vue'
 function mountCounter(props: { modelValue: number; max?: number; min?: number }) {
   return mountSuspended(UiCounter, { props: { label: 'Chapitres lus', ...props } })
 }
+
+// Sous 16 px, iOS agrandit la page quand le champ prend le focus.
+describe('taille du champ', () => {
+  const source = readFileSync(resolve(process.cwd(), 'app/components/ui/Counter.vue'), 'utf8')
+
+  it.each(['long', 'longer'])('une valeur « %s » reste à 16 px au moins', (length) => {
+    // The selector may be shared with the other length: only the top-level rules count.
+    const rule = new RegExp(
+      `^\\.counter__value--${length}[,\\s][^{}]*\\{\\s*font-size: ([\\d.]+)rem`,
+      'm',
+    )
+    expect(Number(rule.exec(source)?.[1])).toBeGreaterThanOrEqual(1)
+  })
+})
 
 describe('UiCounter', () => {
   it("augmente puis diminue d'une unité", async () => {

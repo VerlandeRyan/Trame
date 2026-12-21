@@ -1,5 +1,3 @@
-@use 'sass:map';
-
 // Mouse hover only: on a touch screen `:hover` stays stuck after a tap.
 @mixin on-hover {
   @media (hover: hover) and (pointer: fine) {
@@ -9,96 +7,85 @@
   }
 }
 
-// Three tilt tiers by element width, so a corner moves about the same distance (3 to 6 px)
-// without overlapping the neighbours above and below. The `small` tier suits narrow buttons
-// (60 to 120 px), `medium` regular buttons, `wide` cards,
-// wide buttons and full width.
-$tilt-tiers: (
-  small: (
-    angle: -2.5deg,
-    scale: 1.05,
-  ),
-  medium: (
-    angle: -1.6deg,
-    scale: 1.04,
-  ),
-  wide: (
-    angle: -1.2deg,
-    scale: 1.03,
-  ),
-);
-
-// Sticker-like tilt with a bounce and a stronger background. The movement disappears with
-// reduced motion, the colour does not.
-@mixin tilt-on-hover($hover-background: null, $tier: medium) {
-  $angle: map.get($tilt-tiers, $tier, angle);
-  $scale: map.get($tilt-tiers, $tier, scale);
-
+// Hover and press of a control: a background change, nothing moves. A light control takes
+// `--sunk`, a filled one its colour mixed at 82 % with the surface (`filled-hover`).
+@mixin hover-background($background) {
   @media (prefers-reduced-motion: no-preference) {
-    transition:
-      transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
-      background-color 0.15s;
+    transition: background-color 0.15s;
   }
 
   @include on-hover {
-    position: relative;
-    z-index: 1;
-
-    @if $hover-background != null {
-      background: $hover-background;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      transform: rotate($angle) scale($scale);
-    }
+    background: $background;
   }
 
+  @include press-background($background);
+}
+
+// Former tilt, now `hover-background`; kept for the screens outside `ui/` (`$tier` is ignored).
+@mixin tilt-on-hover($hover-background: null, $tier: medium) {
   @if $hover-background != null {
-    @include press-background($hover-background);
+    @include hover-background($hover-background);
   }
 }
 
-// Press of a button that has a resting shadow: it shifts 2 px onto it. The selector
-// is doubled (`.btn.btn`) to win over the hover tilt, wherever it is declared.
+// Former 1 px lift of the small square buttons, now the `--sunk` background.
+@mixin lift-on-hover {
+  @include hover-background(var(--sunk));
+}
+
+// Former press offset of the shadowed buttons. The flat rendering has no offset; kept empty while
+// screens outside `ui/` still include it.
 @mixin press-down {
-  &#{&}:active:not(:disabled, [aria-disabled='true']) {
-    box-shadow: 1px 1px 0 var(--color-ink);
-    transform: translate(2px, 2px);
-  }
+  @content;
 }
 
-// Press (mouse and finger): the hover background. The 2 px press is set by the component.
+// Hover background of a filled control: its colour mixed at 82 % with `$towards`, text untouched.
+// The surface by default; ink for a fill too light to move towards the surface.
+@function filled-hover($color, $towards: var(--surface)) {
+  @return color-mix(in srgb, #{$color} 82%, #{$towards});
+}
+
+// Press (mouse and finger): the hover background.
 @mixin press-background($background) {
   &:active:not(:disabled, [aria-disabled='true']) {
     background: $background;
   }
 }
 
-// Small square buttons (arrows, −/+, cross): too small to tilt, they lift by 1 px.
-// Hover and press background: `--color-cover-empty`. Without a resting shadow they do not sink:
-// pressing brings them back flat, in place.
-@mixin lift-on-hover {
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      transform 0.12s ease-out,
-      box-shadow 0.12s ease-out,
-      background-color 0.15s;
-  }
+// Pill of a status or a state: the colour at 15 % on the surface (25 % on hover with
+// `$hoverable`), its text at 60 % mixed with ink. `contrast.spec.ts` checks these weights.
+@mixin status-pill($color, $hoverable: false) {
+  background: color-mix(in srgb, #{$color} 15%, var(--surface));
+  color: color-mix(in srgb, #{$color} 60%, var(--ink));
 
-  @include on-hover {
-    background: var(--color-cover-empty);
-
-    @media (prefers-reduced-motion: no-preference) {
-      box-shadow: var(--shadow-small);
-      transform: translate(-1px, -1px);
-    }
+  @if $hoverable {
+    @include hover-background(color-mix(in srgb, #{$color} 25%, var(--surface)));
   }
+}
 
-  &:active:not(:disabled, [aria-disabled='true']) {
-    background: var(--color-cover-empty);
-    box-shadow: none;
-    transform: none;
-  }
+// Reading status written in a 24 px tag (resume row, read-only list, profile updates). The caller
+// sets `--status-color`.
+@mixin status-tag {
+  @include status-pill(var(--status-color));
+
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+// Native checkbox tinted by the accent: the browser draws the tick in a readable colour in both
+// themes.
+@mixin checkbox {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 // 44 px touch area around a small link, without changing its look. Finger only: with a
@@ -118,39 +105,38 @@ $tilt-tiers: (
   }
 }
 
-// Underlined tab bar: the ink rule is an inner shadow (horizontal scrolling of the
-// container does not cut it); the active tab's line sits just above.
+// Underlined tab bar: the 1 px rule is an inner shadow (horizontal scrolling of the
+// container does not cut it); the active tab's line covers it.
 @mixin underline-tab-bar {
-  padding-bottom: 3px;
   border-bottom: 0;
-  box-shadow: inset 0 -3px 0 var(--color-ink);
+  box-shadow: inset 0 -1px 0 var(--line);
 }
 
-// Underlined tab: text only, transparent line at rest, pale blue on hover and press,
-// solid blue on the active tab (`$active-class`, without a dot).
+// Underlined tab: text only, transparent line at rest, `--control` line on hover and press,
+// anthracite line and ink text on the active tab (`$active-class`, without a dot).
 @mixin underline-tab($active-class) {
   border: 0;
-  border-bottom: var(--border);
-  border-color: transparent;
+  border-bottom: 2.5px solid transparent;
   border-radius: 0;
   background: transparent;
+  color: var(--ink-2);
 
   &:not(.#{$active-class}) {
     @include on-hover {
-      border-color: var(--color-blue-line);
+      border-color: var(--control);
       background: transparent;
     }
 
     &:active:not(:disabled, [aria-disabled='true']) {
-      border-color: var(--color-blue-line);
+      border-color: var(--control);
       background: transparent;
     }
   }
 
   &.#{$active-class} {
-    border-color: var(--color-blue);
+    border-color: var(--accent);
     background: transparent;
-    color: var(--color-blue);
+    color: var(--ink);
   }
 }
 
@@ -190,9 +176,9 @@ $tilt-tiers: (
       right: 0;
       bottom: 0;
       left: 0;
-      height: 4px;
+      height: 3px;
       background: currentcolor;
-      opacity: 0.55;
+      opacity: 0.35;
       transform-origin: left;
       animation: dismiss-countdown var(--dismiss-duration) linear forwards;
     }
@@ -213,14 +199,14 @@ $tilt-tiers: (
 
 // Close cross of a toast or banner. The hover is a veil of the text colour: readable on every
 // tone, and nothing moves, so the cross stays aligned with the buttons next to it.
-@mixin dismiss-button {
+@mixin dismiss-button($size: var(--touch)) {
   display: grid;
   flex: none;
   place-items: center;
-  width: var(--touch);
-  height: var(--touch);
+  width: $size;
+  height: $size;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-choice);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -230,11 +216,11 @@ $tilt-tiers: (
   }
 
   @include on-hover {
-    background: color-mix(in srgb, currentcolor 25%, transparent);
+    background: color-mix(in srgb, currentcolor 14%, transparent);
   }
 
   &:active {
-    background: color-mix(in srgb, currentcolor 25%, transparent);
+    background: color-mix(in srgb, currentcolor 14%, transparent);
   }
 }
 
@@ -263,10 +249,10 @@ $tilt-tiers: (
   padding: 0;
   // Pulls the box 4 px from the frame edge (the frame has a 12 px inner padding).
   margin-right: -8px;
-  color: var(--color-ink-soft);
+  color: var(--ink-3);
 
   &:focus-visible {
-    color: var(--color-ink);
+    color: var(--ink);
   }
 }
 
@@ -284,17 +270,16 @@ $tilt-tiers: (
   mask-image: linear-gradient($angle, #000000, transparent $fade-end);
 }
 
-// Floating panel of an action menu: paper, framed, shadowed, opening under the right edge of its
-// button (the caller adds `menu-open-animation`, size and padding).
+// Floating panel of an action menu: surface, 1 px rule and menu shadow, opening under the right
+// edge of its button (the caller adds `menu-open-animation`, size and padding).
 @mixin action-menu-panel {
   position: absolute;
   top: calc(100% + var(--space-2));
   right: 0;
   z-index: 40;
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-paper);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
 }
 
 // Highlight of an action menu row (hover, keyboard focus, press): a background that overflows 16 px
@@ -347,9 +332,10 @@ $tilt-tiers: (
 // Frame of a cover (`WorkCover`) and of its loading placeholder.
 @mixin cover-frame {
   aspect-ratio: 2 / 3;
-  border: var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-tag);
+  box-shadow:
+    0 1px 2px rgb(var(--shadow-ink) / 14%),
+    0 10px 20px -10px rgb(var(--shadow-ink) / 45%);
 }
 
 // Grid of a reading-list row (`ListRow`) and of its placeholder: a card on mobile, the columns of
@@ -428,10 +414,9 @@ $tilt-tiers: (
 
 // Frame of the administration catalogue table, shared by its rows and its loading placeholder.
 @mixin admin-rows-frame {
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--outline);
 }
 
 // A line of that table (heading or row): the columns in `--rows-columns`.

@@ -43,46 +43,24 @@ const sizeStyle = computed(() => {
   }
 }
 
+// Flat, still block of the sunk grey: nothing moves while loading.
 .skeleton {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--color-cover-empty);
+  border-radius: 6px;
+  background: var(--sunk);
 
   // Same frame as a cover and a button, so the page keeps its shape when content arrives.
   &--cover {
     flex: none;
-    background: var(--color-cover-blank);
 
     @include cover-frame;
+
+    box-shadow: none;
   }
 
   &--button {
-    border: var(--border);
-    border-radius: var(--radius);
-    background: var(--color-field-soft);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .skeleton::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
-    background: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in srgb, var(--color-surface) 65%, transparent),
-      transparent
-    );
-    animation: skeleton-shine 1.4s ease-in-out infinite;
-  }
-
-  @keyframes skeleton-shine {
-    to {
-      transform: translateX(100%);
-    }
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    box-shadow: var(--outline);
   }
 }
 </style>

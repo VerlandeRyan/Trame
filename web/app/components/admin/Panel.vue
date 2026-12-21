@@ -31,7 +31,7 @@ const titleId = useId()
 .panel__title {
   margin: 0;
   color: var(--color-blue);
-  font-size: 1.25rem;
+  font-size: 1.4rem;
 }
 
 .panel__hint {

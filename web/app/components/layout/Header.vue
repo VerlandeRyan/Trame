@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Site header: logo, search, language, sign-in. On mobile, search is an icon that unfolds the
+ * Site header: logo, search, language, theme, sign-in. On mobile, search is an icon that unfolds the
  * field inside the header.
  */
 const { t, locales } = useI18n()
@@ -103,6 +103,7 @@ watch(
       v-model:open="exploring"
       class="layout-header__explore"
     />
+    <LayoutThemeButton class="layout-header__theme" />
     <LayoutLanguageSwitcher class="layout-header__language" />
     <LayoutAccountMenu
       v-if="auth.status === 'authenticated'"
@@ -160,8 +161,10 @@ watch(
   @include touch-target;
 
   color: var(--color-ink);
-  font-size: 1.375rem;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
   font-weight: var(--weight-title);
+  line-height: 1;
   text-decoration: none;
 }
 
@@ -187,7 +190,7 @@ watch(
   flex: 1;
 }
 
-.layout-header__language {
+.layout-header__theme {
   margin-left: auto;
 }
 
@@ -202,7 +205,7 @@ watch(
     margin-left: auto;
   }
 
-  .layout-header__explore ~ .layout-header__language {
+  .layout-header__explore ~ .layout-header__theme {
     margin-left: 0;
   }
 }
@@ -271,11 +274,11 @@ watch(
     display: grid;
   }
 
-  .layout-header__language {
+  .layout-header__theme {
     margin-left: auto;
   }
 
-  .layout-header__search-link ~ .layout-header__language {
+  .layout-header__search-link ~ .layout-header__theme {
     margin-left: 0;
   }
 
@@ -284,6 +287,7 @@ watch(
     .layout-header__explore,
     .layout-header__search-link,
     .layout-header__language,
+    .layout-header__theme,
     .layout-header__account,
     .layout-header__sign-in {
       display: none;
@@ -301,15 +305,16 @@ watch(
   // Small screens (320–399 px): everything must fit on one line without horizontal scrolling.
   @media (max-width: 399px) {
     .layout-header {
-      gap: 6px;
+      gap: var(--space-1);
       padding-inline: var(--space-2);
     }
 
     .layout-header__logo {
-      font-size: 1.25rem;
+      font-size: 1.5rem;
     }
 
-    .layout-header__search-link {
+    .layout-header__search-link,
+    .layout-header__theme {
       flex-basis: 40px;
     }
 

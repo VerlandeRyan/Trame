@@ -124,6 +124,8 @@ const selectedCount = computed(() => props.selected.length)
 </template>
 
 <style scoped lang="scss">
+@use '~/assets/styles/mixins' as *;
+
 .filter-group {
   border-bottom: var(--border);
 }
@@ -196,24 +198,8 @@ const selectedCount = computed(() => props.selected.length)
   }
 }
 
-// Drawn checkbox: the native look varies between browsers.
 .filter-group__checkbox {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  border: 3px solid var(--color-ink);
-  border-radius: 4px;
-  background: var(--color-surface);
-  appearance: none;
-  cursor: pointer;
-
-  &:checked {
-    background-color: var(--color-blue);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2 4 7.6 8.5 2.4' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
-    background-position: center;
-    background-size: 100%;
-  }
+  @include checkbox;
 }
 
 .filter-group__label {

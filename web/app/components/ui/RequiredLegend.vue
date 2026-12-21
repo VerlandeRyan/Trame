@@ -12,12 +12,12 @@ const { t } = useI18n()
 <style scoped lang="scss">
 .required-legend {
   margin: 0;
-  color: var(--color-ink-soft);
+  color: var(--ink-3);
   font-size: 0.875rem;
 }
 
 .required-legend__star {
-  color: var(--color-crimson);
+  color: var(--crimson);
   font-weight: 700;
 }
 </style>

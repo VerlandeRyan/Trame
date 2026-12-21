@@ -183,14 +183,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
         @mouseenter="activeIndex = index"
         @click="choose(index)"
       >
-        <Icon
-          v-if="option.value === model"
-          name="tabler:check"
-          size="14"
-          aria-hidden="true"
-          class="select__check"
-        />
-        <span v-else class="select__check" aria-hidden="true" />
         {{ option.label }}
       </li>
     </ul>
@@ -210,13 +202,12 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 
 // The whole frame opens the menu: the button fills it, the prefix is clickable.
 .select--boxed {
-  min-height: var(--touch);
+  min-height: 40px;
   padding-left: var(--space-3);
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border-radius: var(--radius-choice);
+  background: var(--surface);
+  box-shadow: var(--outline);
 
-  // Menu as wide as the frame, in blue so it is not confused with the fields it covers.
   // At least the frame's width, anchored to its right edge: a long label widens the menu
   // to the left instead of scrolling horizontally.
   .select__menu {
@@ -230,12 +221,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
     inset: auto 0 calc(100% + var(--space-1)) auto;
   }
 
-  &:has(.select__trigger[aria-expanded='true']) {
-    border-color: var(--color-blue);
-  }
-
-  &:focus-within {
-    outline: 3px solid var(--color-ink);
+  &:has(.select__trigger:focus-visible) {
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 
@@ -249,12 +236,16 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
     justify-content: space-between;
     padding: 0 var(--space-3) 0 0;
 
-    // The whole frame surface (margins and prefix included) opens the menu; the menu, placed after
-    // in the DOM, stays on top.
+    // The whole frame surface (margins and prefix included) opens the menu, and 2 px beyond it to
+    // reach 44 px; the menu, placed after in the DOM, stays on top.
     &::before {
       content: '';
       position: absolute;
       inset: 0;
+
+      @media (pointer: coarse) {
+        inset: -2px;
+      }
     }
   }
 
@@ -271,14 +262,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   }
 
   @include on-hover {
-    background: var(--color-cover-empty);
+    background: var(--sunk);
   }
 
-  @include press-background(var(--color-cover-empty));
+  @include press-background(var(--sunk));
 }
 
 .select__prefix {
-  color: var(--color-ink-soft);
+  color: var(--ink-3);
   white-space: nowrap;
 }
 
@@ -290,8 +281,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-ink);
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 600;
   cursor: pointer;
 
   @media (min-width: 768px) {
@@ -310,12 +301,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   min-width: 180px;
   max-height: 18rem;
   margin: 0;
-  padding: 0;
+  padding: 6px;
   overflow-y: auto;
-  border: var(--border);
-  border-color: var(--color-blue);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
 
   @include menu-open-animation;
 }
@@ -329,37 +319,25 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 .select__option {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 10px;
   min-height: var(--touch);
-  padding: 0 var(--space-3);
-  color: var(--color-ink);
+  padding: 0 10px;
+  border-radius: var(--radius-tag);
+  color: var(--ink);
+  font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.select__option + .select__option {
-  border-top: 1px dashed var(--color-rule);
-}
-
-// Single style of choice menus: the current choice in solid blue, the row targeted by keyboard or
-// mouse with the hover background.
+// Single style of choice menus: the current choice in the 20 % grey, the row targeted by keyboard
+// or mouse with the sunk background.
 .select__option--selected {
-  background: var(--color-blue);
-  color: var(--color-surface);
-  font-weight: 800;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 650;
 }
 
 .select__option--active:not(.select__option--selected) {
-  background: var(--color-cover-empty);
-}
-
-.select__option--selected .select__check {
-  color: var(--color-surface);
-}
-
-.select__check {
-  display: inline-block;
-  width: 14px;
-  color: var(--color-blue);
+  background: var(--sunk);
 }
 </style>

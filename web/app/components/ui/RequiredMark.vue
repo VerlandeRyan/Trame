@@ -6,7 +6,7 @@
 <style scoped lang="scss">
 .required-mark {
   margin-left: 2px;
-  color: var(--color-crimson);
+  color: var(--crimson);
   font-weight: 700;
 }
 </style>

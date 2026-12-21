@@ -262,11 +262,11 @@ const sentinel = useLoadMoreOnScroll(list)
   margin: 0;
   color: var(--color-blue);
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 2.25rem;
   overflow-wrap: anywhere;
 
   @media (min-width: 768px) {
-    font-size: 1.75rem;
+    font-size: 3rem;
   }
 }
 

@@ -8,7 +8,7 @@ Comportement côté front (Nuxt) de la connexion Google, de l'inscription (choix
 ## Fenêtre de connexion
 - `auth/SignInModal` : montée une fois dans `layouts/default.vue`, ouverte par `useSignInModal()` depuis « Se connecter » et « Créer ma liste de lecture » ; feuille basse au mobile via `useNarrowScreen`.
 - « Continuer avec Google » est un **lien** (`UiButton href`, navigation complète) vers `/api/v1/auth/google?returnTo=<page courante>` ; `returnTo` est toujours revalidé par `safeReturnTo` (chemin du site seulement).
-- **Fenêtre** : `UiModal plain` (sans filet, titre bleu de 20 px, croix de 28 px à zone tactile de 44 px), tailles de la maquette 15 ; boutons pleine largeur en `UiButton block`.
+- **Fenêtre** : `UiModal plain` (sans filet, titre à l'encre en Big Shoulders, croix de 40 px à zone tactile de 44 px), tailles de la maquette 15 ; boutons pleine largeur en `UiButton block`.
 - **Langue** : l'API ramène sur `/en/signup/handle` et `/en/?auth_error=` quand le `returnTo` commence par `/en` (le parcours reste dans la langue de la page d'origine).
 
 ## Choix du pseudo

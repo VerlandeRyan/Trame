@@ -33,7 +33,6 @@ function cancel() {
   <UiModal
     v-model="open"
     plain
-    :danger="danger"
     :title="title"
     :close-label="closeLabel"
     :placement="narrow ? 'bottom' : 'center'"
@@ -66,8 +65,8 @@ function cancel() {
 <style scoped lang="scss">
 .confirm__text {
   margin: 0;
-  color: var(--color-ink-soft);
-  font-size: 0.875rem;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 

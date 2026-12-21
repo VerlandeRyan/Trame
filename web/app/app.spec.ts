@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from './app.vue'
 
 describe('application', () => {
@@ -8,5 +8,15 @@ describe('application', () => {
 
     expect(wrapper.find('header').exists()).toBe(true)
     expect(wrapper.get('main#contenu').text()).toContain('coups de cœur')
+  })
+
+  it('écrit le thème forcé sur l’élément html', async () => {
+    const { theme } = useTheme()
+    theme.value = 'dark'
+    await mountSuspended(App, { route: '/' })
+
+    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'))
+    theme.value = 'system'
+    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBeUndefined())
   })
 })

@@ -58,7 +58,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
       <span
         v-if="isReadOnly"
         class="row__status-badge"
-        :style="{ background: `var(--status-${item.entry.status})` }"
+        :style="{ '--status-color': `var(--status-${item.entry.status})` }"
         data-testid="list-status"
       >
         {{ t(`readingStatus.${item.entry.status}`) }}
@@ -249,13 +249,9 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
 }
 
 .row__status-badge {
+  @include status-tag;
+
   justify-self: start;
-  padding: 2px var(--space-2);
-  border: 2px solid var(--color-ink);
-  border-radius: var(--radius);
-  color: var(--color-ink);
-  font-size: 0.8125rem;
-  font-weight: 800;
 }
 
 .row__total {

@@ -20,7 +20,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@fontsource/poppins": "5.3.1",
+    "@fontsource-variable/sofia-sans": "5.3.1",
+    "@fontsource/big-shoulders-display": "5.3.1",
     "@iconify-json/tabler": "1.2.53",
     "@nuxt/icon": "2.6.5",
     "@nuxtjs/i18n": "10.8.0",

@@ -1,15 +1,14 @@
-<!-- White panel with an outline and an ink shadow: generic container of content blocks. -->
+<!-- Surface panel with a 1 px rule: generic container of content blocks. -->
 <template>
   <div class="panel"><slot /></div>
 </template>
 
 <style scoped lang="scss">
-// White panel with an outline and an ink shadow: generic container of content blocks.
+// Surface panel with a 1 px rule, no shadow: generic container of content blocks.
 .panel {
-  padding: 14px 16px;
-  border: var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  background: var(--color-surface);
+  padding: 18px;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--outline);
+  background: var(--surface);
 }
 </style>

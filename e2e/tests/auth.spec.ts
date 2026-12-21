@@ -137,45 +137,25 @@ test('un retour de Google annulé depuis une page anglaise affiche l’avis en a
 })
 
 test.describe('boutons', () => {
-  // Matrice CSS `matrix(a, b, c, d, tx, ty)` d'une transformation calculée.
-  async function transformOf(page: Page, testId: string): Promise<number[]> {
-    const value = await page.getByTestId(testId).evaluate((el) => getComputedStyle(el).transform)
-    return value === 'none' ? [1, 0, 0, 1, 0, 0] : value.slice(7, -1).split(',').map(Number)
-  }
-
-  test('« Se connecter » s’enfonce au clic, sans rester incliné', async ({ page }) => {
-    await page.goto('/')
-    await waitForHydration(page)
-    await page.getByTestId('sign-in').hover()
-    await page.mouse.down()
-
-    await expect.poll(async () => (await transformOf(page, 'sign-in')).slice(4)).toEqual([2, 2])
-    expect((await transformOf(page, 'sign-in'))[1]).toBeCloseTo(0, 5)
-    await page.mouse.up()
-  })
-
-  test('un bouton pleine largeur s’incline moins au survol qu’un bouton ordinaire', async ({
+  // Rendu plat : ni inclinaison au survol ni enfoncement au clic, quelle que soit la largeur.
+  test('« Se connecter » et un bouton pleine largeur ne bougent ni au survol ni au clic', async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, 'Le survol n’existe pas au doigt.')
     await page.goto('/')
     await waitForHydration(page)
-    // Mesure l'inclinaison une fois la transition (avec rebond) terminée, pas en cours de route.
-    const settledTilt = (testId: string) =>
-      page.getByTestId(testId).evaluate(async (el) => {
-        await Promise.all(el.getAnimations().map((animation) => animation.finished))
-        return Math.abs(new DOMMatrix(getComputedStyle(el).transform).b)
-      })
 
-    await page.getByTestId('sign-in').hover()
-    expect(await settledTilt('sign-in')).toBeGreaterThan(0.03)
-
-    await page.getByTestId('home-create-list').hover()
-    // Palier `wide` (−1,2°, échelle 1,03) ≈ 0,0216 ; `medium` donnerait ≈ 0,029.
-    const wideTilt = await settledTilt('home-create-list')
-    expect(wideTilt).toBeGreaterThan(0.015)
-    expect(wideTilt).toBeLessThan(0.025)
+    for (const testId of ['sign-in', 'home-create-list']) {
+      const button = page.getByTestId(testId)
+      await button.hover()
+      await expect(button).toHaveCSS('transform', 'none')
+      await page.mouse.down()
+      await expect(button).toHaveCSS('transform', 'none')
+      // Released away from the button: no click, so nothing opens or navigates.
+      await page.mouse.move(0, 0)
+      await page.mouse.up()
+    }
   })
 })
 

@@ -73,7 +73,11 @@ const items = computed(() => pageItems(props.page, props.pages))
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-1);
+
+  @media (min-width: 768px) {
+    gap: 6px;
+  }
   margin: 0;
   padding: 0;
 }
@@ -83,44 +87,43 @@ const items = computed(() => pageItems(props.page, props.pages))
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-width: var(--touch);
-  min-height: var(--touch);
+  min-width: 40px;
+  min-height: 40px;
   padding: 0 var(--space-2);
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  border-radius: var(--radius-choice);
+  background: var(--surface);
+  box-shadow: var(--outline);
+  color: var(--ink);
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-decoration: none;
 
+  // Drawn at 40 px, the touch area reaches 44 px.
+  @include finger-reach(2px);
+
   @media (min-width: 768px) {
-    min-width: 0;
-    min-height: 0;
-    padding: 4px 11px;
+    padding: 0 var(--space-3);
   }
 
-  // Small button: same 1 px lift as −/+ and the arrows (not the current page, which is not a link).
+  // A filter button (the current page is not a link and keeps its fill).
   &:not(.pagination__item--current) {
     @include lift-on-hover;
   }
 }
 
 .pagination__item--current {
-  background: var(--color-blue);
-  color: var(--color-surface);
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
 }
 
 .pagination__gap {
   display: inline-flex;
   align-items: center;
-  min-height: var(--touch);
+  min-height: 40px;
   padding: 0 var(--space-1);
-  color: var(--color-ink-soft);
-
-  @media (min-width: 768px) {
-    min-height: 0;
-  }
+  color: var(--ink-3);
 }
 
 // Mobile: chevrons, the text stays read by screen readers.

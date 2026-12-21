@@ -24,6 +24,71 @@ describe('règles de survol', () => {
   })
 })
 
+/** Body of `@mixin name` in `_mixins.scss` (balanced braces), empty if absent. */
+function mixinBody(mixins: string, name: string): string {
+  const start = mixins.search(new RegExp(`@mixin ${name}\\b`))
+  if (start === -1) return ''
+  let depth = 0
+  for (let index = mixins.indexOf('{', start); index < mixins.length; index++) {
+    if (mixins[index] === '{') depth++
+    if (mixins[index] === '}' && --depth === 0) return mixins.slice(start, index + 1)
+  }
+  return ''
+}
+
+// Rendu plat : le survol et l'appui changent un fond, rien ne s'incline, ne monte ni ne s'enfonce,
+// et aucun cadre n'a d'ombre décalée.
+describe('rendu plat', () => {
+  const mixins = readFileSync(join(appDirectory, 'assets/styles/_mixins.scss'), 'utf8')
+  const uiFiles = styleFiles(join(appDirectory, 'components/ui'))
+
+  it.each(['tilt-on-hover', 'lift-on-hover', 'press-down', 'press-background'])(
+    '`%s` ne déplace rien',
+    (name) => {
+      const body = mixinBody(mixins, name)
+      expect(body).not.toBe('')
+      expect(body).not.toContain('transform')
+      expect(body).not.toContain('box-shadow')
+    },
+  )
+
+  it("les composants ui/ n'ont ni ombre décalée ni inclinaison", () => {
+    const offenders = uiFiles.filter((path) =>
+      /var\(--shadow(-small)?\)|rotate\(-/.test(readFileSync(path, 'utf8')),
+    )
+    expect(offenders).toEqual([])
+  })
+
+  it('les composants ui/ ne lisent que les jetons de la palette, pas les anciens `--color-*`', () => {
+    const offenders = uiFiles.filter((path) => readFileSync(path, 'utf8').includes('var(--color-'))
+    expect(offenders).toEqual([])
+  })
+
+  it('le bouton vert se fonce au survol, vers l’encre : son texte reste lisible', () => {
+    const button = readFileSync(join(appDirectory, 'components/ui/Button.vue'), 'utf8')
+    expect(button).toContain('filled-hover(var(--status-reading), var(--ink))')
+  })
+
+  it("les composants ui/ n'écrivent aucune couleur d'ombre en dur", () => {
+    const offenders = uiFiles.filter((path) => readFileSync(path, 'utf8').includes('rgb(0 0 0'))
+    expect(offenders).toEqual([])
+  })
+
+  it.each(['admin/FilterGroup', 'search/FilterGroup', 'ui/MultiSelect'])(
+    'la case à cocher de %s est la case native teintée',
+    (component) => {
+      const source = readFileSync(join(appDirectory, `components/${component}.vue`), 'utf8')
+      expect(source).toContain('@include checkbox;')
+      expect(source).not.toContain('data:image/svg')
+    },
+  )
+
+  it('le contour de focus prend la couleur `--focus`', () => {
+    const main = readFileSync(join(appDirectory, 'assets/styles/main.scss'), 'utf8')
+    expect(main).toMatch(/:focus-visible \{\s*outline: 3px solid var\(--focus\);/)
+  })
+})
+
 /** Le source sans les blocs `@include on-hover { … }` (accolades équilibrées). */
 function withoutHoverBlocks(source: string): string {
   let result = source

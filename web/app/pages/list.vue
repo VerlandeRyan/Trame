@@ -309,7 +309,7 @@ const sentinel = useLoadMoreOnScroll(list)
 .list__title {
   color: var(--color-blue);
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: 2.25rem;
 }
 
 // On a narrow screen the title takes the row: the toggle drops below but stays on the right.

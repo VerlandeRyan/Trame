@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { waitForHydration } from '../support/hydration.js'
 
 test.beforeEach(async ({ page }) => {
@@ -46,54 +46,49 @@ test('les onglets se parcourent au clavier', async ({ page }) => {
   await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true')
 })
 
-// Règles de #164 : bouton blanc → cover-empty ; bouton coloré → fond plus foncé, texte intact ;
-// onglet courant jamais modifié par le survol.
+/** Computed background colour of an element. */
+async function backgroundOf(locator: Locator): Promise<string> {
+  return locator.evaluate((element) => getComputedStyle(element).backgroundColor)
+}
+
+// Rendu plat : un contrôle clair prend `--sunk` au survol, un contrôle coloré change de fond et
+// garde son texte ; l'onglet courant ne change pas.
 test('survol à la souris : fonds des familles de boutons et des onglets', async ({
   page,
   hasTouch,
 }) => {
   test.skip(hasTouch, 'Pas de survol sur écran tactile')
-  const coverEmpty = 'rgb(207, 216, 255)'
-  const ink = 'rgb(27, 42, 92)'
+  const sunk = 'rgb(225, 228, 231)'
+  const accent = 'rgb(47, 53, 57)'
 
   const white = page.getByRole('button', { name: 'Ajouter +' })
   await white.hover()
-  await expect(white).toHaveCSS('background-color', coverEmpty)
+  await expect(white).toHaveCSS('background-color', sunk)
 
   const completed = page.getByRole('button', { name: 'Terminé' })
+  const restingBackground = await backgroundOf(completed)
+  const restingText = await completed.evaluate((element) => getComputedStyle(element).color)
   await completed.hover()
-  await expect(completed).toHaveCSS('background-color', 'rgb(114, 144, 230)')
-  await expect(completed).toHaveCSS('color', ink)
+  await expect.poll(() => backgroundOf(completed)).not.toBe(restingBackground)
+  await expect(completed).toHaveCSS('color', restingText)
 
   const hoveredTab = page.getByRole('tab', { name: /En cours/ })
   await hoveredTab.hover()
-  await expect(hoveredTab).toHaveCSS('background-color', coverEmpty)
+  await expect(hoveredTab).toHaveCSS('background-color', sunk)
   await page.getByRole('tab', { name: /Toutes/ }).hover()
-  await expect(page.getByRole('tab', { name: /Toutes/ })).toHaveCSS('background-color', ink)
+  await expect(page.getByRole('tab', { name: /Toutes/ })).toHaveCSS('background-color', accent)
 
-  const minus = page.getByRole('button', { name: 'Augmenter : Chapitres lus' })
-  await minus.hover()
-  await expect(minus).toHaveCSS('background-color', coverEmpty)
+  const plus = page.getByRole('button', { name: 'Augmenter : Chapitres lus' })
+  const restingPlus = await backgroundOf(plus)
+  await plus.hover()
+  await expect.poll(() => backgroundOf(plus)).not.toBe(restingPlus)
 })
 
-// Paliers d'inclinaison (#164) : l'angle suit la largeur du bouton, pas le composant.
-test('survol à la souris : un bouton courant s’incline au palier medium (−1,6°)', async ({
-  page,
-  hasTouch,
-}) => {
+test('survol à la souris : rien ne s’incline ni ne bouge', async ({ page, hasTouch }) => {
   test.skip(hasTouch, 'Pas de survol sur écran tactile')
   const button = page.getByRole('button', { name: 'Ajouter à ma liste' })
   await button.hover()
-  await expect
-    .poll(async () => {
-      const transform = await button.evaluate((element) => getComputedStyle(element).transform)
-      const [a, b] = transform
-        .replace(/matrix\(|\)/g, '')
-        .split(',')
-        .map(Number)
-      return Math.round((Math.atan2(b!, a!) * 1800) / Math.PI) / 10
-    })
-    .toBe(-1.6)
+  await expect(button).toHaveCSS('transform', 'none')
 })
 
 test("la modale s'ouvre et se ferme", async ({ page }) => {

@@ -70,23 +70,24 @@ const name = useId()
 
 .segmented__prefix {
   display: none;
-  color: var(--color-ink-soft);
+  color: var(--ink-3);
 
   @media (min-width: 768px) {
     display: inline;
   }
 }
 
-// A `<fieldset>` names the group for screen readers; its native styling is reset.
+// A `<fieldset>` names the group for screen readers; its native styling is reset. Sunk tray, the
+// current choice raised on the surface.
 .segmented__group {
   display: flex;
+  gap: 2px;
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  overflow: hidden;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--sunk);
 }
 
 .segmented__legend {
@@ -104,39 +105,37 @@ const name = useId()
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 32px;
+  min-height: 38px;
   padding: 0 var(--space-3);
-  color: var(--color-ink);
-  font-weight: 700;
+  border-radius: 9px;
+  color: var(--ink-2);
+  font-weight: 600;
   cursor: pointer;
-
-  @media (pointer: coarse) {
-    min-height: var(--touch);
-  }
 
   // Mouse hover: a plain colour change, no animation.
   @include on-hover {
     &:not(:has(:checked)) {
-      background: var(--color-cover-empty);
+      color: var(--ink);
     }
   }
 
   &:has(:checked) {
-    background: var(--color-ink);
-    color: var(--color-surface);
+    background: var(--surface);
+    box-shadow: 0 1px 3px rgb(var(--shadow-ink) / 15%);
+    color: var(--ink);
   }
 
-  // The outline stays inside: the group clips what overflows.
   &:has(:focus-visible) {
-    outline: 3px solid var(--color-blue);
-    outline-offset: -3px;
+    outline: 3px solid var(--focus);
+    outline-offset: 1px;
   }
 }
 
-// The radio button covers the whole option, invisibly: clicks and taps reach it.
+// The radio button covers the whole option, invisibly: clicks and taps reach it. It also covers the
+// tray's 3 px above and below, so a 38 px option is a 44 px target.
 .segmented__input {
   position: absolute;
-  inset: 0;
+  inset: -3px 0;
   margin: 0;
   opacity: 0;
   cursor: pointer;

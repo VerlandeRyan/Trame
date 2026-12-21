@@ -14,13 +14,13 @@ describe('onglets soulignés', () => {
   it('déclare le trait de survol, d’appui et actif une seule fois', () => {
     const body = /@mixin underline-tab\([^{]*\{([\s\S]*?)\n\}/.exec(mixins)?.[1] ?? ''
     expect(body).toContain('@include on-hover')
-    expect(body).toContain('--color-blue-line')
-    expect(body).toContain('--color-blue')
+    expect(body).toContain('var(--control)')
+    expect(body).toContain('var(--accent)')
   })
 
-  it('déclare le filet d’encre de la barre dans un mixin commun', () => {
+  it('déclare le filet de la barre dans un mixin commun', () => {
     const body = /@mixin underline-tab-bar\b[^{]*\{([\s\S]*?)\n\}/.exec(mixins)?.[1] ?? ''
-    expect(body).toContain('inset 0 -3px 0 var(--color-ink)')
+    expect(body).toContain('inset 0 -1px 0 var(--line)')
   })
 
   it.each(['components/ui/Tabs.vue', 'components/admin/Nav.vue'])(
