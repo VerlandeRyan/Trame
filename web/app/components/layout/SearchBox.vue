@@ -3,7 +3,9 @@ import {
   MIN_QUERY_LENGTH,
   SUGGESTION_COUNT,
   normalizeQuery,
+  splitByQueryHits,
   translatedCode,
+  type TextPart,
   type WorkPage,
 } from '~/utils/search'
 import { coverUrl, workSlug } from '~/utils/work'
@@ -49,6 +51,17 @@ const total = computed(() => suggestions.value?.total ?? 0)
 // +1: the "See the N results" row.
 const optionCount = computed(() => items.value.length + 1)
 const expanded = computed(() => open.value && items.value.length > 0)
+/** The answer is in and holds no work: the panel says so, without any option. */
+const hasNoResult = computed(
+  () => open.value && suggestions.value !== null && items.value.length === 0,
+)
+/** Text the shown suggestions answer. */
+const answeredText = ref('')
+const noResultText = computed(() => t('search.noSuggestion', { query: answeredText.value }))
+const announcement = computed(() => {
+  if (expanded.value) return t('search.suggestionCount', items.value.length)
+  return hasNoResult.value ? noResultText.value : ''
+})
 const activeId = computed(() =>
   expanded.value && activeIndex.value >= 0 ? `${uid}-option-${activeIndex.value}` : undefined,
 )
@@ -70,10 +83,12 @@ function resultsPath() {
   return { path: localePath('/search'), query: { q: normalizeQuery(query.value) } }
 }
 
-/** "Series · Manga · Author A" */
-function formatWorkSummary(work: WorkPage['items'][number]): string {
-  const formats = work.formats.map((code) => translatedCode(t, te, 'genre', code))
-  return [t(`workType.${work.type}`), ...formats, work.mainAuthor].filter(Boolean).join(' · ')
+/** "Manga · Author A", the typed words marked in the author's name. */
+function summaryParts(work: WorkPage['items'][number]): TextPart[] {
+  const formats = work.formats.map((code) => translatedCode(t, te, 'genre', code)).join(' · ')
+  if (!work.mainAuthor) return [{ text: formats, isHit: false }]
+  const lead = formats ? [{ text: `${formats} · `, isHit: false }] : []
+  return [...lead, ...splitByQueryHits(work.mainAuthor, answeredText.value)]
 }
 
 /** Requests the suggestions for the text and opens them, unless a newer request started. */
@@ -89,6 +104,7 @@ async function load(text: string) {
     })
     if (request !== latestRequest) return
     suggestions.value = page
+    answeredText.value = text
     loadedFor = text
     activeIndex.value = -1
     open.value = true
@@ -129,7 +145,7 @@ function reopen() {
   const text = normalizeQuery(query.value)
   if (text.length < MIN_QUERY_LENGTH || open.value || pendingFor === text) return
   clearTimeout(timer)
-  if (loadedFor === text && items.value.length > 0) open.value = true
+  if (loadedFor === text) open.value = true
   else void load(text)
 }
 
@@ -146,7 +162,7 @@ function move(step: 1 | -1) {
 // Escape does not clear the field (Chrome's behaviour); with the menu closed, the event bubbles up to the header.
 /** Closes the open suggestions on Escape. */
 function onEscape(event: KeyboardEvent) {
-  if (!expanded.value && !isLoading.value) return
+  if (!expanded.value && !hasNoResult.value && !isLoading.value) return
   event.preventDefault()
   close()
 }
@@ -178,9 +194,6 @@ function clear() {
   input.value?.focus()
 }
 
-// `submit`: the home "Search" button, placed outside the field, runs the same search.
-defineExpose({ focus: () => input.value?.focus(), submit })
-
 onMounted(() => document.addEventListener('pointerdown', onPointerDown))
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPointerDown)
@@ -207,7 +220,7 @@ watch(
         v-model="query"
         type="search"
         class="search-box__input"
-        :class="{ 'search-box__input--open': expanded, 'search-box__input--filled': query !== '' }"
+        :class="{ 'search-box__input--filled': query !== '' }"
         role="combobox"
         autocomplete="off"
         enterkeyhint="search"
@@ -237,69 +250,96 @@ watch(
       </button>
     </form>
 
-    <ul
-      v-show="expanded || isLoading"
-      :id="listboxId"
+    <div
+      v-show="expanded || hasNoResult || isLoading"
       class="search-box__menu"
-      :role="isLoading ? undefined : 'listbox'"
-      :aria-label="t('search.suggestions')"
       :aria-busy="isLoading"
       data-testid="search-suggestions"
     >
-      <template v-if="isLoading">
+      <p v-if="hasNoResult && !isLoading" class="search-box__empty">{{ noResultText }}</p>
+      <p v-else-if="suggestions?.approximate && !isLoading" class="search-box__note">
+        {{ t('search.approximate') }}
+      </p>
+      <ul
+        v-show="expanded || isLoading"
+        :id="listboxId"
+        class="search-box__list"
+        :role="isLoading ? undefined : 'listbox'"
+        :aria-label="t('search.suggestions')"
+      >
+        <template v-if="isLoading">
+          <li
+            v-for="slot in SUGGESTION_COUNT"
+            :key="slot"
+            class="search-box__option"
+            aria-hidden="true"
+            data-testid="search-suggestions-skeleton"
+          >
+            <UiSkeleton shape="cover" size="xs" />
+            <span class="search-box__text">
+              <UiSkeleton class="search-box__skeleton-title" />
+              <UiSkeleton class="search-box__skeleton-meta" />
+            </span>
+          </li>
+          <li class="search-box__option search-box__option--all" aria-hidden="true">
+            <UiSkeleton class="search-box__skeleton-all" />
+          </li>
+        </template>
         <li
-          v-for="slot in SUGGESTION_COUNT"
-          :key="slot"
+          v-for="(work, index) in items"
+          v-else
+          :id="`${uid}-option-${index}`"
+          :key="work.id"
+          role="option"
           class="search-box__option"
-          aria-hidden="true"
-          data-testid="search-suggestions-skeleton"
+          :class="{ 'search-box__option--active': index === activeIndex }"
+          :aria-selected="index === activeIndex"
+          @mouseenter="activeIndex = index"
+          @click="navigateTo(workPath(work.id, work.title))"
         >
-          <UiSkeleton shape="cover" size="sm" />
+          <WorkCover :url="coverUrl(work.coverPath)" size="xs" />
           <span class="search-box__text">
-            <UiSkeleton class="search-box__skeleton-title" />
-            <UiSkeleton class="search-box__skeleton-meta" />
+            <span class="search-box__title">
+              <template v-if="work.originalLanguage !== locale">
+                <span class="search-box__language" :title="t('search.originalLanguage')">
+                  {{ work.originalLanguage.toUpperCase() }}
+                </span>
+                <span class="sr-only"> : </span>
+              </template>
+              <!-- `v-text`: no space may slip between the pieces of a word. -->
+              <template
+                v-for="(part, position) in splitByQueryHits(work.title, answeredText)"
+                :key="position"
+              >
+                <strong v-if="part.isHit" v-text="part.text" />
+                <span v-else v-text="part.text" />
+              </template>
+            </span>
+            <span class="search-box__meta">
+              <template v-for="(part, position) in summaryParts(work)" :key="position">
+                <strong v-if="part.isHit" v-text="part.text" />
+                <span v-else v-text="part.text" />
+              </template>
+            </span>
           </span>
         </li>
-        <li class="search-box__option search-box__option--all" aria-hidden="true">
-          <UiSkeleton class="search-box__skeleton-all" />
+        <li
+          v-if="!isLoading && items.length"
+          :id="`${uid}-option-${items.length}`"
+          role="option"
+          class="search-box__option search-box__option--all"
+          :class="{ 'search-box__option--active': activeIndex === items.length }"
+          :aria-selected="activeIndex === items.length"
+          data-testid="search-see-all"
+          @mouseenter="activeIndex = items.length"
+          @click="navigateTo(resultsPath())"
+        >
+          {{ t('search.seeAll', { count: total }, total) }}
+          <Icon name="tabler:chevron-right" size="18" aria-hidden="true" />
         </li>
-      </template>
-      <li
-        v-for="(work, index) in items"
-        v-else
-        :id="`${uid}-option-${index}`"
-        :key="work.id"
-        role="option"
-        class="search-box__option"
-        :class="{ 'search-box__option--active': index === activeIndex }"
-        :aria-selected="index === activeIndex"
-        @mouseenter="activeIndex = index"
-        @click="navigateTo(workPath(work.id, work.title))"
-      >
-        <WorkCover :url="coverUrl(work.coverPath)" size="sm" />
-        <span class="search-box__text">
-          <span class="search-box__title">{{ work.title }}</span>
-          <span class="search-box__meta">{{ formatWorkSummary(work) }}</span>
-        </span>
-      </li>
-      <li
-        v-if="!isLoading"
-        :id="`${uid}-option-${items.length}`"
-        role="option"
-        class="search-box__option search-box__option--all"
-        :class="{ 'search-box__option--active': activeIndex === items.length }"
-        :aria-selected="activeIndex === items.length"
-        data-testid="search-see-all"
-        @mouseenter="activeIndex = items.length"
-        @click="navigateTo(resultsPath())"
-      >
-        {{ t('search.seeAll', { count: total }, total) }}
-        <Icon name="tabler:corner-down-left" size="14" aria-hidden="true" />
-      </li>
-    </ul>
-    <output class="search-box__status" aria-live="polite">
-      {{ expanded ? t('search.suggestionCount', items.length) : '' }}
-    </output>
+      </ul>
+    </div>
+    <output class="search-box__status" aria-live="polite">{{ announcement }}</output>
   </div>
 </template>
 
@@ -388,20 +428,25 @@ watch(
   }
 }
 
-// Home: taller field with the ink shadow; 16 px on mobile (Safari iOS zoom).
+// Home: a taller field with a light outline; 16 px text (Safari iOS zoom).
 .search-box--hero {
   .search-box__icon {
-    left: 14px;
+    left: 16px;
+    color: var(--ink-3);
   }
 
   .search-box__input {
     min-height: 0;
-    padding: 12px 14px 12px 40px;
-    box-shadow: var(--shadow);
+    height: 52px;
+    padding: 0 16px 0 42px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--outline);
     font-size: 1rem;
 
-    @media (min-width: 768px) {
-      font-size: 0.875rem;
+    @media (min-width: 1024px) {
+      font-size: 1.05rem;
     }
   }
 }
@@ -428,21 +473,15 @@ watch(
   }
 }
 
-.search-box__input--open {
-  border-radius: var(--radius) var(--radius) 0 0;
-}
-
+// A panel of its own, just under the field.
 .search-box__menu {
   position: absolute;
-  inset: calc(100% - 2px) 0 auto;
+  inset: calc(100% + 6px) 0 auto;
   z-index: 20;
-  margin: 0;
-  padding: 0;
   overflow: hidden;
-  border: var(--border);
-  border-top: 0;
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: var(--color-surface);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
 
   @include menu-open-animation;
 
@@ -454,40 +493,44 @@ watch(
   }
 }
 
+.search-box__note {
+  padding: 12px 16px 4px;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+
+.search-box__empty {
+  padding: 16px;
+  color: var(--ink-2);
+}
+
+.search-box__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .search-box__option {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: var(--touch);
-  padding: var(--space-2) var(--space-3);
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 16px;
+  color: var(--ink);
   cursor: pointer;
-
-  @media (min-width: 768px) {
-    min-height: 0;
-  }
-}
-
-.search-box__option + .search-box__option {
-  border-top: 1px dashed var(--color-rule);
-}
-
-.search-box__option--active {
-  background: var(--color-cover-empty);
-  box-shadow: inset 3px 0 0 var(--color-blue);
 }
 
 .search-box__option--all {
   justify-content: space-between;
-  background: var(--color-field-soft);
-  font-size: 0.875rem;
-  font-weight: 800;
+  min-height: 48px;
+  padding-block: 0;
+  border-top: 1px solid var(--line);
+  font-weight: 650;
+}
 
-  // Hover or keyboard selection: same background as the other rows, underlined label. Redeclared
-  // here because `--all` is written after `--active` and would take its background back.
-  &.search-box__option--active {
-    background: var(--color-cover-empty);
-    text-decoration: underline;
-  }
+.search-box__option--active {
+  background: var(--sunk);
+  box-shadow: inset 3px 0 0 var(--ink);
 }
 
 .search-box__text {
@@ -495,14 +538,36 @@ watch(
   min-width: 0;
 }
 
+.search-box__language {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: var(--radius-tag);
+  background: var(--sunk);
+  box-shadow: var(--outline);
+  color: var(--ink-2);
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.search-box__title,
+.search-box__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  strong {
+    color: var(--ink);
+    font-weight: 800;
+  }
+}
+
 .search-box__title {
-  color: var(--color-blue);
-  font-size: 1rem;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .search-box__meta {
-  color: var(--color-ink-soft);
-  font-size: 0.8125rem;
+  color: var(--ink-2);
+  font-size: 0.88rem;
 }
 </style>

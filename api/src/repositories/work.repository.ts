@@ -110,6 +110,19 @@ export interface FeaturedCriteria {
   limit: number;
 }
 
+/** A work of the popular list. */
+export interface PopularWork extends WorkSummary {
+  /** Additions to a list over the period ranked. */
+  additions: number;
+}
+
+/** Ranking: additions to a list over the last `sinceDays` days, or ever without it. */
+export interface PopularCriteria {
+  lang?: string;
+  sinceDays?: number;
+  limit: number;
+}
+
 /** Raw ratings: the service computes the average. */
 export interface HomeRatedWork extends WorkSummary {
   ratingCount: number;
@@ -171,6 +184,8 @@ export interface WorkRepository {
   facets(criteria: WorkFacetCriteria): Promise<WorkFacets>;
   /** Most recently added to a list first. */
   findFeaturedWorks(criteria: FeaturedCriteria): Promise<FeaturedWork[]>;
+  /** Works added to at least one list, the most added first. */
+  findPopularWorks(criteria: PopularCriteria): Promise<PopularWork[]>;
   /** Sorted by average, then by number of ratings. */
   findTopRatedWorks(criteria: RatedCriteria): Promise<HomeRatedWork[]>;
   /** Returns `undefined` if the work does not exist or is archived. */
@@ -193,6 +208,16 @@ function preferredSynopsis(lang = ''): RawBuilder<string | null> {
     ORDER BY (s.language = ${lang}) DESC
     LIMIT 1
   )`;
+}
+
+/** Additions to a reading list per work: over the last `sinceDays` days, or ever without it. */
+function additionsPerWork(db: Db, sinceDays?: number) {
+  const perWork = db
+    .selectFrom('library_entry')
+    .select(['work_id', (eb) => eb.fn.countAll<number>().as('additions')])
+    .groupBy('work_id');
+  if (sinceDays === undefined) return perWork;
+  return perWork.where('created_at', '>=', sql<Date>`now() - make_interval(days => ${sinceDays})`);
 }
 
 /** Visibility, filters and search of the criteria combined into one condition. */
@@ -305,15 +330,9 @@ export function createWorkRepository(db: Db): WorkRepository {
 
     async findFeaturedWorks({ lang, sinceDays, limit }) {
       const shownTitle = displayTitle('work', lang);
-      const recent = db
-        .selectFrom('library_entry')
-        .select(['work_id', (eb) => eb.fn.countAll<number>().as('additions')])
-        .where('created_at', '>=', sql<Date>`now() - make_interval(days => ${sinceDays})`)
-        .groupBy('work_id')
-        .as('recent');
       const rows = await db
         .selectFrom('work')
-        .leftJoin(recent, 'recent.work_id', 'work.id')
+        .leftJoin(additionsPerWork(db, sinceDays).as('recent'), 'recent.work_id', 'work.id')
         .select([
           ...workSummaryColumns(shownTitle),
           preferredSynopsis(lang).as('synopsis'),
@@ -327,6 +346,24 @@ export function createWorkRepository(db: Db): WorkRepository {
         .limit(limit)
         .execute();
       return rows.map(({ additions, ...work }) => ({ ...work, recentAdditions: additions }));
+    },
+
+    async findPopularWorks({ lang, sinceDays, limit }) {
+      const shownTitle = displayTitle('work', lang);
+      return db
+        .selectFrom('work')
+        .innerJoin(additionsPerWork(db, sinceDays).as('added'), 'added.work_id', 'work.id')
+        .select([
+          ...workSummaryColumns(shownTitle),
+          sql<number>`added.additions::int`.as('additions'),
+        ])
+        .where(visibleWork)
+        .orderBy('added.additions', 'desc')
+        .orderBy('work.created_at', 'desc')
+        .orderBy(shownTitle)
+        .orderBy('work.id')
+        .limit(limit)
+        .execute();
     },
 
     async findTopRatedWorks({ lang, minRatings, limit }) {

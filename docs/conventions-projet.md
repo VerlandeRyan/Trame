@@ -216,7 +216,7 @@ Une nouveauté ne doit créer **aucune divergence** : deux éléments qui jouent
 
 ### Survol et appui
 
-**Souris seulement**, via les mixins de `_mixins.scss` : `on-hover` (`@media (hover: hover) and (pointer: fine)`, jamais sur un élément désactivé) et `press-background` (fond d'appui). Sur écran tactile seul `:active` répond (sinon `:hover` reste collé après un toucher). **Rien ne bouge** : ni inclinaison, ni soulèvement, ni enfoncement ; le survol et l'appui changent un fond, le texte reste. `utils/hover-rules.spec.ts` le contrôle.
+**Souris seulement**, via les mixins de `_mixins.scss` : `on-hover` (`@media (hover: hover) and (pointer: fine)`, jamais sur un élément désactivé) et `press-background` (fond d'appui). Sur écran tactile seul `:active` répond (sinon `:hover` reste collé après un toucher). **Rien ne bouge** : ni inclinaison, ni soulèvement, ni enfoncement ; le survol et l'appui changent un fond, le texte reste. `utils/hover-rules.spec.ts` le contrôle. Une exception : dans les rayons de l'accueil, l'image d'une couverture grossit dans son cadre (7 %) sous la souris, « + » compris, et au focus clavier ; le cadre ne bouge pas, et rien ne grossit si l'animation est réduite.
 
 - **Contrôle clair** (bouton à filet, −/+, flèche, onglet à cadre, déroulant, ligne de menu, filtre, pagination) : fond `--sunk`, par le mixin `hover-background` (`tilt-on-hover` et `lift-on-hover` n'en sont plus que des alias pour les écrans hors `ui/`).
 - **Contrôle plein** (anthracite, rouge plein) : sa couleur mêlée à 82 % de `--surface` (fonction `filled-hover`), texte intact. Le vert, trop clair pour cela, est mêlé à 82 % de `--ink`. Jamais de `filter: brightness()`.

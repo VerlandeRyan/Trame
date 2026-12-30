@@ -8,6 +8,10 @@ import LayoutSearchBox from './SearchBox.vue'
 let gate: Promise<void> | null = null
 const requests: Record<string, unknown>[] = []
 let failing = false
+// When set, what the API answers instead of the two usual suggestions.
+let answer: Record<string, unknown> | null = null
+
+const PANEL = '[data-testid="search-suggestions"]'
 
 const suggestion = (id: number, title: string) => ({
   id,
@@ -24,18 +28,21 @@ const suggestion = (id: number, title: string) => ({
 beforeEach(() => {
   requests.length = 0
   failing = false
+  answer = null
   gate = null
   useRuntimeConfig().apiBase = ''
   registerEndpoint('/api/v1/works', async (event) => {
     requests.push(Object.fromEntries(new URL(event.path, 'http://localhost').searchParams))
     await gate
     if (failing) throw createError({ statusCode: 500, data: { code: 'INTERNAL_ERROR' } })
-    return {
-      items: [suggestion(1, 'Étoile Vagabonde'), suggestion(2, 'Étoile Brisée')],
-      page: 1,
-      pageSize: 3,
-      total: 34,
-    }
+    return (
+      answer ?? {
+        items: [suggestion(1, 'Étoile Vagabonde'), suggestion(2, 'Étoile Brisée')],
+        page: 1,
+        pageSize: 3,
+        total: 34,
+      }
+    )
   })
 })
 
@@ -53,7 +60,57 @@ describe('LayoutSearchBox', () => {
     await new Promise((resolve) => setTimeout(resolve, 300))
 
     expect(requests).toHaveLength(0)
-    expect(wrapper.get('[role="listbox"]').attributes('style')).toContain('display: none')
+    expect(wrapper.get(PANEL).attributes('style')).toContain('display: none')
+  })
+
+  it('met en gras les mots saisis, sans tenir compte des accents', async () => {
+    const wrapper = await mountSuspended(LayoutSearchBox)
+
+    await typeInto(wrapper, 'etoile aut')
+    await vi.waitFor(() => expect(wrapper.findAll('[role="option"]')).toHaveLength(3))
+
+    const first = wrapper.findAll('[role="option"]')[0]!
+    expect(first.findAll('strong').map((hit) => hit.text())).toEqual(['Étoile', 'Aut'])
+    expect(first.get('.search-box__title').text()).toBe('Étoile Vagabonde')
+  })
+
+  it('donne la langue originale quand elle diffère de celle de l’interface', async () => {
+    answer = {
+      items: [{ ...suggestion(1, 'Étoile Lointaine'), originalLanguage: 'ko' }],
+      total: 1,
+    }
+    const wrapper = await mountSuspended(LayoutSearchBox)
+
+    await typeInto(wrapper, 'étoile')
+    await vi.waitFor(() => expect(wrapper.findAll('[role="option"]')).toHaveLength(2))
+
+    expect(wrapper.get('.search-box__language').text()).toBe('KO')
+    expect(wrapper.get('.search-box__language').attributes('title')).toBe('Langue originale')
+  })
+
+  it('annonce des résultats approchants au-dessus de la liste', async () => {
+    answer = { items: [suggestion(1, 'Étoile Vagabonde')], total: 1, approximate: true }
+    const wrapper = await mountSuspended(LayoutSearchBox)
+
+    await typeInto(wrapper, 'étoile polaire')
+    await vi.waitFor(() => expect(wrapper.find('.search-box__note').exists()).toBe(true))
+
+    expect(wrapper.get('.search-box__note').text()).toContain('au moins un')
+  })
+
+  it('dit qu’aucune œuvre ne correspond, sans liste à parcourir', async () => {
+    answer = { items: [], total: 0 }
+    const wrapper = await mountSuspended(LayoutSearchBox)
+
+    await typeInto(wrapper, 'zzz')
+    await vi.waitFor(() => expect(wrapper.find('.search-box__empty').exists()).toBe(true))
+
+    expect(wrapper.get('.search-box__empty').text()).toBe('Aucune œuvre ne correspond à « zzz ».')
+    expect(wrapper.get(PANEL).attributes('style') ?? '').not.toContain('display: none')
+    expect(wrapper.get('input').attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('.search-box__status').text()).toBe('Aucune œuvre ne correspond à « zzz ».')
+    await wrapper.get('input').trigger('keydown.esc')
+    expect(wrapper.get(PANEL).attributes('style')).toContain('display: none')
   })
 
   it('affiche les suggestions et le lien vers tous les résultats dès 2 caractères', async () => {
@@ -66,7 +123,8 @@ describe('LayoutSearchBox', () => {
     expect(wrapper.get('input').attributes('aria-expanded')).toBe('true')
     const options = wrapper.findAll('[role="option"]').map((option) => option.text())
     expect(options[0]).toContain('Étoile Vagabonde')
-    expect(options[0]).toContain('Série · Manga · Auteur A')
+    expect(options[0]).toContain('Manga · Auteur A')
+    expect(options[0]).not.toContain('Série')
     expect(options[2]).toBe('Voir les 34 résultats')
   })
 
@@ -91,7 +149,7 @@ describe('LayoutSearchBox', () => {
     held.release()
     await vi.waitFor(() => expect(wrapper.findAll('[role="option"]')).toHaveLength(3))
     expect(wrapper.find(skeleton).exists()).toBe(false)
-    expect(wrapper.get('[role="listbox"]').attributes('aria-busy')).toBe('false')
+    expect(wrapper.get(PANEL).attributes('aria-busy')).toBe('false')
     expect(wrapper.get('input').attributes('aria-controls')).toBeDefined()
   })
 

@@ -3,22 +3,47 @@ import { circularIndex, swipeDirection, type FeaturedWork } from '~/utils/home'
 import { translatedCode } from '~/utils/search'
 import { coverUrl, workSlug } from '~/utils/work'
 
-/** Distance the slide travels during the transition. */
-const SLIDE_SHIFT_PX = 24
+/** How far and how tilted the new cover swings in. */
+const SLIDE_SHIFT_PX = 40
+const SLIDE_TILT_DEG = 9
 
-/** Home carousel of featured works: one at a time, without automatic scrolling. */
+/**
+ * Home carousel of featured works, one at a time. It turns on its own: the line of the current work
+ * fills up, then the next one shows. A hover on the card, a keyboard focus or the pause button
+ * holds it, it waits while out of sight, and it stays still when reduced motion is asked for.
+ */
 const props = defineProps<{ works: FeaturedWork[] }>()
 const { t, te } = useI18n()
 const localePath = useLocalePath()
 const headingId = `${useId()}-heading`
 
 const position = ref(0)
-// 1: towards the next one. The transition slides in that direction.
+// 1: towards the next one. The new cover swings in from that side.
 const direction = ref<1 | -1>(1)
 // Falls back to the first work if the list shrinks between two loads.
 const work = computed(() => props.works[position.value] ?? props.works[0])
 const hasSeveral = computed(() => props.works.length > 1)
-const slideShift = computed(() => `${direction.value * SLIDE_SHIFT_PX}px`)
+const swing = computed(() => ({
+  '--slide-shift': `${direction.value * SLIDE_SHIFT_PX}px`,
+  '--slide-tilt': `${direction.value * SLIDE_TILT_DEG}deg`,
+}))
+const isPaused = ref(false)
+// Not before the page is active: a fill running in the server's HTML could end unheard.
+const isMounted = ref(false)
+const isPlaying = computed(() => isMounted.value && hasSeveral.value && !isPaused.value)
+
+const section = ref<HTMLElement | null>(null)
+const isOnScreen = ref(true)
+let observer: IntersectionObserver | undefined
+
+onMounted(() => {
+  isMounted.value = true
+  observer = new IntersectionObserver((entries) => {
+    isOnScreen.value = entries.at(-1)?.isIntersecting ?? true
+  })
+  if (section.value) observer.observe(section.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 
 /** Shows the next or previous work, wrapping around. */
 function showAdjacentWork(step: 1 | -1) {
@@ -26,14 +51,19 @@ function showAdjacentWork(step: 1 | -1) {
   position.value = circularIndex(position.value, step, props.works.length)
 }
 
-/** Shows the work at the index, sliding in the matching direction. */
+/** Shows the work at the index, swinging in from the matching side. */
 function showWorkAt(index: number) {
   if (index === position.value) return
   direction.value = index > position.value ? 1 : -1
   position.value = index
 }
 
-// Finger or stylus only: the mouse has the arrows and the dots.
+/** The line at the index is full: turns to the next work, unless it is no longer the current one. */
+function showNextAfter(index: number) {
+  if (index === position.value) showAdjacentWork(1)
+}
+
+// Finger or stylus only: the mouse has the arrows and the lines.
 let swipeStart: { x: number; y: number } | null = null
 
 /** Remembers where a touch swipe starts. */
@@ -68,36 +98,60 @@ const descriptionLine = computed(() => {
 <template>
   <section
     v-if="work"
+    ref="section"
     class="featured"
+    :class="{ 'featured--playing': isPlaying, 'featured--offscreen': !isOnScreen }"
     aria-roledescription="carousel"
     :aria-labelledby="headingId"
-    :style="{ '--slide-shift': slideShift }"
+    :style="swing"
     data-testid="home-featured"
   >
-    <div class="featured__header">
-      <h2 :id="headingId" class="featured__title">{{ t('home.featured.title') }}</h2>
-      <div v-if="hasSeveral" class="featured__controls">
+    <HomeSectionHead
+      :title="t('home.featured.title')"
+      :heading-id="headingId"
+      :arrows="
+        hasSeveral
+          ? {
+              previous: t('home.featured.previous'),
+              next: t('home.featured.next'),
+              testId: 'featured',
+            }
+          : undefined
+      "
+      @previous="showAdjacentWork(-1)"
+      @next="showAdjacentWork(1)"
+    />
+
+    <!-- Before the card for the keyboard (pause first), drawn under it (`order`). -->
+    <div v-if="hasSeveral" class="featured__indicator">
+      <button
+        type="button"
+        class="featured__pause"
+        :aria-label="t(isPaused ? 'home.featured.play' : 'home.featured.pause')"
+        data-testid="featured-pause"
+        @click="isPaused = !isPaused"
+      >
+        <Icon
+          :name="isPaused ? 'tabler:player-play' : 'tabler:player-pause'"
+          size="18"
+          aria-hidden="true"
+        />
+      </button>
+      <div class="featured__dots">
         <button
+          v-for="(_, index) in works"
+          :key="index"
           type="button"
-          class="featured__control"
-          :aria-label="t('home.featured.previous')"
-          data-testid="featured-prev"
-          @click="showAdjacentWork(-1)"
-        >
-          <Icon name="tabler:chevron-left" size="16" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="featured__control"
-          :aria-label="t('home.featured.next')"
-          data-testid="featured-next"
-          @click="showAdjacentWork(1)"
-        >
-          <Icon name="tabler:chevron-right" size="16" aria-hidden="true" />
-        </button>
+          class="featured__dot"
+          :class="{ 'featured__dot--active': index === position }"
+          :aria-label="t('home.featured.choose', { index: index + 1 })"
+          :aria-current="index === position"
+          data-testid="featured-dot"
+          @click="showWorkAt(index)"
+          @animationend="showNextAfter(index)"
+        />
       </div>
     </div>
-    <UiRule />
 
     <div
       class="featured__stage"
@@ -115,7 +169,7 @@ const descriptionLine = computed(() => {
           :aria-label="t('home.featured.slide', { current: position + 1, total: works.length })"
           data-testid="featured-slide"
         >
-          <WorkCover :url="coverUrl(work.coverPath)" size="xl" wide-size="hero" />
+          <WorkCover :url="coverUrl(work.coverPath)" class="featured__cover" />
           <div class="featured__body">
             <div class="featured__head">
               <span class="featured__badge">{{
@@ -124,9 +178,7 @@ const descriptionLine = computed(() => {
               <h3 class="featured__work" data-testid="featured-title">{{ work.title }}</h3>
               <p class="featured__meta">{{ descriptionLine }}</p>
             </div>
-            <p v-if="work.synopsis" class="featured__synopsis">
-              <strong>{{ t('home.featured.synopsis') }}</strong> {{ work.synopsis }}
-            </p>
+            <p v-if="work.synopsis" class="featured__synopsis">{{ work.synopsis }}</p>
             <p v-if="work.isPopular" class="featured__readers" data-testid="featured-readers">
               {{
                 t(
@@ -136,30 +188,17 @@ const descriptionLine = computed(() => {
                 )
               }}
             </p>
-            <NuxtLink
+            <UiButton
+              variant="secondary"
               :to="localePath(`/work/${workSlug(work.id, work.title)}`)"
               class="featured__open"
               data-testid="featured-open"
             >
               {{ t('home.featured.open') }}
-            </NuxtLink>
+            </UiButton>
           </div>
         </UiPanel>
       </Transition>
-    </div>
-
-    <div v-if="hasSeveral" class="featured__dots">
-      <button
-        v-for="(_, index) in works"
-        :key="index"
-        type="button"
-        class="featured__dot"
-        :class="{ 'featured__dot--active': index === position }"
-        :aria-label="t('home.featured.choose', { index: index + 1 })"
-        :aria-current="index === position"
-        data-testid="featured-dot"
-        @click="showWorkAt(index)"
-      />
     </div>
   </section>
 </template>
@@ -167,50 +206,9 @@ const descriptionLine = computed(() => {
 <style scoped lang="scss">
 @use '~/assets/styles/mixins' as *;
 
-.featured__header {
+.featured {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.featured__title {
-  color: var(--color-ink);
-  font-size: var(--title-section);
-}
-
-// 14 px: the arrows' 44 px touch areas touch without overlapping.
-.featured__controls {
-  display: flex;
-  gap: 14px;
-}
-
-.featured__control {
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-self: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  cursor: pointer;
-
-  // Click area: the arrow itself with a mouse, 44 px with a finger.
-  &::after {
-    position: absolute;
-    inset: 0;
-    content: '';
-
-    @media (pointer: coarse) {
-      inset: -7px;
-    }
-  }
-
-  @include lift-on-hover;
+  flex-direction: column;
 }
 
 // `pan-y`: vertical scrolling stays with the browser. `overflow-x: clip` stops the sliding
@@ -225,164 +223,211 @@ const descriptionLine = computed(() => {
 // Desktop: cover left of the text. Mobile: the badge and title sit beside the cover, the rest
 // (`display: contents` on the body) takes the full width below.
 .featured__slide {
+  @include card-screentone;
+
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-4) var(--space-3);
-  align-items: start;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 14px var(--space-4);
   padding: 14px;
 
-  @media (min-width: 768px) {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
+  @media (min-width: 1024px) {
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: var(--space-6);
+    padding: 18px;
   }
+}
+
+.featured__cover {
+  align-self: start;
 }
 
 .featured__body {
   display: contents;
 
-  // Desktop, three blocks over the cover's height: header on top, button at the bottom,
-  // synopsis (and readers) spread between them.
-  @media (min-width: 768px) {
+  // Desktop: a column beside the cover.
+  @media (min-width: 1024px) {
     display: flex;
     flex-direction: column;
-    align-self: stretch;
+    align-items: flex-start;
+    gap: var(--space-3);
     min-width: 0;
   }
 
   > :not(.featured__head) {
-    @media (max-width: 767px) {
+    @media (max-width: 1023px) {
       grid-column: 1 / -1;
     }
   }
 }
 
-// On mobile, the top of the badge lines up with the top of the cover.
 .featured__head {
   min-width: 0;
-  align-self: start;
 }
 
-// Crimson text on the card's white (AA contrast checked).
 .featured__readers {
-  margin: var(--space-2) 0 0;
-  color: var(--color-crimson);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  color: var(--pulse);
+  font-size: 0.84rem;
+  font-weight: 650;
 }
 
 // Block (not inline): no line spacing above, so the top of the badge touches the top of the cover.
 .featured__badge {
   display: block;
   width: fit-content;
-  margin-bottom: var(--space-2);
   padding: 1px 8px;
-  border: var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-tag);
   background: var(--badge);
   color: var(--on-badge);
-  font-size: 0.6875rem;
-  font-weight: 800;
+  font-size: 0.75rem;
+  font-weight: 750;
 }
 
 .featured__work {
-  color: var(--color-blue);
-  font-size: 1.125rem;
-  line-height: 1.15;
-
-  @media (min-width: 768px) {
-    font-size: 1.375rem;
-  }
+  margin-top: var(--space-2);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.005em;
+  line-height: 1;
 }
 
 .featured__meta {
-  margin: 4px 0 var(--space-2);
-  color: var(--color-ink-soft);
-  font-size: 0.75rem;
+  margin-top: var(--space-1);
+  color: var(--ink-2);
+  font-size: 0.84rem;
 }
 
-// `--slide-shift` carries the direction: positive towards the next item.
+// Cascade: the old card fades out, the cover swings in from the side asked for
+// (`--slide-shift`, `--slide-tilt`), then the text rises line by line.
 @media (prefers-reduced-motion: no-preference) {
-  .featured-slide-enter-active,
+  // The card's own animation lasts as long as the whole cascade: Vue reads the transition's end
+  // from it.
+  .featured-slide-enter-active {
+    animation: featured-card-in 0.7s ease both;
+
+    .featured__cover {
+      animation: featured-swing-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+    }
+
+    .featured__badge,
+    .featured__work,
+    .featured__meta,
+    .featured__synopsis,
+    .featured__readers,
+    .featured__open {
+      animation: featured-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .featured__work {
+      animation-delay: 0.07s;
+    }
+
+    .featured__meta {
+      animation-delay: 0.13s;
+    }
+
+    .featured__synopsis {
+      animation-delay: 0.19s;
+    }
+
+    .featured__readers {
+      animation-delay: 0.22s;
+    }
+
+    .featured__open {
+      animation-delay: 0.25s;
+    }
+  }
+
   .featured-slide-leave-active {
-    transition:
-      opacity 0.2s ease-out,
-      transform 0.2s ease-out;
-  }
-
-  .featured-slide-enter-from {
-    opacity: 0;
-    transform: translateX(var(--slide-shift));
-  }
-
-  .featured-slide-leave-to {
-    opacity: 0;
-    transform: translateX(calc(-1 * var(--slide-shift)));
+    animation: featured-fade-in 0.2s ease reverse both;
   }
 }
 
-// Reserved height: the page does not jump from one work to the next.
+@keyframes featured-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+// Fades in over its first 0.2 s.
+@keyframes featured-card-in {
+  0% {
+    opacity: 0;
+  }
+
+  28%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes featured-swing-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide-shift)) rotate(var(--slide-tilt)) scale(0.9);
+  }
+}
+
+@keyframes featured-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+// Reserved height on mobile: the page does not jump from one work to the next (on desktop the
+// cover sets the height).
 .featured__synopsis {
   display: -webkit-box;
   min-height: 4.5em;
-  max-width: 420px;
-  margin: 0;
   overflow: hidden;
-  font-size: 0.8125rem;
   line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
 
-  // Desktop: the synopsis stays near the header, the free space sits before the button.
-  @media (min-width: 768px) {
-    margin-top: var(--space-6);
+  @media (min-width: 1024px) {
+    min-height: 0;
+    max-width: 70ch;
   }
 }
 
-// Looks like `UiButton`, but it is a link.
 .featured__open {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  margin-top: var(--space-3);
-  // On mobile (grid), the link does not stretch over the card's full width.
   justify-self: start;
-  padding: 0 var(--space-4);
-  border: var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  background: var(--color-rose);
-  color: var(--color-ink);
-  font-weight: 700;
-  text-decoration: none;
 
-  // Desktop: button at the bottom of the body, at its natural width.
-  @media (min-width: 768px) {
-    align-self: flex-start;
+  // At the foot of the card, level with the bottom of the cover.
+  @media (min-width: 1024px) {
     margin-top: auto;
   }
-
-  @include tilt-on-hover(var(--color-rose-strong));
-
-  @include press-down;
 }
 
-// Side-by-side buttons without overlap: 32 × 28 px with a mouse, 32 × 44 px with a finger. The
-// 14 px dot is drawn in the centre by `::before`.
-.featured__dots {
+.featured__indicator {
+  order: 1;
   display: flex;
+  align-items: center;
   justify-content: center;
-  margin-top: 3px;
+  gap: var(--space-2);
+  // The lines sit in the middle of taller buttons: the empty part under them is taken back, so
+  // the next section is as close as after a row.
+  margin: 3px 0 -4px;
 
   @media (pointer: coarse) {
-    margin-top: -5px;
+    margin: -5px 0 -12px;
   }
 }
 
+.featured__dots {
+  display: flex;
+  flex: 0 1 220px;
+  gap: 4px;
+}
+
+// One line per work, drawn by `::before` in the middle of a taller button: 28 px with a mouse, 44 px
+// with a finger.
 .featured__dot {
   position: relative;
-  width: 32px;
+  flex: 1;
+  min-width: 0;
   height: 28px;
   padding: 0;
   border: 0;
@@ -393,48 +438,97 @@ const descriptionLine = computed(() => {
     height: 44px;
   }
 
-  &::before {
+  &::before,
+  &::after {
     position: absolute;
     top: 50%;
-    left: 50%;
-    width: 14px;
-    height: 14px;
-    margin: -7px 0 0 -7px;
-    border: var(--border);
-    border-radius: 50%;
-    background: var(--color-surface);
-    content: '';
-
-    @media (prefers-reduced-motion: no-preference) {
-      transition:
-        background-color 0.2s ease-out,
-        transform 0.2s ease-out;
-    }
+    left: 0;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 2px;
   }
 
-  // Never on the already selected dot.
+  &::before {
+    width: 100%;
+    background: var(--line);
+    content: '';
+  }
+
+  // Never on the already selected line.
   &:not(.featured__dot--active) {
     @include on-hover {
       &::before {
-        background: var(--color-cover-empty);
+        background: var(--control);
       }
     }
 
     &:active::before {
-      background: var(--color-cover-empty);
+      background: var(--control);
     }
   }
 }
 
+// The current line is full, or filling up while the carousel turns.
 .featured__dot--active {
   cursor: default;
 
-  &::before {
+  &::after {
+    width: 100%;
     background: var(--color-blue);
+    content: '';
+    transform-origin: left;
+  }
+}
 
-    @media (prefers-reduced-motion: no-preference) {
-      transform: scale(1.2);
+// 6 s per work; the end of the filling turns to the next one (`animationend`).
+@media (prefers-reduced-motion: no-preference) {
+  .featured--playing .featured__dot--active::after {
+    animation: featured-fill 6s linear forwards;
+  }
+
+  // The pause button says itself what it does: its focus holds nothing.
+  .featured:has(:focus-visible:not(.featured__pause)) .featured__dot--active::after,
+  .featured--offscreen .featured__dot--active::after {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
+    // The card alone: a pointer resting on the title or beside it holds nothing.
+    .featured:has(.featured__stage:hover) .featured__dot--active::after {
+      animation-play-state: paused;
     }
+  }
+}
+
+@keyframes featured-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.featured__pause {
+  order: 1;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  // As tall as the lines beside it: the space under the carousel is set on their height.
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+
+  @include hover-background(var(--sunk));
+
+  @media (pointer: coarse) {
+    height: var(--touch);
+  }
+
+  // Nothing turns on its own: nothing to stop.
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
   }
 }
 </style>

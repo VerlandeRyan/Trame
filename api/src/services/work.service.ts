@@ -13,6 +13,7 @@ import type {
   FeaturedWork,
   MatchMode,
   HomeRatedWork,
+  PopularWork,
   WorkFacets,
   WorkRecord,
   WorkRepository,
@@ -77,6 +78,13 @@ export type WorkDetail = Omit<WorkRecord, 'credits' | 'personLinks' | 'ratingSum
 export const FEATURED_POPULAR_MIN_ADDITIONS = 3;
 export const FEATURED_WINDOW_DAYS = 7;
 export const FEATURED_LIMIT = 3;
+/**
+ * Home "popular": additions to a list over 30 days; under 3 works added in that time, every
+ * addition counts.
+ */
+export const POPULAR_WINDOW_DAYS = 30;
+export const POPULAR_MIN_WORKS = 3;
+export const POPULAR_LIMIT = 12;
 /** Home "top rated": enough to fill one row on a large screen. */
 export const HOME_TOP_RATED_LIMIT = 12;
 
@@ -84,6 +92,13 @@ export const HOME_TOP_RATED_LIMIT = 12;
 export interface FeaturedItem extends FeaturedWork {
   /** True from `FEATURED_POPULAR_MIN_ADDITIONS` recent additions. */
   isPopular: boolean;
+}
+
+/** The popular works and the period they are ranked on. */
+export interface PopularList {
+  /** True when ranked on the last `POPULAR_WINDOW_DAYS` days, false on every addition. */
+  isRecent: boolean;
+  items: PopularWork[];
 }
 
 /** A top-rated work with its average. */
@@ -97,6 +112,7 @@ export interface WorkService {
   list(input: ListWorksInput): Promise<WorkPage>;
   facets(input: WorkFilterInput): Promise<WorkFacets>;
   listFeaturedWorks(lang?: string): Promise<{ items: FeaturedItem[] }>;
+  listPopularWorks(lang?: string): Promise<PopularList>;
   listTopRatedWorks(lang?: string): Promise<{ items: TopRatedWork[] }>;
   /** Throws `NOT_FOUND` if the work does not exist or is archived. `lang` is the application language. */
   get(id: number, lang?: string): Promise<WorkDetail>;
@@ -181,6 +197,17 @@ export function createWorkService(repository: WorkRepository): WorkService {
           isPopular: work.recentAdditions >= FEATURED_POPULAR_MIN_ADDITIONS,
         })),
       };
+    },
+
+    async listPopularWorks(lang) {
+      const recent = await repository.findPopularWorks({
+        lang,
+        sinceDays: POPULAR_WINDOW_DAYS,
+        limit: POPULAR_LIMIT,
+      });
+      if (recent.length >= POPULAR_MIN_WORKS) return { isRecent: true, items: recent };
+      const items = await repository.findPopularWorks({ lang, limit: POPULAR_LIMIT });
+      return { isRecent: false, items };
     },
 
     async listTopRatedWorks(lang) {

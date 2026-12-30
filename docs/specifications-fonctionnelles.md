@@ -8,11 +8,11 @@ Rôles : **Visiteur** (non connecté), **Utilisateur** (connecté via Google), *
 
 ### Découverte
 **US-15 — Consulter l'accueil** (visiteur, utilisateur)
-- Blocs : hero avec recherche ; « À la une » (carrousel de 3 œuvres, populaires de la semaine puis nouveautés) ; récemment ajoutées ; mieux notées (seuil RG-04) ; « Une œuvre manque à Trame ? » (lien vers US-09).
-- **Deux accueils selon la connexion.** Visiteur : hero (titre, tampons de formats non cliquables, recherche) et panneau « Pourquoi Trame ? » (trois engagements) avec le bouton « Créer ma liste de lecture ». Connecté : pas de panneau ; hero « Bon retour, @handle » avec la recherche et une bande « Reprendre la lecture » (œuvres en cours, bouton +1, lien « Voir ma liste »). Si la liste est vide, un message d'accueil remplace la bande, avec les formats cliquables.
+- Blocs : « À la une » (carrousel de 3 œuvres, populaires de la semaine puis nouveautés) ; « Populaire » (les plus ajoutées à une liste sur 30 jours, ou depuis toujours sous 3 œuvres ajoutées sur la période) ; ajoutées au catalogue ; mieux notées (seuil RG-04) ; « Une œuvre manque à Trame ? » (lien vers US-09). Chaque couverture d'une rangée permet d'ajouter l'œuvre à sa liste.
+- **Deux accueils selon la connexion.** Visiteur : mur de couvertures, titre, phrase sur Trame, recherche et « Créer ma liste de lecture ». Connecté : « Bon retour, pseudo » avec le résumé de sa liste (recherche au-dessus sur grand écran) et la rangée « Reprendre » (œuvres en cours, bouton +1, lien « Ma liste »). Si la liste est vide, un message d'accueil seul remplace cette rangée.
 - **Navigation** : au bureau, un menu latéral (Accueil, Catalogue, Ma liste, Paramètres, groupe Administration d'un admin, compte) ; en dessous de 1024 px, quatre onglets (Accueil, Catalogue, Ma liste, Profil ou Connexion). Les entrées d'une page qui n'existe pas encore restent visibles, grisées.
 - « À la une » : les 3 œuvres les plus ajoutées à une liste sur les 7 derniers jours, complétées au besoin par les plus récentes du catalogue, de sorte que le bloc n'est jamais vide. Pastille « Populaire cette semaine » (et nombre de lecteurs) à partir de 3 ajouts, sinon « À découvrir ».
-- Le carrousel n'a pas de défilement automatique et reste utilisable au clavier. Mise en avant éditoriale ou sponsorisée : hors MVP.
+- Le carrousel passe à l’œuvre suivante toutes les 6 s, s’arrête au survol de la carte, au focus clavier ou avec son bouton pause, ne bouge pas seul si l’animation est réduite, et reste utilisable au clavier. Mise en avant éditoriale ou sponsorisée : hors MVP.
 
 **US-01 — Rechercher une œuvre** (visiteur, utilisateur)
 - La recherche se fait depuis l'accueil et le Catalogue (entrée de navigation présente sur toutes les pages), ainsi que depuis la page introuvable.

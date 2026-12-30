@@ -40,7 +40,7 @@ test('accueil : logo et « Tout voir » ont une zone de 44 px', async ({ page })
   await page.goto('/')
   await waitForHydration(page)
   expect(await stolenZones(page, '.layout-top-bar .layout-logo')).toEqual([])
-  expect(await stolenZones(page, '.shelf__all')).toEqual([])
+  expect(await stolenZones(page, '.section-head__link')).toEqual([])
 })
 
 test('recherche : titres, « Filtres » et « + » ont une zone de 44 px', async ({ page }) => {

@@ -24,6 +24,19 @@ const listProps: {
 } = { work, isSignedIn: false, isListed: false, isListLoaded: false }
 
 describe('SearchResultItem', () => {
+  it('passe le focus au titre quand le bouton « Ajouter » qui l’avait disparaît', async () => {
+    const wrapper = await mountSuspended(SearchResultItem, {
+      props: { ...listProps, isSignedIn: true, isListLoaded: true },
+      attachTo: document.body,
+    })
+    wrapper.get<HTMLButtonElement>('[data-testid="result-add"]').element.focus()
+
+    await wrapper.setProps({ isListed: true })
+
+    expect(document.activeElement).toBe(wrapper.get('h3 a').element)
+    wrapper.unmount()
+  })
+
   it('affiche titre, titre original, étiquettes, auteur et statut', async () => {
     const wrapper = await mountSuspended(SearchResultItem, { props: listProps })
 

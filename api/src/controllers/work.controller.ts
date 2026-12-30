@@ -10,6 +10,7 @@ export function createWorkController(service: WorkService): {
   list: RequestHandler;
   facets: RequestHandler;
   listFeaturedWorks: RequestHandler;
+  listPopularWorks: RequestHandler;
   listTopRatedWorks: RequestHandler;
   get: RequestHandler;
 } {
@@ -17,6 +18,11 @@ export function createWorkController(service: WorkService): {
     async listFeaturedWorks(req, res) {
       const { lang } = validated(workQuery, req.query);
       res.json(await service.listFeaturedWorks(lang));
+    },
+
+    async listPopularWorks(req, res) {
+      const { lang } = validated(workQuery, req.query);
+      res.json(await service.listPopularWorks(lang));
     },
 
     async listTopRatedWorks(req, res) {

@@ -8,6 +8,7 @@ import {
   type WorkSearchParams,
   type WorkSummary,
 } from '../contract/api'
+import { foldAccents } from './work'
 
 export { SEARCH_SORTS }
 export type { FacetCount, SearchSort, WorkFacets, WorkPage, WorkSummary } from '../contract/api'
@@ -80,6 +81,37 @@ function firstString(value: unknown): string {
 /** Collapses whitespace and keeps at most 100 characters (the API limit). */
 export function normalizeQuery(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim().slice(0, 100)
+}
+
+/** A piece of a suggested text, and whether it is one of the typed words. */
+export interface TextPart {
+  text: string
+  isHit: boolean
+}
+
+/** Lower case without accents, keeping one character for each character of the text. */
+function toPlainCharacters(text: string): string {
+  return [...text].map((character) => (foldAccents(character) || character).charAt(0)).join('')
+}
+
+/** `text` cut where the typed words start one of its words, ignoring case and accents. */
+export function splitByQueryHits(text: string, query: string): TextPart[] {
+  const characters = [...text]
+  const plain = toPlainCharacters(text)
+  const isHit = characters.map(() => false)
+  for (const word of toPlainCharacters(normalizeQuery(query)).split(' ').filter(Boolean)) {
+    for (let at = plain.indexOf(word); at !== -1; at = plain.indexOf(word, at + 1)) {
+      // Any letter: « œ » or « ø » have no accent to fold and do not separate words.
+      const isWordStart = at === 0 || !/[\p{L}\p{N}]/u.test(plain.charAt(at - 1))
+      if (isWordStart) isHit.fill(true, at, at + word.length)
+    }
+  }
+  return characters.reduce<TextPart[]>((parts, character, index) => {
+    const last = parts.at(-1)
+    if (last && last.isHit === isHit[index]) last.text += character
+    else parts.push({ text: character, isHit: isHit[index] === true })
+    return parts
+  }, [])
 }
 
 /** Reads the search state from the address; invalid values are ignored. */

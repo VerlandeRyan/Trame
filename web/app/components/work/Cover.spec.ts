@@ -26,7 +26,9 @@ describe('WorkCover', () => {
   it('sans taille, remplit son parent', async () => {
     const wrapper = await mountSuspended(WorkCover)
 
-    expect(wrapper.classes().some((name) => /^cover--(sm|md|lg|xl|hero)$/.test(name))).toBe(false)
+    expect(wrapper.classes().some((name) => /^cover--(xs|sm|md|lg|xl|hero)$/.test(name))).toBe(
+      false,
+    )
   })
 
   it.each(Object.keys(COVER_SIZES))('applique la taille %s', async (size) => {
@@ -35,7 +37,7 @@ describe('WorkCover', () => {
     expect(wrapper.classes()).toContain(`cover--${size}`)
   })
 
-  it('affine le liseré des petites tailles seulement', async () => {
+  it('réduit le décor sans image des petites tailles seulement', async () => {
     const small = await mountSuspended(WorkCover, { props: { size: 'sm' } })
     const medium = await mountSuspended(WorkCover, { props: { size: 'md' } })
     const large = await mountSuspended(WorkCover, { props: { size: 'lg' } })

@@ -12,8 +12,8 @@ function listVueFiles(directory: string): string[] {
 }
 
 describe('largeurs de couverture', () => {
-  it('ne propose que les cinq largeurs normalisées', () => {
-    expect(COVER_SIZES).toEqual({ sm: 64, md: 72, lg: 96, xl: 112, hero: 210 })
+  it('ne propose que les six largeurs normalisées', () => {
+    expect(COVER_SIZES).toEqual({ xs: 40, sm: 64, md: 72, lg: 96, xl: 112, hero: 210 })
   })
 
   it("aucun écran ne redéfinit la largeur d'une couverture avec :deep(.cover)", () => {

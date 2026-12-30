@@ -20,6 +20,8 @@ const localePath = useLocalePath()
 
 /** Localised address of the work page. */
 const path = computed(() => localePath(`/work/${workSlug(props.work.id, props.work.title)}`))
+const heading = ref<HTMLElement | null>(null)
+useFocusTitleOnRemoval(() => props.isListed, heading)
 // "EN : Original title" when the interface language is not the work's.
 const original = computed(() => {
   const line = originalLine(props.work, locale.value)
@@ -42,7 +44,7 @@ const authorLine = computed(() =>
       <WorkCover :url="coverUrl(work.coverPath)" size="sm" />
     </NuxtLink>
     <div class="result__body">
-      <h3 class="result__title">
+      <h3 ref="heading" class="result__title">
         <NuxtLink :to="path" class="result__link">{{ work.title }}</NuxtLink>
       </h3>
       <p v-if="original" class="result__original" data-testid="result-original">{{ original }}</p>

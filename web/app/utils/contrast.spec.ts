@@ -67,10 +67,12 @@ describe.each(bothThemes)('jetons du thème %s', (theme) => {
     ['on-ink', 'ink'],
     ['on-ink', 'crimson'],
     ['on-ink', 'danger'],
+    ['on-frame', 'frame'],
     ['crimson', 'surface'],
     ['crimson', 'bg'],
     ['danger', 'surface'],
     ['pulse', 'bg'],
+    ['pulse', 'surface'],
   ])('texte %s lisible sur %s', (text, background) => {
     expect(contrastRatio(color(text), color(background))).toBeGreaterThanOrEqual(4.5)
   })

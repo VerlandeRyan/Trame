@@ -643,6 +643,55 @@ describe('GET /api/v1/works/featured', () => {
   });
 });
 
+describe('GET /api/v1/works/popular', () => {
+  type Popular = Item & { additions: number };
+
+  it('classe les œuvres ajoutées depuis 30 jours, la plus ajoutée en tête', async () => {
+    const res = await request(app).get('/api/v1/works/popular');
+    expect(res.status).toBe(200);
+    expect(res.body.isRecent).toBe(true);
+    const items = res.body.items as Popular[];
+    expect(items.slice(0, 3).map((i) => [i.title, i.additions])).toEqual([
+      ['Hollow Tide', 12],
+      ['Étoile Vagabonde – Crépuscule', 9],
+      ['Étoile Vagabonde – Aube', 5],
+    ]);
+    // Ajoutée par 12 lecteurs, mais il y a 30 jours : hors de la période.
+    expect(items.map((i) => i.title)).not.toContain('Étoile Vagabonde');
+    expect(items.every((i) => i.additions > 0)).toBe(true);
+  });
+
+  it('donne le titre dans la langue demandée', async () => {
+    const res = await request(app).get('/api/v1/works/popular?lang=fr');
+    expect(res.body.items[0]).toMatchObject({ title: 'Marée creuse' });
+  });
+
+  it('se rabat sur tous les ajouts quand moins de 3 œuvres en ont sur 30 jours', async () => {
+    await client.query(
+      `UPDATE library_entry SET created_at = created_at - interval '60 days'
+       WHERE work_id NOT IN
+         (SELECT id FROM work WHERE title IN ('Hollow Tide', 'Étoile Vagabonde – Crépuscule'))`,
+    );
+    try {
+      const res = await request(app).get('/api/v1/works/popular');
+      expect(res.body.isRecent).toBe(false);
+      const items = res.body.items as Popular[];
+      expect(items.map((i) => i.title)).toContain('Étoile Vagabonde');
+      expect(items.map((i) => i.additions)).toEqual(
+        items.map((i) => i.additions).sort((a, b) => b - a),
+      );
+    } finally {
+      await client.query(seed);
+    }
+  });
+
+  it('refuse une langue inconnue', async () => {
+    const res = await request(app).get('/api/v1/works/popular?lang=xx');
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+});
+
 describe('GET /api/v1/works/top-rated', () => {
   it('renvoie les œuvres d’au moins 10 notes, les mieux notées d’abord, avec leur moyenne', async () => {
     const res = await request(app).get('/api/v1/works/top-rated');

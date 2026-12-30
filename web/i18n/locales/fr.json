@@ -49,6 +49,8 @@
     "titleWithQuery": "Recherche : {query}",
     "label": "Rechercher une œuvre",
     "suggestions": "Suggestions",
+    "noSuggestion": "Aucune œuvre ne correspond à « {query} ».",
+    "originalLanguage": "Langue originale",
     "suggestionCount": "{count} suggestion | {count} suggestions",
     "seeAll": "Voir le résultat | Voir les {count} résultats",
     "resultCount": "{count} résultat pour « {query} » | {count} résultats pour « {query} »",
@@ -117,42 +119,29 @@
     "it": "Italien"
   },
   "home": {
-    "title": "La création européenne, à suivre",
-    "titleHighlight": "en un seul endroit",
-    "intro": "Retrouve tes {favorites} ou déniche ta prochaine {hit}.",
-    "introFavorites": "coups de cœur",
-    "introHit": "claque",
-    "pitch": {
-      "title": "Pourquoi Trame ?",
-      "tracking": {
-        "title": "Garde le fil de tes lectures",
-        "text": "Note où tu en es, évalue tes séries et retrouve tes favoris en un coup d’œil."
-      },
-      "everything": {
-        "title": "Une seule appli pour tout tracker",
-        "text": "Quel que soit le médium ou le support : papier comme écran, centralise toutes tes lectures."
-      },
-      "catalogue": {
-        "title": "Des œuvres introuvables ailleurs",
-        "text": "Des créations françaises et européennes, d’auteurs indépendants comme d’éditeurs établis."
-      },
-      "createList": "Créer ma liste de lecture"
-    },
-    "searchPlaceholder": "Rechercher une œuvre, un auteur, un éditeur…",
-    "searchPlaceholderShort": "Rechercher…",
+    "title": "La création européenne, à suivre en un seul endroit",
+    "intro": "Manga, BD, webtoons et webcomics : note où tu en es, sur papier comme sur écran, chez les indépendants comme chez les grands éditeurs.",
+    "createList": "Créer ma liste de lecture",
+    "searchPlaceholder": "Rechercher une œuvre, un auteur, un éditeur",
+    "visitorSearchPlaceholder": "Une œuvre, un auteur, un éditeur",
     "seeAll": "Tout voir",
     "seeAllOf": "Tout voir : {section}",
+    "row": {
+      "previous": "Précédent : {section}",
+      "next": "Suivant : {section}"
+    },
     "featured": {
       "title": "À la une",
       "badge": "Populaire cette semaine",
       "badgeDiscover": "À découvrir",
-      "synopsis": "Synopsis :",
       "readers": "{count} lecteur l’a ajoutée cette semaine | {count} lecteurs l’ont ajoutée cette semaine",
       "open": "Voir la fiche",
       "previous": "Œuvre précédente",
       "next": "Œuvre suivante",
       "slide": "Œuvre {current} sur {total}",
-      "choose": "Afficher l'œuvre {index}"
+      "choose": "Afficher l'œuvre {index}",
+      "pause": "Arrêter le défilement",
+      "play": "Reprendre le défilement"
     },
     "explore": {
       "title": "Explorer",
@@ -161,34 +150,37 @@
       "allFormats": "Tous les formats",
       "allGenres": "Tous les genres"
     },
+    "popular": {
+      "title": "Populaire",
+      "titleRecent": "Populaire en ce moment"
+    },
     "recent": {
-      "title": "Récemment ajoutées"
+      "title": "Ajoutées au catalogue"
     },
     "topRated": {
       "title": "Les mieux notées"
     },
     "member": {
       "welcomeBack": "Bon retour, {handle}",
-      "subtitle": "Où en es-tu dans tes lectures ?"
+      "subtitle": "Où en es-tu dans tes lectures ?",
+      "reading": "Aucune lecture en cours | {count} lecture en cours | {count} lectures en cours",
+      "planned": "{count} qui attend son tour | {count} qui attendent leur tour"
     },
     "continueReading": {
-      "title": "Reprendre la lecture",
-      "seeList": "Voir ma liste ›",
-      "chapter": "Chapitre {value}",
-      "volume": "Tome {value}",
+      "title": "Reprendre",
+      "seeList": "Ma liste",
       "addOne": "+1",
       "addChapter": "+1 : ajouter un chapitre à {title}",
       "addVolume": "+1 : ajouter un tome à {title}"
     },
     "empty": {
       "title": "Bienvenue sur Trame, {handle}",
-      "text": "Ta liste est vide pour l’instant : ajoute ton premier titre.",
-      "orFormat": "Ou pars d’un format"
+      "text": "Ta liste est vide pour l’instant : ajoute ton premier titre."
     },
     "missing": {
       "title": "Une œuvre manque à Trame ?",
-      "text": "Propose-la au catalogue : un administrateur la vérifie avant publication.",
-      "signIn": "Se connecter pour proposer"
+      "text": "Propose-la en quelques étapes. Un administrateur la vérifie avant de l’ajouter au catalogue.",
+      "propose": "Proposer une œuvre"
     }
   },
   "gallery": {
@@ -196,7 +188,6 @@
     "buttons": "Boutons et statuts",
     "shell": "Coque et réglages",
     "tabsAndCounters": "Onglets, compteurs et champs",
-    "relatedWorks": "Œuvres liées",
     "home": "Accueil",
     "tabAll": "Toutes",
     "emptyTitle": "Rien à afficher pour l'instant",
@@ -232,13 +223,17 @@
       "label": "Chapitres lus",
       "unit": "Chapitres",
       "compact": "Ch. {value}",
-      "position": "Chapitre {value}"
+      "position": "Chapitre {value}",
+      "count": "chapitre | chapitres",
+      "countOfTotal": "chapitre sur {total} | chapitres sur {total}"
     },
     "volumes": {
       "label": "Tomes lus",
       "unit": "Tomes",
       "compact": "T. {value}",
-      "position": "Tome {value}"
+      "position": "Tome {value}",
+      "count": "tome | tomes",
+      "countOfTotal": "tome sur {total} | tomes sur {total}"
     }
   },
   "workType": {
@@ -316,11 +311,16 @@
       "publisher": "Éditeur",
       "language": "Langue"
     },
+    "popularity": {
+      "month": "+{count} ce mois-ci",
+      "total": "{count} ajout | {count} ajouts"
+    },
     "rating": {
       "label": "Note",
       "count": "{count} note | {count} notes",
       "members": "Membres",
-      "threshold": "Moyenne affichée dès {min} notes"
+      "threshold": "Moyenne affichée dès {min} notes",
+      "average": "Note moyenne : {average}"
     },
     "synopsis": {
       "empty": "Pas encore de synopsis.",

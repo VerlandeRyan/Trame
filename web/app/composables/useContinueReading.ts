@@ -1,12 +1,12 @@
-/** State and actions of the home "Continue reading" strip. */
+/** State and actions of the home "Continue reading" row. */
 import { incrementUnit } from '~/utils/home'
 import { singleCounterOf, type LibraryEntry, type LibraryEntryChanges } from '~/utils/library'
 import type { ListedEntry } from '~/utils/reading-list'
 
 /**
- * Home "Continue reading" strip: a +1 shows at once and is then saved (one request at a time).
+ * Home "Continue reading" row: a +1 shows at once and is then saved (one request at a time).
  * Finishing the work asks for confirmation first (`useReadingPrompt`); a work that is no longer
- * "reading" leaves the strip. A failure restores the previous entry.
+ * "reading" leaves the row. A failure restores the previous entry.
  */
 export function useContinueReading(initialItems: () => ListedEntry[]) {
   const api = useApi()
@@ -16,7 +16,7 @@ export function useContinueReading(initialItems: () => ListedEntry[]) {
 
   watch(initialItems, (entries) => (items.value = entries), { immediate: true })
 
-  /** Replaces the entry of a work in the strip. */
+  /** Replaces the entry of a work in the row. */
   function replaceEntry(workId: number, entry: LibraryEntry) {
     items.value = items.value.map((item) => (item.work.id === workId ? { ...item, entry } : item))
   }

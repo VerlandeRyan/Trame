@@ -10,6 +10,7 @@ import {
   pageItems,
   parseSearchQuery,
   clearQuery,
+  splitByQueryHits,
   resetFilters,
   toApiQuery,
   toRouteQuery,
@@ -253,5 +254,35 @@ describe('originalLine', () => {
   it('n’affiche rien quand la langue de l’interface est la langue originale', () => {
     expect(originalLine(untranslated, 'en')).toBeNull()
     expect(originalLine({ ...translated, originalLanguage: 'fr' }, 'fr')).toBeNull()
+  })
+})
+
+describe('splitByQueryHits', () => {
+  /** The parts shown in bold, then the whole text rebuilt from every part. */
+  const hitsOf = (text: string, query: string) => {
+    const parts = splitByQueryHits(text, query)
+    expect(parts.map((part) => part.text).join('')).toBe(text)
+    return parts.filter((part) => part.isHit).map((part) => part.text)
+  }
+
+  it('met en gras les mots tapés au début d’un mot, sans tenir compte de la casse ni des accents', () => {
+    expect(hitsOf('Étoile Vagabonde', 'etoi VAGA')).toEqual(['Étoi', 'Vaga'])
+    expect(hitsOf('Les Lanternes de brume', 'lan de')).toEqual(['Lan', 'de'])
+  })
+
+  it('ignore une correspondance au milieu d’un mot', () => {
+    expect(hitsOf('Basalte', 'salt')).toEqual([])
+  })
+
+  it('accepte une saisie avec des signes spéciaux, et une saisie vide', () => {
+    expect(hitsOf('Ferraille (édition)', '(édi')).toEqual(['(édi'])
+    expect(hitsOf('Ferraille & velours', '& vel')).toEqual(['&', 'vel'])
+    expect(splitByQueryHits('Sillage', '   ')).toEqual([{ text: 'Sillage', isHit: false }])
+  })
+
+  it('ne prend pas « œ », « æ » ou « ø » pour des séparateurs de mots', () => {
+    expect(hitsOf('Sœur', 'ur')).toEqual([])
+    expect(hitsOf('Bjørn', 'rn')).toEqual([])
+    expect(hitsOf('Ma sœur', 'sœ')).toEqual(['sœ'])
   })
 })

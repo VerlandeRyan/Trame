@@ -19,11 +19,25 @@ test.describe('suggestions', () => {
     await expect(menu).toBeVisible()
     await expect(menu.getByRole('option').first()).toContainText('Les Lanternes de Brume')
     await expect(menu.getByRole('option').first()).toContainText(
-      'Série · Manhwa · Webtoon · Mélodie Vasseur',
+      'Manhwa · Webtoon · Mélodie Vasseur',
     )
 
     await menu.getByRole('option').first().click()
     await expect(page).toHaveURL(/\/work\/1-les-lanternes-de-brume$/)
+  })
+
+  test('mettent en gras les mots saisis et disent quand rien ne correspond', async ({ page }) => {
+    await page.goto('/')
+    await waitForHydration(page)
+    const input = page.getByTestId('search-input').first()
+    const menu = page.getByTestId('search-suggestions').first()
+
+    await input.fill('lanternes')
+    await expect(menu.getByRole('option').first().locator('strong')).toHaveText('Lanternes')
+
+    await input.fill('zzzz')
+    await expect(menu).toHaveText('Aucune œuvre ne correspond à « zzzz ».')
+    await expect(menu.getByRole('option')).toHaveCount(0)
   })
 
   test('se rouvrent au clic dans le champ', async ({ page }) => {

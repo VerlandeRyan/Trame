@@ -317,15 +317,22 @@
 // Screentone: round dots fading out.
 // Include in a `::before` pseudo-element of a `position: relative` parent.
 // $angle: direction from which the screentone is densest (270deg = from the right).
-@mixin screentone($color, $size, $angle, $fade-end: 100%) {
+// $dot: radius of the dots; without it they grow with $size.
+@mixin screentone($color, $size, $angle, $fade-end: 100%, $fade-start: 0%, $dot: null) {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: radial-gradient(circle, $color 36%, transparent 42%);
+
+  @if $dot {
+    background-image: radial-gradient(circle, $color 0 $dot, transparent $dot + 0.4px);
+  } @else {
+    background-image: radial-gradient(circle, $color 36%, transparent 42%);
+  }
+
   background-size: #{$size} #{$size};
-  -webkit-mask-image: linear-gradient($angle, #000000, transparent $fade-end);
-  mask-image: linear-gradient($angle, #000000, transparent $fade-end);
+  -webkit-mask-image: linear-gradient($angle, #000000 $fade-start, transparent $fade-end);
+  mask-image: linear-gradient($angle, #000000 $fade-start, transparent $fade-end);
 }
 
 // Floating panel of an action menu: surface, 1 px rule and menu shadow, opening under the right
@@ -396,6 +403,59 @@
     box-shadow:
       0 1px 2px rgb(var(--shadow-ink) / 14%),
       0 10px 20px -10px rgb(var(--shadow-ink) / 45%);
+  }
+}
+
+// Columns of a home row of covers (`HomeRow`) and of its placeholder.
+@mixin home-row-tracks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 128px;
+  gap: 14px;
+
+  @media (min-width: 1024px) {
+    grid-auto-columns: 164px;
+    gap: 20px;
+  }
+}
+
+// Wider columns of the « Reprendre » row.
+@mixin home-resume-tracks {
+  grid-auto-columns: min(300px, 82vw);
+
+  @media (min-width: 1024px) {
+    grid-auto-columns: 360px;
+    gap: 18px;
+  }
+}
+
+// Screentone growing from the bottom right corner of a home card, under its content.
+@mixin card-screentone {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    @include screentone(var(--ink), 7px, 295deg, 55%, $fade-start: 5%, $dot: 1.1px);
+
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0.16;
+  }
+}
+
+// Box of a work in progress (`HomeResumeCard`) and of its placeholder.
+@mixin resume-card-box {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--outline);
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 96px minmax(0, 1fr);
+    padding: var(--space-4);
   }
 }
 
@@ -501,28 +561,6 @@
 @mixin admin-rows-separator {
   & + & {
     border-top: 1px dashed var(--color-ink-soft);
-  }
-}
-
-// Single row of covers of a home shelf, and of its placeholders: as many as the width allows,
-// sharing it. The following ones wrap onto zero-height rows, so they are hidden, never cut in two.
-@mixin shelf-tracks {
-  --shelf-item: 104px;
-
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--shelf-item), 1fr));
-  grid-template-rows: auto;
-  grid-auto-rows: 0;
-  gap: 0 12px;
-  // Compensating margin: `overflow: hidden` must not clip the covers' shadow or lift.
-  margin: -4px -4px 0 0;
-  padding: 4px 4px 0 0;
-  overflow: hidden;
-
-  @media (min-width: 768px) {
-    --shelf-item: 136px;
-
-    gap: 0 16px;
   }
 }
 

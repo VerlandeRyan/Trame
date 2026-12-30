@@ -48,6 +48,7 @@ import {
   authStatusSchema,
   errorSchema,
   featuredListSchema,
+  popularListSchema,
   genreListSchema,
   healthSchema,
   listedWorksResponseSchema,
@@ -413,6 +414,19 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      [`${API_PREFIX}/works/popular`]: {
+        get: {
+          summary: 'Œuvres les plus ajoutées à une liste',
+          operationId: 'getPopularWorks',
+          tags: ['works'],
+          parameters: toParameters(workQuery, 'query'),
+          responses: {
+            '200': jsonResponse('PopularList', 'Au plus 12 œuvres ayant au moins un ajout.'),
+            '400': errorResponse('VALIDATION_ERROR', 'Paramètres invalides.'),
+            '500': internalError,
+          },
+        },
+      },
       [`${API_PREFIX}/works/top-rated`]: {
         get: {
           summary: 'Œuvres les mieux notées',
@@ -767,6 +781,7 @@ export function buildOpenApiDocument() {
         AdminWorkPage: toJsonSchema(adminWorkPageSchema, 'output'),
         AuthStatus: toJsonSchema(authStatusSchema, 'output'),
         FeaturedList: toJsonSchema(featuredListSchema, 'output'),
+        PopularList: toJsonSchema(popularListSchema, 'output'),
         TopRatedList: toJsonSchema(topRatedListSchema, 'output'),
         GenreList: toJsonSchema(genreListSchema, 'output'),
         LibraryEntryResponse: toJsonSchema(libraryEntryResponseSchema, 'output'),

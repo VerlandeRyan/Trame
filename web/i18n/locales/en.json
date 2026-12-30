@@ -49,6 +49,8 @@
     "titleWithQuery": "Search: {query}",
     "label": "Search for a work",
     "suggestions": "Suggestions",
+    "noSuggestion": "No work matches “{query}”.",
+    "originalLanguage": "Original language",
     "suggestionCount": "{count} suggestion | {count} suggestions",
     "seeAll": "See the result | See all {count} results",
     "resultCount": "{count} result for “{query}” | {count} results for “{query}”",
@@ -117,42 +119,29 @@
     "it": "Italian"
   },
   "home": {
-    "title": "European creation,",
-    "titleHighlight": "all in one place",
-    "intro": "Find your {favorites} or dig up your next {hit}.",
-    "introFavorites": "favourites",
-    "introHit": "obsession",
-    "pitch": {
-      "title": "Why Trame?",
-      "tracking": {
-        "title": "Keep track of your reading",
-        "text": "Note where you are, rate your series and find your favourites at a glance."
-      },
-      "everything": {
-        "title": "One app to track it all",
-        "text": "Whatever the medium or format, print or screen: keep all your reading in one place."
-      },
-      "catalogue": {
-        "title": "Works you won’t find elsewhere",
-        "text": "French and European creations, from independent authors and established publishers alike."
-      },
-      "createList": "Create my reading list"
-    },
-    "searchPlaceholder": "Search for a work, an author, a publisher…",
-    "searchPlaceholderShort": "Search…",
+    "title": "European creations, all tracked in one place",
+    "intro": "Manga, comics, webtoons and webcomics: track where you are, in print or on screen, with independent creators and major publishers alike.",
+    "createList": "Create my reading list",
+    "searchPlaceholder": "Search for a work, an author, a publisher",
+    "visitorSearchPlaceholder": "A work, an author, a publisher",
     "seeAll": "See all",
     "seeAllOf": "See all: {section}",
+    "row": {
+      "previous": "Previous: {section}",
+      "next": "Next: {section}"
+    },
     "featured": {
       "title": "Featured",
       "badge": "Popular this week",
       "badgeDiscover": "To discover",
-      "synopsis": "Synopsis:",
       "readers": "{count} reader added it this week | {count} readers added it this week",
       "open": "View the page",
       "previous": "Previous work",
       "next": "Next work",
       "slide": "Work {current} of {total}",
-      "choose": "Show work {index}"
+      "choose": "Show work {index}",
+      "pause": "Pause the rotation",
+      "play": "Resume the rotation"
     },
     "explore": {
       "title": "Explore",
@@ -161,34 +150,37 @@
       "allFormats": "All formats",
       "allGenres": "All genres"
     },
+    "popular": {
+      "title": "Popular",
+      "titleRecent": "Popular right now"
+    },
     "recent": {
-      "title": "Recently added"
+      "title": "New in the catalogue"
     },
     "topRated": {
       "title": "Top rated"
     },
     "member": {
       "welcomeBack": "Welcome back, {handle}",
-      "subtitle": "Where are you in your reading?"
+      "subtitle": "Where are you in your reading?",
+      "reading": "Nothing in progress | {count} work in progress | {count} works in progress",
+      "planned": "{count} waiting its turn | {count} waiting their turn"
     },
     "continueReading": {
       "title": "Keep reading",
-      "seeList": "See my list ›",
-      "chapter": "Chapter {value}",
-      "volume": "Volume {value}",
+      "seeList": "My list",
       "addOne": "+1",
       "addChapter": "+1: add a chapter to {title}",
       "addVolume": "+1: add a volume to {title}"
     },
     "empty": {
       "title": "Welcome to Trame, {handle}",
-      "text": "Your list is empty for now: add your first title.",
-      "orFormat": "Or start from a format"
+      "text": "Your list is empty for now: add your first title."
     },
     "missing": {
       "title": "Is a work missing from Trame?",
-      "text": "Suggest it for the catalogue: an administrator checks it before publication.",
-      "signIn": "Sign in to suggest"
+      "text": "Suggest it in a few steps. An administrator checks it before adding it to the catalogue.",
+      "propose": "Suggest a work"
     }
   },
   "gallery": {
@@ -196,7 +188,6 @@
     "buttons": "Buttons and statuses",
     "shell": "Shell and settings",
     "tabsAndCounters": "Tabs, counters and fields",
-    "relatedWorks": "Related works",
     "namesakes": "Namesake notice (administration)",
     "skeletons": "Loading skeletons",
     "home": "Home",
@@ -228,13 +219,17 @@
       "label": "Chapters read",
       "unit": "Chapters",
       "compact": "Ch. {value}",
-      "position": "Chapter {value}"
+      "position": "Chapter {value}",
+      "count": "chapter | chapters",
+      "countOfTotal": "chapter out of {total} | chapters out of {total}"
     },
     "volumes": {
       "label": "Volumes read",
       "unit": "Volumes",
       "compact": "Vol. {value}",
-      "position": "Volume {value}"
+      "position": "Volume {value}",
+      "count": "volume | volumes",
+      "countOfTotal": "volume out of {total} | volumes out of {total}"
     }
   },
   "workType": {
@@ -312,11 +307,16 @@
       "publisher": "Publisher",
       "language": "Language"
     },
+    "popularity": {
+      "month": "+{count} this month",
+      "total": "{count} addition | {count} additions"
+    },
     "rating": {
       "label": "Rating",
       "count": "{count} rating | {count} ratings",
       "members": "Members",
-      "threshold": "Average shown from {min} ratings"
+      "threshold": "Average shown from {min} ratings",
+      "average": "Average rating: {average}"
     },
     "synopsis": {
       "empty": "No synopsis yet.",

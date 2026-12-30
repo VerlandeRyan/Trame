@@ -1,13 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import {
   circularIndex,
+  fillWall,
   formatRatingAverage,
   pickExploreCodes,
   pickExploreFacets,
   incrementUnit,
+  rowWorks,
   swipeDirection,
   type GenreItem,
+  type PopularWork,
+  type RatedWork,
 } from './home'
+
+describe('rowWorks', () => {
+  it('donne les œuvres des trois rangées dans l’ordre de la page', () => {
+    const popular = { isRecent: true, items: [{ id: 1 } as PopularWork] }
+    const topRated = [{ id: 1 } as RatedWork]
+
+    const works = rowWorks(popular, [{ id: 2 } as PopularWork], topRated)
+
+    expect(works.map((work) => work.id)).toEqual([1, 2, 1])
+  })
+})
 
 describe('incrementUnit', () => {
   it('compte les tomes pour un lecteur qui ne suit que les tomes', () => {
@@ -129,5 +144,15 @@ describe('circularIndex', () => {
     expect(circularIndex(2, 1, 3)).toBe(0)
     expect(circularIndex(0, -1, 3)).toBe(2)
     expect(circularIndex(1, -1, 3)).toBe(0)
+  })
+})
+
+describe('fillWall', () => {
+  it('répète les couvertures jusqu’à remplir le mur', () => {
+    expect(fillWall(['a', 'b'], 5)).toEqual(['a', 'b', 'a', 'b', 'a'])
+  })
+
+  it('reste vide sans aucune couverture', () => {
+    expect(fillWall([], 5)).toEqual([])
   })
 })

@@ -360,6 +360,62 @@
         }
       }
     },
+    "/api/v1/works/popular": {
+      "get": {
+        "summary": "Œuvres les plus ajoutées à une liste",
+        "operationId": "getPopularWorks",
+        "tags": [
+          "works"
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Langue de l’application ; absente, titres et synopsis sont dans la langue originale.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Au plus 12 œuvres ayant au moins un ajout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopularList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Paramètres invalides. Code : `VALIDATION_ERROR`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur inattendue, sans détail. Code : `INTERNAL_ERROR`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/works/top-rated": {
       "get": {
         "summary": "Œuvres les mieux notées",
@@ -6228,6 +6284,89 @@
         ],
         "additionalProperties": false,
         "description": "Jusqu’à 3 œuvres, la plus ajoutée à une liste récemment d’abord ; vide si aucune."
+      },
+      "PopularList": {
+        "type": "object",
+        "properties": {
+          "isRecent": {
+            "type": "boolean",
+            "description": "Vrai si le classement porte sur 30 jours ; faux s’il porte sur tous les ajouts, faute de 3 œuvres ajoutées sur la période."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Titre dans la langue demandée, sinon titre original."
+                },
+                "originalTitle": {
+                  "type": "string"
+                },
+                "originalLanguage": {
+                  "type": "string",
+                  "description": "Code ISO 639."
+                },
+                "type": {
+                  "$ref": "#/components/schemas/WorkType"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/WorkStatus"
+                },
+                "formats": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Codes des formats, triés."
+                },
+                "coverPath": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "mainAuthor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "additions": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Ajouts à une liste sur la période classée."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "originalTitle",
+                "originalLanguage",
+                "type",
+                "status",
+                "formats",
+                "coverPath",
+                "mainAuthor",
+                "additions"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "isRecent",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Jusqu’à 12 œuvres, la plus ajoutée à une liste d’abord ; vide si aucune."
       },
       "TopRatedList": {
         "type": "object",

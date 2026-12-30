@@ -25,12 +25,12 @@ Un sous-dossier de `app/components/` = un préfixe de nom (`ui/Button.vue` → `
 - `Tabs` : `underline` : pas de barre de défilement, des chevrons collés aux bords signalent les onglets cachés, et une pastille rouge s'ajoute au chevron d'un côté si un onglet signalé (`alert`) y est caché. Sans `underline`, des onglets à filet, le courant en anthracite plein. Le style souligné (filet de 1 px, trait anthracite actif, trait `--control` au survol) vient des mixins `underline-tab-bar` et `underline-tab`, que la barre `admin/Nav` partage (#154).
 
 ## `work/` — œuvres
-- `Card` : fiche résumée (couverture, titre, type).
-- `Cover` : avec/sans image ; `size` = `sm` 64 · `md` 72 · `lg` 96 · `xl` 112 · `hero` 210 px (fluide sans `size`), `wideSize` à partir de 768 px ; jamais de `:deep(.cover)` pour la largeur (`utils/cover.spec.ts`) ; sans image : trame rose vif `--color-rose-vivid` sur bleu pâle `--color-cover-blank`.
+- `Card` : œuvre d'une rangée ou d'une grille (couverture, titre, format puis auteur, chacun sur une ligne) ; la note sur la couverture d’une œuvre notée ; le rang et les ajouts avec `popularity` ; `canAdd` affiche le « + » d'ajout à la liste (évènement `add`) ; au survol de la couverture ou du « + », son image grossit dans le cadre (`--cover-zoom` de `Cover`).
+- `Cover` : avec/sans image (avec : l'image seule, sans marge ni contour) ; `size` = `xs` 40 · `sm` 64 · `md` 72 · `lg` 96 · `xl` 112 · `hero` 210 px (fluide sans `size`), `wideSize` à partir de 768 px ; jamais de `:deep(.cover)` pour la largeur (`utils/cover.spec.ts`) ; sans image : trame grise fine `--ink-3` sur `--sunk` et icône grise.
 - Blocs de la fiche : `Actions` (Lire/Acheter), `Info`, `People` (auteurs sur le web, repli au-delà de 3), `Rating` (note et membres), `Synopsis`, `Related`. Voir [fiche-oeuvre.md](fiche-oeuvre.md).
 
 ## `layout/` — structure du site
-- `SideMenu` (dès 1024 px) : logo, Accueil / Catalogue / Ma liste (avec le nombre d'œuvres), Paramètres, groupe Administration d'un admin (« À traiter » et « Retraits » grisés), carte du compte vers le profil, qui dit s'il est public ou privé (visiteur : carte « Se connecter », langue et thème en pied).
+- `SideMenu` (dès 1024 px) : logo, Accueil / Catalogue / Ma liste (avec le nombre d'œuvres, présent dès la page du serveur), Paramètres, groupe Administration d'un admin (« À traiter » et « Retraits » grisés), carte du compte vers le profil, qui dit s'il est public ou privé (visiteur : carte « Se connecter », langue et thème en pied).
 - `TopBar` (sous 1024 px) : barre collante du logo ; `allWidths` la garde au bureau (inscription).
 - `TabBar` (sous 1024 px) : quatre onglets flottants, Accueil, Catalogue, Ma liste, Profil (visiteur : Connexion). La section courante vient de `utils/navigation.ts` (`useNavigation`) ; Paramètres et Administration appartiennent à l'onglet Profil.
 - `Logo` : marque (« t » coché, image du jeton `--logo-mark` : carré anthracite en clair, carré clair en sombre) et nom, taille réglable par `--logo-size` ; lien vers l'accueil. Le favicon (`web/public/`) reprend la marque.
@@ -50,7 +50,12 @@ Un sous-dossier de `app/components/` = un préfixe de nom (`ui/Button.vue` → `
 - `admin/DraftReferences` : encadré d'un refus de publication (`DRAFT_REFERENCE`) qui nomme chaque brouillon cité, avec son type et un lien vers sa fiche (nouvel onglet) ; vide sans référence.
 - `admin/NamesakeNotice` : enveloppe le champ nom ou titre (contenu) et affiche dessous, après 300 ms sans frappe, les fiches du même nom (comportement : [spécifications](../specifications-fonctionnelles.md), US-11). Encadré en pointillé `--border`, sans fond (pour ne pas ressembler à un champ), icône `info-circle` ; une zone `<output>` masquée n'annonce que la phrase. `recordId` écarte la fiche modifiée ; `lookup` remplace l'appel à l'API (la galerie `/components` s'en sert).
 - `admin/` (`WorkForm`, `PersonForm`, `PublisherForm`, `RowList`, `RecordPicker`, `LinksFields`, `PillGroup`, `TagPicker`, `Nav`, `Filters`, `FilterGroup`, `ResourceRows`, `RowMenu`, `RowDropdown`, `ArchiveConfirm`, `RestoreConfirm`, `DeleteConfirm`, `RowRemoveConfirm`) : [administration.md](administration.md).
-- `home/` (`Pitch`, `ContinueReading`, `Featured`, `Shelf`, `Explore`) et `search/` (`Filters`, `FilterGroup`, `ResultItem`, `ResultSkeleton`) : [accueil-recherche.md](accueil-recherche.md).
+- `home/SectionHead` : en-tête d'une section de l'accueil (titre, deux flèches dès 1024 px, dont la place est gardée tant que le navigateur n’a pas mesuré la rangée, puis lien facultatif, toujours au bord) ; il ne fait qu'émettre `previous` et `next`.
+- `home/Row` : rangée titrée qui défile, au doigt ou par deux flèches dès 1024 px quand elle déborde ; lien facultatif à côté du titre ; `kind="resume"` pour des cartes larges.
+- `home/ResumeCard` : œuvre en cours (couverture, titre, auteur, compteur, barre, +1).
+- `home/VisitorHero` : mur de couvertures et plaque d'accueil du visiteur.
+- `home/MissingWork` : invitation à proposer une œuvre (bouton inactif).
+- `home/` (`ContinueReading`, `Featured`, `Explore`, `BodySkeleton`) et `search/` (`Filters`, `FilterGroup`, `ResultItem`, `ResultSkeleton`) : [accueil-recherche.md](accueil-recherche.md).
 - `auth/` (`SignInModal`, `SignOutRow`) : [connexion-compte.md](connexion-compte.md).
 
 ## Galerie `/components`

@@ -19,7 +19,7 @@ import { LIBRARY_STATUSES, PROFILE_VISIBILITIES, USER_ROLES } from '../domain/us
 import { ERROR_CODES, type ErrorBody } from '../errors.js';
 import type { GenreRecord } from '../repositories/genre.repository.js';
 import type { LibraryEntry } from '../repositories/library.repository.js';
-import type { WorkFacets, WorkSummary } from '../repositories/work.repository.js';
+import type { PopularWork, WorkFacets, WorkSummary } from '../repositories/work.repository.js';
 import type { AuthStatus } from '../services/auth.service.js';
 import type { HealthStatus } from '../services/health.service.js';
 import type { LibraryPage } from '../services/library.service.js';
@@ -97,6 +97,22 @@ export const featuredListSchema = z
     ),
   })
   .describe('Jusqu’à 3 œuvres, la plus ajoutée à une liste récemment d’abord ; vide si aucune.');
+
+/** The home "popular" works. */
+export const popularListSchema = z
+  .strictObject({
+    isRecent: z
+      .boolean()
+      .describe(
+        'Vrai si le classement porte sur 30 jours ; faux s’il porte sur tous les ajouts, faute de 3 œuvres ajoutées sur la période.',
+      ),
+    items: z.array(
+      workSummary.extend({
+        additions: z.number().int().describe('Ajouts à une liste sur la période classée.'),
+      }) satisfies z.ZodType<PopularWork>,
+    ),
+  })
+  .describe('Jusqu’à 12 œuvres, la plus ajoutée à une liste d’abord ; vide si aucune.');
 
 /** The home "top rated" works. */
 export const topRatedListSchema = z

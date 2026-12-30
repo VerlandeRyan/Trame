@@ -71,6 +71,8 @@ export type PublicationGap = Schemas['PublicationGap']
 
 // Home
 export type FeaturedWork = Schemas['FeaturedList']['items'][number]
+export type PopularList = Schemas['PopularList']
+export type PopularWork = PopularList['items'][number]
 export type RatedWork = Schemas['TopRatedList']['items'][number]
 export type GenreItem = Schemas['GenreList']['items'][number]
 

@@ -8,8 +8,9 @@ describe('galerie de composants', () => {
 
     expect(wrapper.get('h1').text()).toBe('Composants')
     expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
-    expect(wrapper.findAll('article')).toHaveLength(3)
-    expect(wrapper.text()).toContain('Œuvre fictive A')
+    // Three work cards in a row, then the card of a work in progress.
+    expect(wrapper.findAll('article')).toHaveLength(4)
+    expect(wrapper.text()).toContain('Œuvre fictive 1')
   })
 
   it("change d'onglet et met à jour les compteurs", async () => {
@@ -57,8 +58,8 @@ describe('galerie de composants', () => {
 
     expect(section.get('h2').text()).toBe('Squelettes de chargement')
     expect(section.find('[data-testid="home-skeleton"]').exists()).toBe(true)
-    // Search result, list row and three grid covers, then the featured work and 8 + 3 shelf covers.
-    expect(section.findAll('.skeleton--cover')).toHaveLength(5 + 1 + 11)
+    // Search result, list row and three grid covers, then the featured work and 6 + 8 + 3 shelf covers.
+    expect(section.findAll('.skeleton--cover')).toHaveLength(5 + 1 + 17)
     expect(section.find('[data-testid="admin-rows-skeleton"]').exists()).toBe(true)
     expect(section.findAll('[aria-hidden="true"]').length).toBeGreaterThan(0)
     expect(section.find('a, button').exists()).toBe(false)
