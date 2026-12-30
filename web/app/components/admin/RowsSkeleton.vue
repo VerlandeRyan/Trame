@@ -127,7 +127,7 @@ const gridColumns = computed(() => adminGridColumns(props.kind))
 }
 
 // Mobile: title, one information line and the "⋮"; the cover spans the lines.
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
   .rows-skeleton__head,
   .rows-skeleton__sub,
   .rows-skeleton__cell,

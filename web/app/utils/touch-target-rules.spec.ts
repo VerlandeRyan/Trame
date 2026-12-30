@@ -9,8 +9,7 @@ const appDirectory = resolve(process.cwd(), 'app')
 // jamais un `::after` recopié à la main.
 const guards: [string, string][] = [
   ['assets/styles/main.scss', '.link-underlined'],
-  ['components/layout/Header.vue', '.layout-header__logo'],
-  ['layouts/signup.vue', '.signup-layout__logo'],
+  ['components/layout/Logo.vue', '.layout-logo'],
   ['components/search/ResultItem.vue', '.result__link'],
 ]
 

@@ -6115,12 +6115,16 @@
                   },
                   "role": {
                     "$ref": "#/components/schemas/UserRole"
+                  },
+                  "profileVisibility": {
+                    "$ref": "#/components/schemas/Visibility"
                   }
                 },
                 "required": [
                   "id",
                   "handle",
-                  "role"
+                  "role",
+                  "profileVisibility"
                 ],
                 "additionalProperties": false
               }

@@ -39,7 +39,7 @@ async function heightOf(page: Page, selector: string): Promise<number> {
 test('accueil : logo et « Tout voir » ont une zone de 44 px', async ({ page }) => {
   await page.goto('/')
   await waitForHydration(page)
-  expect(await stolenZones(page, '.layout-header__logo')).toEqual([])
+  expect(await stolenZones(page, '.layout-top-bar .layout-logo')).toEqual([])
   expect(await stolenZones(page, '.shelf__all')).toEqual([])
 })
 

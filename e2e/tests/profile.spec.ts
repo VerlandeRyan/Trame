@@ -85,8 +85,8 @@ test('son propriétaire retrouve son profil par le menu et le passe en privé', 
   const handle = await signUpWithList(context)
   await page.goto('/')
   await waitForHydration(page)
-  await page.getByTestId('account-menu').click()
-  await page.getByTestId('profile-link').click()
+  // La carte du compte au bureau, l'onglet « Profil » au mobile.
+  await page.locator(`a[href="/u/${handle}"]`).filter({ visible: true }).first().click()
   await page.waitForURL(`**/u/${handle}`)
   await waitForHydration(page)
 

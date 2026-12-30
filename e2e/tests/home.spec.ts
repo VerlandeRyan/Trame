@@ -33,6 +33,8 @@ test('accueil en anglais sous /en', async ({ page }) => {
 })
 
 test('le sélecteur de langue bascule vers /en', async ({ page }) => {
+  // Le bouton de langue d'un visiteur est dans le menu latéral ; au mobile, sur la page Connexion.
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   // Attendre l'hydratation : sinon le clic peut précéder les écouteurs.
   await waitForHydration(page)
@@ -182,7 +184,7 @@ test('les rangées occupent toute la largeur : les œuvres se partagent la ligne
   )
   // Les œuvres de la ligne se partagent toute la largeur ; celles qui ne tiennent pas sont masquées.
   const shown = boxes.filter((box) => box.height > 0)
-  expect(shown.length).toBeGreaterThanOrEqual(7)
+  expect(shown.length).toBeGreaterThanOrEqual(6)
   expect(shown.length).toBeLessThan(boxes.length)
   expect(Math.abs(shown.at(-1)!.right - (row!.x + row!.width))).toBeLessThan(2)
 })
@@ -373,14 +375,6 @@ test('survol à la souris : « Tout voir » épaissit son trait, « Voir tout le
   await expect(seeAll).toHaveCSS('text-decoration-thickness', 'auto')
   await seeAll.hover()
   await expect(seeAll).toHaveCSS('text-decoration-thickness', '3px')
-
-  await page
-    .getByRole('button', { name: /Explorer/ })
-    .first()
-    .click()
-  const catalogue = page.locator('.explore-menu__all')
-  await catalogue.hover()
-  await expect(catalogue).toHaveCSS('transform', 'none')
 })
 
 test('écran tactile : aucun état de survol ne reste collé après un toucher', async ({ page }) => {
@@ -457,7 +451,7 @@ test('la recherche de l’accueil mène aux résultats', async ({ page }) => {
   await expect(page.getByTestId('search-count')).toHaveText('3 résultats pour « basalte »')
 })
 
-test("pas de champ de recherche dans l'en-tête de l'accueil, seul celui de la page", async ({
+test("pas de champ de recherche dans la coque de l'accueil, seul celui de la page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })

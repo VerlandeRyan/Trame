@@ -891,6 +891,7 @@ export interface components {
                 /** @description Pseudo public, avec la casse choisie. */
                 handle: string;
                 role: components["schemas"]["UserRole"];
+                profileVisibility: components["schemas"]["Visibility"];
             };
         };
         /** @description Jusqu’à 3 œuvres, la plus ajoutée à une liste récemment d’abord ; vide si aucune. */

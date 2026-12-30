@@ -6,6 +6,7 @@ RUN npm ci --ignore-scripts
 COPY nuxt.config.ts tsconfig.json ./
 COPY app ./app
 COPY i18n ./i18n
+COPY public ./public
 COPY server ./server
 COPY shared ./shared
 RUN npm run build

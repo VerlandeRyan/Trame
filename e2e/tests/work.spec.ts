@@ -87,14 +87,16 @@ test('la fiche occupe toute la largeur et affiche « Membres 1 »', async ({ pag
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(WORK_PATH)
 
-  const main = await page.locator('main').boundingBox()
-  expect(main!.width).toBeGreaterThanOrEqual(1270)
+  const main = (await page.locator('main').boundingBox())!
+  const sideMenu = (await page.locator('.layout-side').boundingBox())!
+  expect(main.width).toBeGreaterThanOrEqual(1270 - sideMenu.width)
   await expect(page.getByTestId('work-members')).toHaveText('Membres 1')
 })
 
 test('changer de langue sur une fiche recharge la fiche dans la nouvelle langue', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(WORK_PATH)
   await waitForHydration(page)
 

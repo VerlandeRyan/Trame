@@ -14,6 +14,8 @@ import {
 } from '~/utils/work'
 
 /** Work page: `/work/{id}-{slug}` (`/en/work/…` in English). */
+definePageMeta({ topBar: false })
+
 const route = useRoute()
 const { t, te, locale } = useI18n()
 const localePath = useLocalePath()

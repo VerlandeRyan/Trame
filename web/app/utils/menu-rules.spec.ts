@@ -53,8 +53,6 @@ describe("animation d'ouverture des menus", () => {
       above: 'status-list__panel--above',
     },
     { file: 'components/layout/LanguageSwitcher.vue', menu: 'language-switcher__menu' },
-    { file: 'components/layout/ExploreMenu.vue', menu: 'explore-menu__panel' },
-    { file: 'components/layout/AccountMenu.vue', menu: 'account-menu__panel' },
     { file: 'components/admin/RowDropdown.vue', menu: 'row-dropdown__panel' },
     { file: 'components/layout/SearchBox.vue', menu: 'search-box__menu' },
   ]
@@ -85,10 +83,7 @@ describe("animation d'ouverture des menus", () => {
 // Garde-fou de #239 : le fond d'une ligne de menu d'actions couvre le panneau de cadre à cadre, donc
 // son débord égale le remplissage horizontal des panneaux.
 describe("survol des lignes des menus d'actions", () => {
-  const panels = [
-    { file: 'components/layout/AccountMenu.vue', panel: 'account-menu__panel' },
-    { file: 'components/admin/RowDropdown.vue', panel: 'row-dropdown__panel' },
-  ]
+  const panels = [{ file: 'components/admin/RowDropdown.vue', panel: 'row-dropdown__panel' }]
   const mixins = readSource('assets/styles/_mixins.scss')
   const overflow = /\$overflow:\s*-(\d+)px 0 0 \$background,\s*(\d+)px 0 0 \$background/.exec(
     mixins,

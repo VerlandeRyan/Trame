@@ -13,7 +13,7 @@ describe('garde des pages réservées aux membres', () => {
   it('laisse passer un membre connecté', () => {
     useState<AuthState>('auth').value = {
       status: 'authenticated',
-      user: { id: 1, handle: 'lectrice', role: 'user' },
+      user: { id: 1, handle: 'lectrice', role: 'user', profileVisibility: 'public' },
     }
 
     expect(callGuard()).toBeUndefined()

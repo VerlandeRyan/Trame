@@ -125,7 +125,7 @@ function openMenu(item: AdminListItem) {
 }
 
 /** Narrow screens use the action sheet; wide ones a dropdown, for an archive only. */
-const isNarrow = useNarrowScreen(1023)
+const isNarrow = useNarrowScreen(1279)
 
 // Archiving asks the same confirmation as from the record, summary included (loaded on opening;
 // without it, the confirmation stays usable).
@@ -467,7 +467,7 @@ function removeMenuItem() {
 }
 
 // Mobile: title, one information line and the publication state; "⋮" opens the actions.
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
   .rows__head,
   .rows__action,
   .rows__cell:not(.rows__publication-cell),

@@ -1,5 +1,6 @@
 /** Storage of user accounts. */
 import type { Db, UserRole } from '../db/database.js';
+import type { ProfileVisibility } from '../domain/user-enums.js';
 import { CHECK_VIOLATION, isPgError, UNIQUE_VIOLATION } from '../db/pg-errors.js';
 
 /** Name of the unique constraint on handles. */
@@ -10,6 +11,7 @@ export interface AuthUser {
   id: number;
   handle: string;
   role: UserRole;
+  profileVisibility: ProfileVisibility;
 }
 
 /** Data needed to create an account. */
@@ -51,7 +53,7 @@ export function createUserRepository(db: Db): UserRepository {
     async findById(id) {
       const row = await db
         .selectFrom('app_user')
-        .select(['id', 'handle', 'role'])
+        .select(['id', 'handle', 'role', 'profile_visibility as profileVisibility'])
         .where('id', '=', id)
         .where('deleted_at', 'is', null)
         .executeTakeFirst();
@@ -61,7 +63,7 @@ export function createUserRepository(db: Db): UserRepository {
     async findByGoogleSub(sub) {
       const row = await db
         .selectFrom('app_user')
-        .select(['id', 'handle', 'role', 'deleted_at'])
+        .select(['id', 'handle', 'role', 'profile_visibility as profileVisibility', 'deleted_at'])
         .where('google_sub', '=', sub)
         .executeTakeFirst();
       if (!row) return null;
@@ -74,7 +76,7 @@ export function createUserRepository(db: Db): UserRepository {
         const user = await db
           .insertInto('app_user')
           .values({ google_sub: googleSub, email, handle, display_name: null, deleted_at: null })
-          .returning(['id', 'handle', 'role'])
+          .returning(['id', 'handle', 'role', 'profile_visibility as profileVisibility'])
           .executeTakeFirstOrThrow();
         return { status: 'created', user };
       } catch (err) {

@@ -17,8 +17,13 @@ import {
 
 // Règles d'accès et calculs du profil, sans base ni HTTP : dépôt et liste de lecture en mémoire.
 const OWNER_ID = 7;
-const owner: AuthUser = { id: OWNER_ID, handle: 'Lectrice', role: 'user' };
-const stranger: AuthUser = { id: 99, handle: 'Autre', role: 'user' };
+const owner: AuthUser = {
+  id: OWNER_ID,
+  handle: 'Lectrice',
+  role: 'user',
+  profileVisibility: 'public',
+};
+const stranger: AuthUser = { id: 99, handle: 'Autre', role: 'user', profileVisibility: 'public' };
 
 function account(overrides: Partial<ProfileAccount> = {}): ProfileAccount {
   return {

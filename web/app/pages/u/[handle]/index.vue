@@ -99,12 +99,20 @@ function ageLabel(update: ProfileUpdate): string {
 const isSavingVisibility = ref(false)
 const showWriteFailure = useWriteFailure()
 const { show } = useToasts()
+/** Keeps the signed-in user up to date: the side menu shows the visibility. */
+function rememberVisibility(profileVisibility: ProfileVisibility) {
+  const session = auth.state.value
+  if (session.status !== 'authenticated') return
+  auth.state.value = { ...session, user: { ...session.user, profileVisibility } }
+}
+
 /** Saves the new visibility, then reloads the profile; a failure shows a toast to retry. */
 async function changeVisibility(visibility: ProfileVisibility) {
   if (!profile.value || isSavingVisibility.value) return
   isSavingVisibility.value = true
   try {
     await api.request('/me/profile', { method: 'PATCH', body: { visibility } })
+    rememberVisibility(visibility)
     await refreshNuxtData(profileKey)
     show({
       tone: 'success',
@@ -138,6 +146,16 @@ const nextVisibility = computed<ProfileVisibility>(() => (isPublic.value ? 'priv
 <template>
   <div class="profile" data-testid="profile">
     <aside class="profile__side">
+      <!-- Wide screens reach the settings from the side menu. -->
+      <NuxtLink
+        v-if="isOwner"
+        :to="localePath('/settings')"
+        class="profile__settings"
+        :aria-label="t('nav.settings')"
+        data-testid="profile-settings"
+      >
+        <Icon name="tabler:settings" size="20" aria-hidden="true" />
+      </NuxtLink>
       <header class="profile__identity">
         <div class="profile__monogram" aria-hidden="true">
           <span class="profile__monogram-letters">{{ monogram(shownHandle) }}</span>
@@ -321,12 +339,39 @@ const nextVisibility = computed<ProfileVisibility>(() => (isPublic.value ? 'priv
 }
 
 .profile__side {
+  position: relative;
   display: grid;
   gap: var(--space-3);
   min-width: 0;
 
   @media (min-width: 768px) {
     gap: var(--space-4);
+  }
+}
+
+// Top right corner of the identity block.
+.profile__settings {
+  @include hover-background(var(--sunk));
+
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+
+  @media (min-width: 1024px) {
+    display: none;
+  }
+}
+
+// Room for the settings button beside a long handle.
+.profile__settings ~ .profile__identity {
+  @media (max-width: 1023px) {
+    padding-right: var(--touch);
   }
 }
 

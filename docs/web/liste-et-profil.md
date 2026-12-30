@@ -14,7 +14,7 @@ Comportement côté front (Nuxt) des écrans `/list` et `/u/{handle}`. Le « quo
 ### Composants `list/`
 - `Summary` (deux totaux séparés).
 - `StatusButton` : bouton de statut d'une ligne, enveloppe de `library/StatusList` (qui s'ouvre au-dessus du bouton près du bas de l'écran, `shouldOpenAbove` dans `utils/menu.ts`).
-- `Row` : carte jusqu'à 1023 px (téléphone et tablette), ligne à partir de 1024 px (colonnes `--list-columns` posées par la page, libellés des compteurs lus par les lecteurs d'écran mais masqués au bureau).
+- `Row` : carte jusqu'à 1279 px (à côté du menu latéral, le tableau ne tient pas avant), ligne à partir de 1280 px (colonnes `--list-columns` posées par la page, libellés des compteurs lus par les lecteurs d'écran mais masqués au bureau).
 - `GridItem` : couverture à liseré de statut, pastille « Ch. 12 » ou « Ch. 86/86 », boutons −1/+1 de 44 px.
   - Au doigt, glisser vers la **gauche** fait +1 (la suite, comme le carrousel : `swipeDirection` tel quel) et vers la droite −1.
   - La couverture suit le doigt (`dragOffset`, amorti à 0,8 et borné à 84 px), laisse voir la couleur du statut et « +1 » / « −1 » dessous (`dragProgress` règle l'opacité), puis revient en rebondissant au relâchement ; la pastille rebondit à chaque −1 / +1.
@@ -42,7 +42,7 @@ Comportement côté front (Nuxt) des écrans `/list` et `/u/{handle}`. Le « quo
 - Profil privé vu par un tiers : panneau « Ce profil est privé ».
 - Le propriétaire a en plus l'état de visibilité (`PATCH /me/profile`, ajoutée aux écritures du relais), « Passer en privé / public » et « Copier le lien de mon profil » (profil public seulement).
 - `pages/u/[handle]/list.vue` : la liste d'un membre **en lecture seule** (`useReadingList(state, '/users/{handle}/entries')`, `ListRow` / `ListGridItem` avec `is-read-only`) ; profil privé ⇒ panneau, pas de défilement continu (bouton « Charger la suite »).
-- « Mon profil » du menu de compte est un lien. Logique pure dans `utils/profile.ts`.
+- La carte du compte (menu latéral) et l'onglet « Profil » mènent à son profil ; sous 1024 px, l'engrenage en haut du profil ouvre les Paramètres. Logique pure dans `utils/profile.ts`.
 - Les messages i18n qui contiennent un `@` l'écrivent `{'@'}` (sinon vue-i18n y voit un lien de message).
 - Changer la visibilité s'annonce par un toast vert : « Ton profil est maintenant privé. » ou « …public. ».
 - Les Réglages (suppression du compte, #34) et « Historique » ne sont pas faits.

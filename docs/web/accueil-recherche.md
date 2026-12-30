@@ -1,10 +1,9 @@
-# Web — Accueil, recherche, Explorer, 404
+# Web — Accueil, recherche, 404
 
 Comportement côté front (Nuxt) des écrans `/`, `/search` et de la page d'erreur. Le « quoi » fonctionnel est dans les [spécifications](../specifications-fonctionnelles.md) (US-01, US-15). Règles de conception générales (survol, zones de clic, animations) : [conventions §12](../conventions-projet.md). Composants : [composants.md](composants.md).
 
 ## Recherche (#21, maquettes 03/04, US-01)
-- `layout/SearchBox` : combobox ARIA (suggestions dès 2 caractères après 200 ms, 3 lignes + « Voir les N résultats », flèches/Entrée/Échap, clic extérieur ; une erreur d'API ferme le menu sans message) dans l'en-tête, la 404 et la page `/search`.
-- Au mobile, l'en-tête n'affiche qu'une icône qui **déploie le champ dans l'en-tête** (logo, thème, langue et compte s'effacent, croix pour fermer, Échap ou changement de page aussi) : la page courante reste dessous et le menu s'y pose ; l'icône est masquée sur `/search`, qui porte son propre champ.
+- `layout/SearchBox` : combobox ARIA (suggestions dès 2 caractères après 200 ms, 3 lignes + « Voir les N résultats », flèches/Entrée/Échap, clic extérieur ; une erreur d'API ferme le menu sans message) sur l'accueil, la 404 et la page `/search`. La coque n'en a pas : le Catalogue est toujours à un geste.
 
 ### Page `/search` (`pages/search.vue`)
 - L'**URL est la source de vérité** (`q`, `type`, `format`, `genre`, `status`, `originalLanguage`, `page`) ; valeurs invalides ignorées (`parseSearchQuery`), **plusieurs valeurs par groupe** (liste séparée par des virgules dans l'URL ; OU dans un groupe sauf les genres en ET, ET entre groupes), changer un filtre revient à la page 1.
@@ -25,9 +24,6 @@ Comportement côté front (Nuxt) des écrans `/`, `/search` et de la page d'erre
   - Visiteur : « Ajouter » ouvre la connexion ; au retour sur la recherche, l'œuvre choisie est ajoutée une seule fois (10 minutes), avec le même toast.
   - Écriture à effet immédiat (`useResultLibrary`) ; un échec rétablit l'état d'avant et propose « Réessayer ».
 - Logique pure dans `utils/search.ts`.
-
-## Explorer (#97)
-`layout/ExploreMenu` : bouton « Explorer ▾ » de l'en-tête (☰ au mobile, fenêtre pleine largeur sous l'en-tête) listant formats et genres avec compteurs (`GET /works/facets`, chargé à la première ouverture, ordre éditorial `pickExploreFacets`) et « Voir tout le catalogue ». `v-model:open` : `Header` le referme à l'ouverture de la recherche (jamais deux croix). Absent de `/search`. Le bloc Explorer n'est plus sur l'accueil ; `home/Explore` reste dans la galerie `/components`.
 
 ## Accueil (#79, maquettes 05/06, US-15)
 `pages/home.vue` charge en parallèle `GET /works/featured`, `/works?sort=recent&pageSize=12` et `/works/top-rated` ; **un bloc vide ou dont l'appel échoue est masqué** (`optional()`), jamais d'erreur affichée. La page d'accueil est `pages/home.vue` (`path: '/'`).
@@ -50,7 +46,8 @@ Comportement côté front (Nuxt) des écrans `/`, `/search` et de la page d'erre
 - `home/Featured` : carrousel sans défilement automatique (précédent/suivant, pastilles ; badge jaune doré). Couverture `xl` au mobile, `hero` au bureau, où le texte tient en trois blocs sur la hauteur de la couverture (en-tête en haut, synopsis au milieu, bouton en bas). Badge « Populaire cette semaine » et ligne des lecteurs si `isPopular`, sinon badge « À découvrir » sans ligne des lecteurs.
 - `home/Shelf` : rangée sur une seule ligne, 12 œuvres demandées, autant affichées que la largeur le permet, chacune d'au moins 136 px / 104 px au mobile, qui se partagent toute la largeur ; « Tout voir » facultatif, absent pour « Mieux notées » faute de tri par note.
 - « Une œuvre manque » (bouton inactif, US-09).
-- L'accueil porte son propre champ de recherche (`LayoutSearchBox` + bouton « Rechercher » au bureau) : **l'en-tête n'en a pas sur `/`** (`layout-header--plain`).
+- L'accueil porte son champ de recherche (`LayoutSearchBox` + bouton « Rechercher » au bureau).
+- `home/Explore` (formats et genres) n'est plus sur l'accueil ; il reste dans la galerie `/components`.
 - Logique pure et types dans `utils/home.ts`.
 
 ### Dimensions et écarts assumés
@@ -66,9 +63,3 @@ Comportement côté front (Nuxt) des écrans `/`, `/search` et de la page d'erre
 
 ## Page 404 (`app/error.vue`, maquettes 24/25)
 Grand « 404 », titre, même texte d'aide au bureau et au mobile, champ de recherche (`LayoutSearchBox`), bouton « Retour à l'accueil », le tout dans un cadre (`UiPanel`) au titre bleu. Les autres erreurs passent par `UiStatePanel tone="error"`. La « fiche archivée » (maquette 24, état 6) attend un code d'erreur API dédié.
-
-## Trame du bord droit
-- Sur l'accueil (`definePageMeta({ trame: 'hero' })`), elle vit seulement dans la bande du hero (`.home__hero::before`, même motif, coupée au filet, opacité 0,4 : il n'y a pas de texte courant dessous).
-- Partout ailleurs `layouts/default.vue` pose une colonne de points roses (`--color-trame-side` = `--color-rose-vivid`, comme les couvertures sans image ; 24 % de la largeur au mobile, 30 % dès 768 px), `position: fixed` derrière `<main>` (`z-index` 0/1), qui s'estompe vers la gauche et vers le bas.
-- Décor pur : `aria-hidden`, `pointer-events: none`, opacité 0,23 (à 0,4 les points gênaient la lecture du tri et des titres) ; `e2e/tests/layout.spec.ts` vérifie qu'elle est présente, au bord droit et qu'elle ne capte aucun clic. Les marges de `<main>` annulées par l'accueil ne la concernent pas.
-- Mixin `screentone` (`app/assets/styles/_mixins.scss`).

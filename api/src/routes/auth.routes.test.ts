@@ -183,8 +183,10 @@ describe('première connexion (création du compte au choix du handle)', () => {
     const agent = await newAccount('Ryan');
     expect((await agent.get(`${BASE}/me`)).body).toEqual({
       status: 'authenticated',
-      user: { id: 1, handle: 'Ryan', role: 'user' },
+      user: { id: 1, handle: 'Ryan', role: 'user', profileVisibility: 'public' },
     });
+    await client.query("UPDATE app_user SET profile_visibility = 'private'");
+    expect((await agent.get(`${BASE}/me`)).body.user.profileVisibility).toBe('private');
     const row = (await client.query('SELECT * FROM app_user')).rows[0];
     expect(row).toMatchObject({
       handle: 'Ryan',

@@ -19,6 +19,15 @@ describe('useTheme', () => {
     await vi.waitFor(() => expect(document.cookie).toContain('trame.theme=dark'))
   })
 
+  it('applique le thème choisi et le garde', async () => {
+    const { theme, setTheme } = useTheme()
+
+    setTheme('dark')
+
+    expect(theme.value).toBe('dark')
+    await vi.waitFor(() => expect(document.cookie).toContain('trame.theme=dark'))
+  })
+
   it('retire le cookie quand le thème revient au système', async () => {
     const { theme, cycleTheme } = useTheme()
     theme.value = 'dark'

@@ -13,7 +13,7 @@ describe('garde des pages d’administration', () => {
   it('laisse passer un administrateur', () => {
     useState<AuthState>('auth').value = {
       status: 'authenticated',
-      user: { id: 1, handle: 'ryan', role: 'admin' },
+      user: { id: 1, handle: 'ryan', role: 'admin', profileVisibility: 'public' },
     }
 
     expect(callGuard()).toBeUndefined()
@@ -22,7 +22,7 @@ describe('garde des pages d’administration', () => {
   it('répond 404 à un membre qui n’est pas administrateur', () => {
     useState<AuthState>('auth').value = {
       status: 'authenticated',
-      user: { id: 2, handle: 'lectrice', role: 'user' },
+      user: { id: 2, handle: 'lectrice', role: 'user', profileVisibility: 'public' },
     }
 
     expect(callGuard).toThrow(expect.objectContaining({ statusCode: 404 }))

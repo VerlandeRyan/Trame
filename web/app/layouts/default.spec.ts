@@ -3,13 +3,46 @@ import { describe, expect, it } from 'vitest'
 import DefaultLayout from './default.vue'
 
 describe('mise en page par défaut', () => {
-  it("place l'en-tête avant le contenu de la page", async () => {
+  it('entoure la page du menu latéral, de la barre du logo et de la barre d’onglets', async () => {
     const wrapper = await mountSuspended(DefaultLayout, {
+      route: '/',
       slots: { default: '<p>Contenu de la page</p>' },
     })
 
-    expect(wrapper.find('header').exists()).toBe(true)
+    expect(wrapper.find('.layout-side').exists()).toBe(true)
+    expect(wrapper.find('.layout-top-bar').exists()).toBe(true)
+    expect(wrapper.find('.layout-tab-bar').exists()).toBe(true)
     expect(wrapper.get('main#contenu').text()).toBe('Contenu de la page')
+  })
+
+  it.each(['/search', '/work/1-aube-fictive'])(
+    'laisse %s commencer sur son contenu, sans barre du logo',
+    async (route) => {
+      const wrapper = await mountSuspended(DefaultLayout, { route })
+
+      expect(wrapper.find('.layout-top-bar').exists()).toBe(false)
+    },
+  )
+
+  it('garde la barre du logo sur la page d’erreur d’une page qui n’en a pas', async () => {
+    const wrapper = await mountSuspended(DefaultLayout, { route: '/work/999-inconnue' })
+    expect(wrapper.find('.layout-top-bar').exists()).toBe(false)
+
+    // Set once mounted: the router clears the error on navigation.
+    const error = useError()
+    error.value = createError({ statusCode: 404 })
+    await nextTick()
+
+    expect(wrapper.find('.layout-top-bar').exists()).toBe(true)
+    error.value = undefined
+  })
+
+  it('limite la largeur du contenu, sauf sur l’accueil aux bandes pleines', async () => {
+    const home = await mountSuspended(DefaultLayout, { route: '/' })
+    expect(home.get('.layout__content').classes()).toContain('layout__content--full')
+
+    const search = await mountSuspended(DefaultLayout, { route: '/search' })
+    expect(search.get('.layout__content').classes()).not.toContain('layout__content--full')
   })
 
   it("propose un lien d'évitement vers le contenu", async () => {
@@ -17,19 +50,5 @@ describe('mise en page par défaut', () => {
     const skipLink = wrapper.get('a[href="#contenu"]')
 
     expect(skipLink.text()).toBe('Aller au contenu')
-  })
-
-  it('pose une trame décorative au bord droit, cachée des lecteurs d’écran', async () => {
-    const wrapper = await mountSuspended(DefaultLayout, { route: '/search' })
-
-    const trame = wrapper.get('.layout__trame')
-    expect(trame.attributes('aria-hidden')).toBe('true')
-    expect(trame.text()).toBe('')
-  })
-
-  it('laisse l’accueil dessiner sa propre trame, coupée au filet du hero', async () => {
-    const wrapper = await mountSuspended(DefaultLayout, { route: '/' })
-
-    expect(wrapper.find('.layout__trame').exists()).toBe(false)
   })
 })

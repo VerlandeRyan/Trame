@@ -542,53 +542,6 @@ test('une personne créditée sur une œuvre publiée ne s’archive pas', async
   await expect(page.getByTestId('admin-state')).toHaveText('Publiée')
 })
 
-test('se déconnecter depuis une page d’administration ramène à l’accueil', async ({ page }) => {
-  await page.goto('/admin/catalogue/works/new')
-  await waitForHydration(page)
-
-  await page.getByTestId('account-menu').click()
-  await page.getByTestId('sign-out').click()
-  await page.getByRole('dialog').getByTestId('confirm-accept').click()
-
-  await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByTestId('sign-in')).toBeVisible()
-  await expect(page.getByTestId('auth-notice')).toContainText('Tu es déconnecté')
-})
-
-test('se déconnecter avec une fiche modifiée demande d’abord de quitter, puis de se déconnecter', async ({
-  page,
-}) => {
-  await page.goto('/admin/catalogue/works/new')
-  await waitForHydration(page)
-  await page.locator('#work-title').fill(`${WORK} non enregistrée`)
-
-  await page.getByTestId('account-menu').click()
-  await page.getByTestId('sign-out').click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('Quitter sans enregistrer ?')
-  await dialog.getByTestId('confirm-accept').click()
-  await expect(dialog).toContainText('Se déconnecter ?')
-  await dialog.getByTestId('confirm-accept').click()
-
-  await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByTestId('sign-in')).toBeVisible()
-  await expect(page.getByTestId('leave-confirm')).toHaveCount(0)
-})
-
-test('rester sur la fiche annule la déconnexion, sans seconde fenêtre', async ({ page }) => {
-  await page.goto('/admin/catalogue/works/new')
-  await waitForHydration(page)
-  await page.locator('#work-title').fill(`${WORK} gardée`)
-
-  await page.getByTestId('account-menu').click()
-  await page.getByTestId('sign-out').click()
-  await page.getByRole('dialog').getByTestId('confirm-cancel').click()
-
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByTestId('account-menu')).toBeVisible()
-  await expect(page.locator('#work-title')).toHaveValue(`${WORK} gardée`)
-})
-
 const DRAFT = `Brouillon E2E ${SUFFIX}`
 
 test('un brouillon n’exige que son titre, reste invisible du public puis se publie', async ({

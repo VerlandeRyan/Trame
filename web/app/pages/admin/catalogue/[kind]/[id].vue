@@ -114,11 +114,7 @@ const confirmingRestore = ref(false)
 /** Restores the record. */
 const restore = () => editor.setArchived(false)
 
-// Leaving the record with unsaved input asks for confirmation. The flag is shared so that signing
-// out (account menu) warns first instead of signing out and then asking.
-const hasUnsavedChanges = useUnsavedChanges()
-watch(editor.isDirty, (isDirty) => (hasUnsavedChanges.value = isDirty), { immediate: true })
-onBeforeUnmount(() => (hasUnsavedChanges.value = false))
+// Leaving the record with unsaved input asks for confirmation.
 const confirmingLeave = ref(false)
 let pendingDestination: RouteLocationNormalized | null = null
 let isLeaving = false
@@ -127,7 +123,7 @@ let isLeaving = false
 if (import.meta.client) {
   const removeLeaveGuard = useRouter().beforeEach((to, from) => {
     // Changing section (`?section=`) stays on the same record.
-    if (to.path === from.path || isLeaving || !hasUnsavedChanges.value) return true
+    if (to.path === from.path || isLeaving || !editor.isDirty.value) return true
     pendingDestination = to
     confirmingLeave.value = true
     return false
@@ -141,7 +137,7 @@ async function leave() {
 }
 /** Asks the browser to confirm closing the tab while input is unsaved. */
 function warnBeforeUnload(event: BeforeUnloadEvent) {
-  if (hasUnsavedChanges.value) event.preventDefault()
+  if (editor.isDirty.value) event.preventDefault()
 }
 onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))

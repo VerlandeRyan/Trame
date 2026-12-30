@@ -4,27 +4,45 @@
   },
   "nav": {
     "search": "Rechercher",
-    "openSearch": "Ouvrir la recherche",
-    "closeSearch": "Fermer la recherche",
-    "exploreAll": "Voir tout le catalogue",
-    "exploreIntro": "Trouve ta prochaine lecture par format ou par genre.",
-    "worksCount": "{count} œuvre | {count} œuvres",
     "searchPlaceholder": "Rechercher une œuvre, un auteur…",
-    "searchPlaceholderShort": "Rechercher…",
-    "languageLabel": "Langue de l'interface",
     "skipToContent": "Aller au contenu",
     "signIn": "Se connecter",
-    "myList": "Ma liste de lecture",
+    "main": "Navigation principale",
+    "home": "Accueil",
+    "catalogue": "Catalogue",
+    "myList": "Ma liste",
+    "settings": "Paramètres",
     "profile": "Mon profil",
+    "accountCard": {
+      "public": "Mon profil · public",
+      "private": "Mon profil · privé"
+    },
+    "profileTab": "Profil",
+    "signInTab": "Connexion",
+    "language": "Langue",
+    "languageChoice": "Langue de l'interface : {language}",
     "proposeWork": "Proposer une œuvre",
-    "mySubmissions": "Mes soumissions",
+    "mySubmissions": "Mes propositions",
+    "myReports": "Mes signalements",
+    "cta": {
+      "title": "Suis tes lectures",
+      "text": "Connecte-toi pour créer ta liste et noter tes séries."
+    },
     "admin": {
       "title": "Administration",
-      "badge": "ADMIN",
+      "inbox": "À traiter",
+      "removals": "Retraits",
+      "records": "Fiches du catalogue",
       "submissions": "Soumissions",
       "catalogue": "Catalogue",
       "reports": "Signalements"
     }
+  },
+  "settings": {
+    "intro": "Ta langue, ton thème et ton compte.",
+    "account": "Compte",
+    "sent": "Mes envois",
+    "session": "Session"
   },
   "search": {
     "title": "Recherche",
@@ -77,6 +95,12 @@
     }
   },
   "theme": {
+    "title": "Thème",
+    "choice": {
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
     "system": "système",
     "light": "clair",
     "dark": "sombre",
@@ -170,6 +194,7 @@
   "gallery": {
     "title": "Composants",
     "buttons": "Boutons et statuts",
+    "shell": "Coque et réglages",
     "tabsAndCounters": "Onglets, compteurs et champs",
     "relatedWorks": "Œuvres liées",
     "home": "Accueil",
@@ -334,6 +359,9 @@
       "text": "Tu pourras te reconnecter avec Google à tout moment.",
       "confirm": "Se déconnecter",
       "keep": "Rester connecté"
+    },
+    "signInPage": {
+      "intro": "Pour suivre tes lectures, noter tes séries et partager ta liste."
     },
     "signIn": {
       "title": "Connecte-toi à Trame",

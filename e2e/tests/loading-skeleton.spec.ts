@@ -116,6 +116,7 @@ test('catalogue admin : des lignes squelettes remplacent le tableau au changemen
 })
 
 test('accueil : des squelettes remplacent les blocs au changement de langue', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   await waitForHydration(page)
   await expect(page.getByTestId('home-featured')).toBeVisible()
