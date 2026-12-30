@@ -3,7 +3,7 @@ import { readBody, setResponseStatus } from 'h3'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ANONYMOUS, type AuthState } from '~/utils/auth'
 
-const USER = { id: 7, handle: 'Ryan', role: 'user' } as const
+const USER = { id: 7, handle: 'Ryan', role: 'user', profileVisibility: 'public' } as const
 
 let me: AuthState | 'fail' = ANONYMOUS
 let posted: { path: string; body: unknown }[] = []

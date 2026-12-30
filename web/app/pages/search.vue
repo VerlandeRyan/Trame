@@ -21,6 +21,8 @@ import {
 } from '~/utils/search'
 
 /** Results page: the address carries the search, the filters, the sort and the page. */
+definePageMeta({ topBar: false })
+
 const route = useRoute()
 const { t, te, locale } = useI18n()
 const localePath = useLocalePath()
@@ -198,7 +200,7 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
 
 <template>
   <div class="search-page">
-    <LayoutSearchBox class="search-page__field" />
+    <LayoutSearchBox />
 
     <UiStatePanel
       v-if="error"
@@ -405,13 +407,6 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
 .search-page {
   display: grid;
   gap: var(--space-4);
-}
-
-// The page's field only exists on mobile (on desktop the header's is enough).
-.search-page__field {
-  @media (min-width: 768px) {
-    display: none;
-  }
 }
 
 .search-page__layout {

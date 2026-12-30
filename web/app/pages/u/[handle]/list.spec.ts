@@ -199,7 +199,7 @@ describe('page Liste de lecture d’un membre', () => {
   it('renvoie son propriétaire vers « Ma liste de lecture », adresse comprise', async () => {
     useState<AuthState>('auth').value = {
       status: 'authenticated',
-      user: { id: 1, handle: 'Lectrice', role: 'user' },
+      user: { id: 1, handle: 'Lectrice', role: 'user', profileVisibility: 'public' },
     }
 
     await mountMemberList('/u/lectrice/list?status=reading').catch(() => undefined)

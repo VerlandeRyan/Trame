@@ -4,9 +4,8 @@ import { countEntriesOfAllStatuses, type ListedEntry, type ListPage } from '~/ut
 import type { WorkPage } from '~/utils/search'
 
 /** Home page: hero with search, featured works, recent works, top rated and the member's reading in progress. */
-// `path: '/'` makes this file the root. `trame: 'hero'`: the right-edge screentone stays within
-// the hero band, the layout does not show its fixed column.
-definePageMeta({ path: '/', trame: 'hero' })
+// `path: '/'` makes this file the root. `fullWidth`: its bands run from edge to edge.
+definePageMeta({ path: '/', fullWidth: true })
 
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
@@ -240,7 +239,6 @@ useHead({ title: () => t('app.name') })
   --rule-gap: 14px;
 }
 
-// The right-edge screentone (decoration, no clicks) stops at the band's rule.
 .home__hero {
   position: relative;
   display: flex;
@@ -251,32 +249,9 @@ useHead({ title: () => t('app.name') })
   background: var(--color-field-soft);
   border-bottom: var(--border);
 
-  &::before {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 24%;
-    background-image: radial-gradient(circle, var(--color-trame-side) 36%, transparent 42%);
-    background-size: 7px 7px;
-    opacity: 0.4;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(270deg, #000000, transparent 90%);
-    mask-image: linear-gradient(270deg, #000000, transparent 90%);
-    content: '';
-  }
-
-  > * {
-    position: relative;
-  }
-
   @media (min-width: 768px) {
     padding: 40px max(40px, calc(40px + (100vw - 1280px) * 0.35)) 34px 40px;
     gap: 28px 48px;
-
-    &::before {
-      width: 30%;
-    }
   }
 }
 
@@ -299,7 +274,8 @@ useHead({ title: () => t('app.name') })
   margin-top: var(--space-3);
 
   @media (min-width: 768px) {
-    flex: 0 1 440px;
+    flex: 1 1 360px;
+    max-width: 440px;
     margin-top: 0;
     margin-left: auto;
   }

@@ -7,6 +7,7 @@ import { countEntriesOfAllStatuses, parseListQuery } from '~/utils/reading-list'
  * (editable), with the same address (tab, sort…).
  */
 definePageMeta({
+  topBar: false,
   middleware: (to) => {
     const { state } = useAuth()
     const isOwnList =
@@ -341,7 +342,7 @@ const sentinel = useLoadMoreOnScroll(list)
 .member-list__columns {
   display: none;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     display: grid;
     grid-template-columns: var(--list-columns);
     gap: var(--space-3);

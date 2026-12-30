@@ -1,7 +1,16 @@
 <script setup lang="ts">
-/** Default layout: header, page content and the screentone column on the right edge. */
+/**
+ * Default layout: side menu on wide screens, logo bar and tab bar on the others, around the page
+ * content. A page hides the logo bar with `topBar: false` and takes the full width with
+ * `fullWidth: true`.
+ */
 const { t } = useI18n()
 const route = useRoute()
+const error = useError()
+
+// The error page keeps the address that failed: that page's shell choices do not apply to it.
+const hasTopBar = computed(() => Boolean(error.value) || route.meta.topBar !== false)
+const isFullWidth = computed(() => !error.value && route.meta.fullWidth === true)
 
 useHtmlLanguage()
 useConnectionAnnouncements()
@@ -10,14 +19,23 @@ useConnectionAnnouncements()
 <template>
   <div class="layout">
     <a class="layout__skip-link" href="#contenu">{{ t('nav.skipToContent') }}</a>
-    <LayoutHeader />
-    <AuthNotice />
-    <AuthSignInModal />
-    <!-- Decoration: pink dot screentone on the right edge, under the header, behind the content. -->
-    <div v-if="route.meta.trame !== 'hero'" class="layout__trame" aria-hidden="true" />
-    <main id="contenu" class="layout__main" tabindex="-1">
-      <slot />
-    </main>
+    <LayoutSideMenu />
+    <div class="layout__page">
+      <LayoutTopBar v-if="hasTopBar" />
+      <AuthNotice />
+      <AuthSignInModal />
+      <main
+        id="contenu"
+        class="layout__main"
+        :class="{ 'layout__main--under-bar': hasTopBar }"
+        tabindex="-1"
+      >
+        <div class="layout__content" :class="{ 'layout__content--full': isFullWidth }">
+          <slot />
+        </div>
+      </main>
+    </div>
+    <LayoutTabBar />
     <!-- After the page: the toasts sit at the bottom of the screen, and so in the tab order. -->
     <UiToasts />
   </div>
@@ -30,24 +48,39 @@ useConnectionAnnouncements()
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
+
+  @media (min-width: 1024px) {
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    align-items: start;
+  }
 }
 
-// Same side margins as the header. They are variables: the home page cancels them for its bands.
+.layout__page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  @media (min-width: 1024px) {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+}
+
+// The padding values are variables: the home page cancels them for its bands.
 .layout__main {
-  --main-pad-top: var(--space-4);
-  --main-pad-x: var(--space-3);
+  --main-pad-top: 22px;
+  --main-pad-x: var(--gutter);
   --main-pad-bottom: var(--space-6);
 
-  // Above the decorative screentone (`z-index` 0).
-  position: relative;
-  z-index: 1;
   flex: 1;
-  padding: var(--main-pad-top) var(--main-pad-x) var(--main-pad-bottom);
+  // Room for the floating tab bar, which the home page keeps.
+  padding: var(--main-pad-top) var(--main-pad-x) calc(var(--main-pad-bottom) + var(--tab-bar-space));
 
-  @media (min-width: 768px) {
-    --main-pad-top: 26px;
-    --main-pad-x: 22px;
-    --main-pad-bottom: 30px;
+  @media (min-width: 1024px) {
+    --main-pad-top: 28px;
+    --main-pad-bottom: 48px;
   }
 
   // `<main>` is not a control: an empty click or the skip link focuses it, but its
@@ -57,39 +90,27 @@ useConnectionAnnouncements()
   }
 }
 
-// Pink screentone on the right edge, fixed while scrolling, fading to the left and bottom.
-// Decoration: no clicks, hidden from screen readers.
-.layout__trame {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 0;
-  width: 24%;
-  background-image: radial-gradient(circle, var(--color-trame-side) 36%, transparent 42%);
-  background-size: 7px 7px;
-  opacity: 0.23;
-  pointer-events: none;
-  -webkit-mask-image:
-    linear-gradient(270deg, #000000, transparent 90%),
-    linear-gradient(180deg, #000000 55%, transparent);
-  mask-image:
-    linear-gradient(270deg, #000000, transparent 90%),
-    linear-gradient(180deg, #000000 55%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-
-  @media (min-width: 768px) {
-    width: 30%;
+.layout__main--under-bar {
+  @media (max-width: 1023px) {
+    --main-pad-top: 6px;
   }
 }
 
-// Skip link: visible only on keyboard focus.
+.layout__content {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.layout__content--full {
+  max-width: none;
+}
+
+// Skip link: visible only on keyboard focus, above the sticky top bar.
 .layout__skip-link {
   position: absolute;
   top: -100px;
   left: var(--space-2);
-  z-index: 10;
+  z-index: 40;
   padding: var(--space-2) var(--space-3);
   border: var(--border);
   background: var(--color-surface);

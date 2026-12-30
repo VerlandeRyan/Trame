@@ -6,7 +6,7 @@ import { unavailableGoogleClient, type GoogleClient } from './google-identity.js
 
 const identity = { sub: 'sub-1', email: 'ryan@exemple.test' };
 const secrets = { codeVerifier: 'v', nonce: 'n' };
-const ryan: AuthUser = { id: 1, handle: 'Ryan', role: 'user' };
+const ryan: AuthUser = { id: 1, handle: 'Ryan', role: 'user', profileVisibility: 'public' };
 
 const google: GoogleClient = {
   start: () => Promise.resolve({ url: 'https://g.example', state: 's', ...secrets }),

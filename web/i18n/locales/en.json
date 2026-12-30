@@ -4,27 +4,45 @@
   },
   "nav": {
     "search": "Search",
-    "openSearch": "Open search",
-    "closeSearch": "Close search",
-    "exploreAll": "See the whole catalogue",
-    "exploreIntro": "Find your next read by format or genre.",
-    "worksCount": "{count} work | {count} works",
     "searchPlaceholder": "Search for a work or an author…",
-    "searchPlaceholderShort": "Search…",
-    "languageLabel": "Interface language",
     "skipToContent": "Skip to content",
     "signIn": "Sign in",
-    "myList": "My reading list",
+    "main": "Main navigation",
+    "home": "Home",
+    "catalogue": "Catalogue",
+    "myList": "My list",
+    "settings": "Settings",
     "profile": "My profile",
+    "accountCard": {
+      "public": "My profile · public",
+      "private": "My profile · private"
+    },
+    "profileTab": "Profile",
+    "signInTab": "Sign in",
+    "language": "Language",
+    "languageChoice": "Interface language: {language}",
     "proposeWork": "Suggest a work",
-    "mySubmissions": "My submissions",
+    "mySubmissions": "My suggestions",
+    "myReports": "My reports",
+    "cta": {
+      "title": "Track your reading",
+      "text": "Sign in to build your list and rate your series."
+    },
     "admin": {
       "title": "Administration",
-      "badge": "ADMIN",
+      "inbox": "To review",
+      "removals": "Removals",
+      "records": "Catalogue records",
       "submissions": "Submissions",
       "catalogue": "Catalogue",
       "reports": "Reports"
     }
+  },
+  "settings": {
+    "intro": "Your language, theme and account.",
+    "account": "Account",
+    "sent": "Sent by me",
+    "session": "Session"
   },
   "search": {
     "title": "Search",
@@ -77,6 +95,12 @@
     }
   },
   "theme": {
+    "title": "Theme",
+    "choice": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
     "system": "system",
     "light": "light",
     "dark": "dark",
@@ -170,6 +194,7 @@
   "gallery": {
     "title": "Components",
     "buttons": "Buttons and statuses",
+    "shell": "Shell and settings",
     "tabsAndCounters": "Tabs, counters and fields",
     "relatedWorks": "Related works",
     "namesakes": "Namesake notice (administration)",
@@ -330,6 +355,9 @@
       "text": "You can sign back in with Google at any time.",
       "confirm": "Sign out",
       "keep": "Stay signed in"
+    },
+    "signInPage": {
+      "intro": "To track your reading, rate your series and share your list."
     },
     "signIn": {
       "title": "Sign in to Trame",

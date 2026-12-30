@@ -30,6 +30,7 @@ interface OptimisticStep<Result> {
 export function useOptimisticWrite(options: { resync?: () => Promise<void> } = {}) {
   const { dismiss, show } = useToasts()
   const showWriteFailure = useWriteFailure()
+  const savedWrites = useSavedWrites()
   /** The last failure announced, with the value its step overwrote, if any. */
   let lastFailure: { toastId: number; overwriteKey?: string } | null = null
 
@@ -71,6 +72,7 @@ export function useOptimisticWrite(options: { resync?: () => Promise<void> } = {
     return enqueue(async () => {
       try {
         const result = await step.send()
+        savedWrites.value += 1
         dismissFailureOverwrittenBy(step)
         if (step.announce) {
           const { messageKey, undo } =

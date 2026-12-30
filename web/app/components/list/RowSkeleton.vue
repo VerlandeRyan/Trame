@@ -42,7 +42,7 @@ withDefaults(defineProps<{ isReadOnly?: boolean }>(), { isReadOnly: false })
 .row-skeleton__title {
   @include list-row-title;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     flex: 1;
   }
 }
@@ -64,7 +64,7 @@ withDefaults(defineProps<{ isReadOnly?: boolean }>(), { isReadOnly: false })
   width: 110px;
   height: 38px;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     grid-row: auto;
     grid-column: auto;
   }
@@ -75,7 +75,7 @@ withDefaults(defineProps<{ isReadOnly?: boolean }>(), { isReadOnly: false })
   width: 96px;
   height: 28px;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     grid-row: auto;
     justify-self: center;
   }
@@ -86,7 +86,7 @@ withDefaults(defineProps<{ isReadOnly?: boolean }>(), { isReadOnly: false })
   width: 40px;
   height: 16px;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     display: block;
   }
 }
@@ -99,7 +99,7 @@ withDefaults(defineProps<{ isReadOnly?: boolean }>(), { isReadOnly: false })
   width: var(--touch);
   height: var(--touch);
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     grid-row: auto;
     grid-column: auto;
     align-self: center;

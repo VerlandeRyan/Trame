@@ -41,7 +41,7 @@ const DRAFTS: AdminListItem[] = [
   },
 ]
 
-/** Makes the screen narrow (≤ 1023 px: sheet) or wide (dropdown for an archive). */
+/** Makes the screen narrow (≤ 1279 px: sheet) or wide (dropdown for an archive). */
 function setScreen(isNarrow: boolean) {
   vi.stubGlobal('matchMedia', () => ({
     matches: isNarrow,

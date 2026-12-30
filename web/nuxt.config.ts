@@ -68,13 +68,19 @@ export default defineNuxtConfig({
   icon: {
     // Tabler icons served by our own server: no CDN and no icon font.
     provider: 'none',
-    clientBundle: { scan: true },
+    // Icon names also live in `.ts` files (utils/navigation.ts), which the default scan skips.
+    clientBundle: { scan: { globInclude: ['**/*.{vue,ts}'] } },
     serverBundle: { collections: ['tabler'] },
   },
 
   app: {
     head: {
       meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
+      link: [
+        // `sizes` keeps Chrome from preferring the .ico to the SVG.
+        { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      ],
     },
   },
 })

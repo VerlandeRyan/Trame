@@ -142,7 +142,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
 
   @include list-row-cover;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     flex: none;
   }
 }
@@ -182,7 +182,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
   align-items: center;
   gap: var(--space-3);
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     grid-row: auto;
     grid-column: auto;
   }
@@ -192,7 +192,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
   font-size: 0.8125rem;
   font-weight: 800;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     display: none;
   }
 }
@@ -203,7 +203,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
   justify-items: start;
   gap: 2px;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     grid-row: auto;
     justify-items: center;
 
@@ -221,7 +221,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
   :deep(.counter) {
     justify-items: start;
 
-    @media (min-width: 1024px) {
+    @media (min-width: 1280px) {
       justify-items: center;
     }
   }
@@ -238,7 +238,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
   font-size: 0.75rem;
   font-weight: 400;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -259,7 +259,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
   color: var(--color-ink-soft);
   font-size: 0.6875rem;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     display: block;
   }
 }
@@ -270,7 +270,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
   font-size: 0.9375rem;
   font-weight: 800;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     display: block;
   }
 }
@@ -284,7 +284,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
   padding: 0;
   min-width: var(--touch);
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1280px) {
     grid-row: auto;
     grid-column: auto;
     align-self: center;
@@ -294,7 +294,7 @@ const changeStatus = (status: LibraryStatus) => emit('change', { status })
 }
 
 .row__edit-label {
-  @media (max-width: 1023px) {
+  @media (max-width: 1279px) {
     position: absolute;
     width: 1px;
     height: 1px;

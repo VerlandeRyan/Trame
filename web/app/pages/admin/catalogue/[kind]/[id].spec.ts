@@ -34,7 +34,7 @@ beforeEach(() => {
   clearNuxtData()
   useState<AuthState>('auth').value = {
     status: 'authenticated',
-    user: { id: 1, handle: 'ryan', role: 'admin' },
+    user: { id: 1, handle: 'ryan', role: 'admin', profileVisibility: 'public' },
   }
   useRuntimeConfig().apiBase = ''
   sent.length = 0
@@ -307,17 +307,6 @@ describe('page d’édition du catalogue', () => {
     expect(sent).toEqual([])
     expect(wrapper.text()).toContain('Il manque des informations')
     expect(wrapper.get(`#${fieldId}`).attributes('aria-invalid')).toBe('true')
-  })
-
-  it('partage l’état « modifications non enregistrées » et le libère en quittant la page', async () => {
-    const wrapper = await mountEdit('/admin/catalogue/people/new')
-    expect(useUnsavedChanges().value).toBe(false)
-
-    await wrapper.get('#person-name').setValue('Léa')
-    expect(useUnsavedChanges().value).toBe(true)
-
-    wrapper.unmount()
-    expect(useUnsavedChanges().value).toBe(false)
   })
 
   it('refuse d’enregistrer une ligne d’auteur sans personne choisie', async () => {

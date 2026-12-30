@@ -25,8 +25,23 @@ async function signInWithGoogleAs(context: BrowserContext, sub: string): Promise
 async function openSignIn(page: Page): Promise<void> {
   // Le bouton est rendu côté serveur : on attend l'hydratation avant de cliquer.
   await waitForHydration(page)
-  await page.getByTestId('sign-in').click()
+  // Le menu latéral n'existe qu'au bureau : au mobile, un geste réservé aux membres ouvre la fenêtre.
+  await page
+    .getByTestId(/^(sign-in|library-sign-in|home-create-list)$/)
+    .filter({ visible: true })
+    .first()
+    .click()
   await expect(page.getByRole('dialog')).toBeVisible()
+}
+
+/** La carte du compte du menu latéral : présente dès qu'on est connecté, visible au bureau. */
+const accountCard = (page: Page) => page.getByTestId('account-card')
+
+/** Ouvre la confirmation de déconnexion, dans les Paramètres. */
+async function askToSignOut(page: Page): Promise<void> {
+  await page.goto('/settings')
+  await waitForHydration(page)
+  await page.getByTestId('sign-out').click()
 }
 
 async function chooseHandle(page: Page, handle: string): Promise<void> {
@@ -85,28 +100,24 @@ test('première connexion : pseudo refusé puis accepté, retour sur la fiche, d
 
   await expect(page).toHaveURL(WORK_PATH)
   await waitForHydration(page)
-  const account = page.getByTestId('account-menu')
-  await expect(account).toHaveText(`@${handle}`)
+  await expect(accountCard(page)).toContainText(`@${handle}`)
 
-  await account.click()
-  await page.getByTestId('sign-out').click()
+  await askToSignOut(page)
   await expect(page.getByRole('heading', { name: 'Se déconnecter ?' })).toBeVisible()
-  // La fiche porte aussi la confirmation du retrait de la liste : on cible la fenêtre ouverte.
   await page.getByRole('dialog').getByTestId('confirm-cancel').click()
-  await expect(account).toBeVisible()
+  await expect(accountCard(page)).toBeAttached()
 
-  await account.click()
   await page.getByTestId('sign-out').click()
   await page.getByRole('dialog').getByTestId('confirm-accept').click()
-  await expect(page.getByTestId('sign-in')).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await expect(accountCard(page)).toHaveCount(0)
   await expect(page.getByTestId('auth-notice')).toContainText('Tu es déconnecté')
 })
 
 test('le parcours reste en anglais depuis une page anglaise', async ({ page }) => {
   const workPath = '/en/work/1-the-fog-lanterns'
   await page.goto(workPath)
-  await waitForHydration(page)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await openSignIn(page)
   await expect(page.getByRole('heading', { name: 'Sign in to Trame' })).toBeVisible()
   await page.getByRole('link', { name: 'Continue with Google' }).click()
 
@@ -117,15 +128,14 @@ test('le parcours reste en anglais depuis une page anglaise', async ({ page }) =
   await page.getByTestId('handle-submit').click()
 
   await expect(page).toHaveURL(workPath)
-  await expect(page.getByTestId('account-menu')).toBeVisible()
+  await expect(accountCard(page)).toBeAttached()
 })
 
 test('un retour de Google annulé depuis une page anglaise affiche l’avis en anglais', async ({
   page,
 }) => {
   await page.goto('/en/work/1-the-fog-lanterns')
-  await waitForHydration(page)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await openSignIn(page)
   const href = await page.getByTestId('sign-in-google').getAttribute('href')
   const start = await page.request.get(href as string, { maxRedirects: 0 })
   expect(start.status()).toBe(302)
@@ -143,6 +153,7 @@ test.describe('boutons', () => {
     isMobile,
   }) => {
     test.skip(isMobile, 'Le survol n’existe pas au doigt.')
+    await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/')
     await waitForHydration(page)
 
@@ -192,7 +203,7 @@ test('un compte déjà connu est connecté directement, sans choisir de pseudo',
   await signInWithGoogleAs(context, sub)
   await page.goto('/')
 
-  await expect(page.getByTestId('account-menu')).toBeVisible()
+  await expect(accountCard(page)).toBeAttached()
   await context.close()
 })
 
@@ -216,7 +227,7 @@ test('abandonner l’inscription ne crée aucun compte', async ({ page }) => {
   await expect(page.getByTestId('auth-notice')).toContainText('Inscription annulée')
   const me = await page.request.get('/api/v1/auth/me')
   expect(await me.json()).toEqual({ status: 'anonymous' })
-  await expect(page.getByTestId('sign-in')).toBeVisible()
+  await expect(page.getByTestId('sign-in')).toBeAttached()
 })
 
 test('sans inscription en cours, la page du pseudo renvoie à l’accueil', async ({ page }) => {

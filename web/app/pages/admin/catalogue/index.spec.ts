@@ -9,6 +9,16 @@ import CataloguePage from './index.vue'
 
 enableAutoUnmount(afterEach)
 
+// A wide screen: below 1280 px the rows open a sheet instead of the dropdown.
+beforeEach(() =>
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })),
+)
+afterEach(() => vi.unstubAllGlobals())
+
 // While set, the lists answer only once it is released: a test sees the loading state.
 let gate: Promise<void> | null = null
 /** The lists answer with a server error while set. */
@@ -45,7 +55,7 @@ beforeEach(() => {
   clearNuxtData()
   useState<AuthState>('auth').value = {
     status: 'authenticated',
-    user: { id: 1, handle: 'ryan', role: 'admin' },
+    user: { id: 1, handle: 'ryan', role: 'admin', profileVisibility: 'public' },
   }
   useRuntimeConfig().apiBase = ''
   requests.length = 0

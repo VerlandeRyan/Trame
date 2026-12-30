@@ -30,10 +30,18 @@ Un sous-dossier de `app/components/` = un préfixe de nom (`ui/Button.vue` → `
 - Blocs de la fiche : `Actions` (Lire/Acheter), `Info`, `People` (auteurs sur le web, repli au-delà de 3), `Rating` (note et membres), `Synopsis`, `Related`. Voir [fiche-oeuvre.md](fiche-oeuvre.md).
 
 ## `layout/` — structure du site
-- `Header`.
-- `ThemeButton` : bouton carré de l'en-tête, avant la langue, qui fait défiler Système → Clair → Sombre (icône écran, soleil, lune) ; libellé lu « Thème : … Passer au thème … » ; choix gardé un an dans le cookie `trame.theme` (`useTheme`, `utils/theme.ts`). En attendant la page Paramètres.
-- `LanguageSwitcher` : bouton sur toute la carte + menu de liens `useSwitchLocalePath`, pas de `<select>` natif ; menu ancré sur le bord droit du bouton, de 168 px sur mobile (pour rester dans l'écran) et 200 px au bureau ; fermeture par Échap, clic extérieur ou changement de route.
-- `ExploreMenu`, `SearchBox` : voir [accueil-recherche.md](accueil-recherche.md). `AccountMenu` : voir [connexion-compte.md](connexion-compte.md).
+- `SideMenu` (dès 1024 px) : logo, Accueil / Catalogue / Ma liste (avec le nombre d'œuvres), Paramètres, groupe Administration d'un admin (« À traiter » et « Retraits » grisés), carte du compte vers le profil, qui dit s'il est public ou privé (visiteur : carte « Se connecter », langue et thème en pied).
+- `TopBar` (sous 1024 px) : barre collante du logo ; `allWidths` la garde au bureau (inscription).
+- `TabBar` (sous 1024 px) : quatre onglets flottants, Accueil, Catalogue, Ma liste, Profil (visiteur : Connexion). La section courante vient de `utils/navigation.ts` (`useNavigation`) ; Paramètres et Administration appartiennent à l'onglet Profil.
+- `Logo` : marque (« t » coché, image du jeton `--logo-mark` : carré anthracite en clair, carré clair en sombre) et nom, taille réglable par `--logo-size` ; lien vers l'accueil. Le favicon (`web/public/`) reprend la marque.
+- `LanguageSwitcher` : bouton au nom de la langue courante + menu de liens `useSwitchLocalePath` qui s'ouvre au-dessus, pas de `<select>` natif ; fermeture par Échap, clic extérieur ou changement de route.
+- `LanguageRow` : ligne « Langue de l'interface » des Paramètres et de la page Connexion, qui ouvre une feuille de liens.
+- `ThemeButton` : bouton carré du pied du menu latéral d'un visiteur, qui fait défiler Système → Clair → Sombre (icône écran, soleil, lune) ; libellé lu « Thème : … Passer au thème … » ; choix gardé un an dans le cookie `trame.theme` (`useTheme`, `utils/theme.ts`).
+- `SearchBox` : voir [accueil-recherche.md](accueil-recherche.md).
+
+## `settings/` — Paramètres
+- `Row` : ligne de réglage (libellé, icône, valeur) ; lien avec `to`, bouton sinon ; `disabled` pour une page qui n'existe pas encore, `danger` pour la déconnexion.
+- `ThemeRow` : thème Système / Clair / Sombre (`UiSegmented`).
 
 ## Autres dossiers
 - `library/` (`StatusMenu`, `StatusList` : menu des cinq statuts partagé par la fiche et `list/StatusButton`, déclencheur en slot `trigger`, action de pied en slot `footer`, `Progress`, `RemoveConfirm` : confirmation rouge du retrait, partagée par la fiche et « Modifier ma lecture ») : [fiche-oeuvre.md](fiche-oeuvre.md).
@@ -43,10 +51,10 @@ Un sous-dossier de `app/components/` = un préfixe de nom (`ui/Button.vue` → `
 - `admin/NamesakeNotice` : enveloppe le champ nom ou titre (contenu) et affiche dessous, après 300 ms sans frappe, les fiches du même nom (comportement : [spécifications](../specifications-fonctionnelles.md), US-11). Encadré en pointillé `--border`, sans fond (pour ne pas ressembler à un champ), icône `info-circle` ; une zone `<output>` masquée n'annonce que la phrase. `recordId` écarte la fiche modifiée ; `lookup` remplace l'appel à l'API (la galerie `/components` s'en sert).
 - `admin/` (`WorkForm`, `PersonForm`, `PublisherForm`, `RowList`, `RecordPicker`, `LinksFields`, `PillGroup`, `TagPicker`, `Nav`, `Filters`, `FilterGroup`, `ResourceRows`, `RowMenu`, `RowDropdown`, `ArchiveConfirm`, `RestoreConfirm`, `DeleteConfirm`, `RowRemoveConfirm`) : [administration.md](administration.md).
 - `home/` (`Pitch`, `ContinueReading`, `Featured`, `Shelf`, `Explore`) et `search/` (`Filters`, `FilterGroup`, `ResultItem`, `ResultSkeleton`) : [accueil-recherche.md](accueil-recherche.md).
-- `auth/` (`SignInModal`, `Notice`, `NoticeBar`) : [connexion-compte.md](connexion-compte.md).
+- `auth/` (`SignInModal`, `SignOutRow`, `Notice`, `NoticeBar`) : [connexion-compte.md](connexion-compte.md).
 
 ## Galerie `/components`
 404 en production (`NODE_ENV=production`), sauf `NUXT_PUBLIC_COMPONENT_GALLERY=true` (les E2E et docker-compose l'activent) ; indicateur unique `runtimeConfig.public.componentGallery`.
 
 ## Layouts (`app/layouts/`)
-Convention Nuxt : ce sont les coquilles qui entourent les pages. `default.vue` s'applique à toutes les pages (lien d'évitement, en-tête, zone de contenu `<slot />` qui s'étire sur toute la hauteur de la fenêtre : le contour de focus de `<main>` entoure toute la page) ; un autre layout (ex. connexion sans en-tête) se choisit par page avec `definePageMeta({ layout })`.
+Convention Nuxt : ce sont les coquilles qui entourent les pages. `default.vue` s'applique à toutes les pages (lien d'évitement, menu latéral ou barre du logo et onglets, zone de contenu `<slot />` qui s'étire sur toute la hauteur de la fenêtre : le contour de focus de `<main>` entoure toute la page) ; `signup.vue` ne garde que la barre du logo et se choisit avec `definePageMeta({ layout })`. Une page règle la coque avec `topBar: false` (pas de barre du logo) et `fullWidth: true` (pas de limite à 1240 px).

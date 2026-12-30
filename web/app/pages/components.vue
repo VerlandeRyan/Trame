@@ -344,6 +344,22 @@ const tabs = computed(() => [
       :cancel-label="t('auth.handle.confirmCancel.keep')"
       :close-label="t('action.close')"
     />
+
+    <!-- The side menu, the tab bar and the logo bar surround this page itself. -->
+    <section class="gallery__section" data-testid="gallery-shell">
+      <h2>{{ t('gallery.shell') }}</h2>
+      <div class="gallery__row">
+        <LayoutLogo />
+        <LayoutLanguageSwitcher />
+      </div>
+      <UiPanel>
+        <SettingsRow icon="tabler:table" :label="t('nav.admin.records')" to="#" />
+        <SettingsRow icon="tabler:send" :label="t('nav.mySubmissions')" disabled />
+        <LayoutLanguageRow />
+        <SettingsThemeRow />
+        <AuthSignOutRow />
+      </UiPanel>
+    </section>
   </div>
 </template>
 

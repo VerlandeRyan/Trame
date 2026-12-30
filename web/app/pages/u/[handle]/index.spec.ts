@@ -93,6 +93,16 @@ describe('page Profil', () => {
       '/u/lectrice/list',
     )
     expect(wrapper.find('[data-testid="profile-visibility"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="profile-settings"]').exists()).toBe(false)
+  })
+
+  it('mène son propriétaire aux Paramètres', async () => {
+    profile = publicProfile({ isOwner: true })
+    const wrapper = await mountProfile()
+    const link = wrapper.get('[data-testid="profile-settings"]')
+
+    expect(link.attributes('href')).toBe('/settings')
+    expect(link.attributes('aria-label')).toBe('Paramètres')
   })
 
   it('résume chaque mise à jour : tome atteint, ou terminée avec ou sans note', async () => {
@@ -150,7 +160,7 @@ describe('page Profil', () => {
     profile = publicProfile({ isOwner: true })
     useState<AuthState>('auth').value = {
       status: 'authenticated',
-      user: { id: 1, handle: 'lectrice', role: 'user' },
+      user: { id: 1, handle: 'lectrice', role: 'user', profileVisibility: 'public' },
     }
     const wrapper = await mountProfile()
 
@@ -168,6 +178,10 @@ describe('page Profil', () => {
         { tone: 'success', messageKey: 'toast.profilePrivate' },
       ]),
     )
+    // The account card of the side menu reads it from the signed-in user.
+    expect(useState<AuthState>('auth').value).toMatchObject({
+      user: { profileVisibility: 'private' },
+    })
   })
 
   it('annonce aussi que le profil est redevenu public', async () => {

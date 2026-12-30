@@ -290,8 +290,9 @@ test('aucune violation d’accessibilité : liste, grille et fenêtre de modific
 })
 
 // #206 : à 768 px (iPad mini) le tableau était trop serré, les titres s'écrivaient lettre par lettre.
-// Jusqu'à 1023 px une ligne reste une carte ; le tableau et son en-tête commencent à 1024 px.
-test('à 768 px la liste reste en cartes lisibles, le tableau commence à 1024 px', async ({
+// Jusqu'à 1279 px une ligne reste une carte ; le tableau et son en-tête commencent à 1280 px, où ils
+// tiennent à côté du menu latéral.
+test('à 768 px la liste reste en cartes lisibles, le tableau commence à 1280 px', async ({
   page,
   context,
 }) => {
@@ -309,7 +310,12 @@ test('à 768 px la liste reste en cartes lisibles, le tableau commence à 1024 p
   await expect.poll(titleHeight).toBeLessThan(MAX_TITLE_HEIGHT_PX)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(768)
 
+  // Le menu latéral apparaît : la ligne reste une carte.
   await page.setViewportSize({ width: 1024, height: 768 })
+  await expect(header).toBeHidden()
+  await expect.poll(titleHeight).toBeLessThan(MAX_TITLE_HEIGHT_PX)
+
+  await page.setViewportSize({ width: 1280, height: 800 })
   await expect(header).toBeVisible()
   await expect.poll(titleHeight).toBeLessThan(MAX_TITLE_HEIGHT_PX)
 })

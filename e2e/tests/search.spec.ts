@@ -191,6 +191,7 @@ test.describe('page de résultats', () => {
   })
 
   test('changer de langue garde la recherche et les filtres dans l’adresse', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/search?q=basalte&type=series,oneshot&sort=title')
     await waitForHydration(page)
 
@@ -236,7 +237,7 @@ test.describe('page de résultats', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   })
 
-  test('l’en-tête suit le défilement, la colonne de filtres défile avec la page', async ({
+  test('le menu latéral reste en place, la colonne de filtres défile avec la page', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 400 })
@@ -262,6 +263,7 @@ test.describe('page de résultats', () => {
   test('lancer une recherche après un changement de langue met la liste à jour', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/search')
     await waitForHydration(page)
     await page.getByRole('button', { name: "Langue de l'interface" }).click()
@@ -288,8 +290,10 @@ test.describe('page de résultats', () => {
 
     const card = await page.getByTestId('search-empty').boundingBox()
     expect(card).toBeTruthy()
+    // Au centre du contenu, à droite du menu latéral.
+    const main = (await page.locator('main').boundingBox())!
     const center = card!.x + card!.width / 2
-    expect(Math.abs(center - 1280 / 2)).toBeLessThan(40)
+    expect(Math.abs(center - (main.x + main.width / 2))).toBeLessThan(40)
     expect(card!.width).toBeGreaterThan(400)
     await expect(page.locator('aside')).toHaveCount(0)
   })
@@ -313,7 +317,6 @@ test.describe('page de résultats', () => {
     await page.goto('/search?q=basalte')
     await waitForHydration(page)
 
-    await expect(page.getByTestId('search-open')).toHaveCount(0)
     await page.getByRole('button', { name: /^Filtres/ }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
@@ -352,30 +355,6 @@ test.describe('page de résultats', () => {
 
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(page.locator('aside')).toBeVisible()
-  })
-
-  test('mobile : le champ se déploie sur la page courante et la croix le referme', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/work/1-les-lanternes-de-brume')
-    await waitForHydration(page)
-    const title = page.getByTestId('work-title')
-
-    await page.getByTestId('search-open').click()
-    await expect(page).toHaveURL(/\/work\/1-/)
-    await expect(page.getByTestId('search-close')).toBeVisible()
-    await expect(page.locator('.layout-header__logo')).toBeHidden()
-
-    await page.getByTestId('search-input').first().fill('basalte')
-    const menu = page.getByTestId('search-suggestions').first()
-    await expect(menu).toBeVisible()
-    await expect(title).toBeVisible()
-
-    await page.getByTestId('search-close').click()
-    await expect(page.getByTestId('search-close')).toBeHidden()
-    await expect(page.locator('.layout-header__logo')).toBeVisible()
-    await expect(title).toBeVisible()
   })
 })
 

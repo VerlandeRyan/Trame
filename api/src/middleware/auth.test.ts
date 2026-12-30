@@ -12,7 +12,7 @@ async function run(
   });
 }
 
-const ryan = { id: 1, handle: 'Ryan', role: 'user' as const };
+const ryan = { id: 1, handle: 'Ryan', role: 'user' as const, profileVisibility: 'public' as const };
 
 describe('checkOrigin', () => {
   const check = checkOrigin('https://trame.example');

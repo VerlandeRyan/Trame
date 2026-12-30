@@ -26,7 +26,6 @@ async function expectNoViolation(page: import('@playwright/test').Page) {
 }
 
 test("aucune violation d'accessibilité : suggestions ouvertes", async ({ page }) => {
-  // Le champ de l'en-tête n'existe qu'au bureau (le mobile le déploie depuis une icône).
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/search?q=basalte')
   await waitForHydration(page)

@@ -31,7 +31,8 @@ onBeforeUnmount(removeGuard)
 .toasts {
   position: fixed;
   right: var(--space-3);
-  bottom: var(--space-3);
+  // Above the floating tab bar.
+  bottom: calc(var(--space-3) + var(--tab-bar-space));
   left: var(--space-3);
   z-index: 20;
   display: flex;

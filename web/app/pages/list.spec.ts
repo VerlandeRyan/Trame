@@ -73,7 +73,7 @@ beforeEach(() => {
   clearNuxtData()
   useState<AuthState>('auth').value = {
     status: 'authenticated',
-    user: { id: 1, handle: 'lectrice', role: 'user' },
+    user: { id: 1, handle: 'lectrice', role: 'user', profileVisibility: 'public' },
   }
   useRuntimeConfig().apiBase = ''
   requests.length = 0

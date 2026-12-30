@@ -153,11 +153,6 @@ describe('croix de retrait', () => {
   const mixins = readFileSync(join(appDirectory, 'assets/styles/_mixins.scss'), 'utf8')
   const guards: [string, string][] = [
     ['components/admin/RecordPicker.vue', '@include frame-dismiss-button'],
-    // The header cross keeps its frame: same veil, written over the surface colour.
-    [
-      'components/layout/Header.vue',
-      '.layout-header__search-close {\n  @media (prefers-reduced-motion: no-preference) {\n    transition: background-color 0.15s;\n  }\n\n  @include on-hover {\n    background: color-mix(in srgb, currentcolor 25%, var(--color-surface));',
-    ],
     ['components/ui/SearchField.vue', '@include frame-dismiss-button'],
     ['components/layout/SearchBox.vue', '@include frame-dismiss-button'],
     ['pages/search.vue', '@include dismiss-button'],

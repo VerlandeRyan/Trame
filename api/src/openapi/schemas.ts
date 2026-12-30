@@ -208,6 +208,7 @@ export const authStatusSchema = z
         id: z.number().int(),
         handle: z.string().describe('Pseudo public, avec la casse choisie.'),
         role: z.enum(USER_ROLES),
+        profileVisibility: z.enum(PROFILE_VISIBILITIES),
       }),
     }),
   ])

@@ -49,13 +49,18 @@
   --radius-tag: 8px;
   --outline: inset 0 0 0 1px var(--line);
   --gutter: 16px;
-  --header-height: 76px;
+  // Height of the sticky logo bar, and room the floating tab bar takes at the bottom of the screen;
+  // both disappear with the side menu (1024 px).
+  --top-bar-height: 56px;
+  --tab-bar-space: 78px;
   // Typography: Big Shoulders Display (titles, 20 px and up) and Sofia Sans, self-hosted
   // (`nuxt.config.ts`).
   --font-sans:
     'Sofia Sans Variable', system-ui, -apple-system, 'Segoe UI', roboto, arial, sans-serif;
   --font-display: 'Big Shoulders Display', 'Arial Narrow', var(--font-sans);
   --weight-title: 700;
+  // Brand mark: its tile contrasts with the page, dark here and light in the dark theme.
+  --logo-mark: url('~/assets/images/logo-mark.svg');
   // Spacing (4 px scale)
   --space-1: 4px;
   --space-2: 8px;
@@ -72,6 +77,8 @@
 
   @media (min-width: 1024px) {
     --gutter: 36px;
+    --top-bar-height: 0px;
+    --tab-bar-space: 0px;
   }
 
   // Former palette, kept as aliases while the screens outside `ui/` are redrawn; removed with them.
@@ -134,6 +141,7 @@
   --status-on_hold: #e3b35d;
   --status-dropped: #f29277;
   --float: 0 0 0 1px var(--line), 0 18px 38px -12px rgb(0 0 0 / 75%);
+  --logo-mark: url('~/assets/images/logo-mark-on-dark.svg');
 }
 
 :root[data-theme='light'] {

@@ -39,5 +39,5 @@ Colonne principale, après « Note / Membres », **avant** au mobile.
 - L'entrée est lue **dans le navigateur** au montage (pas au rendu serveur) ; chaque modification est enregistrée aussitôt par `PUT /works/:id/entry` (seul le champ modifié est envoyé).
 
 ### Tests
-- Les `UiConfirm` du menu de compte et du menu de statut partagent leurs `data-testid` : cadrer les E2E sur `getByRole('dialog')` ou `library-status-menu`.
+- Les `UiConfirm` de la page et du menu de statut partagent leurs `data-testid` : cadrer les E2E sur `getByRole('dialog')` ou `library-status-menu`.
 - Les E2E de la fiche de lecture utilisent l'œuvre n° 5, en série, et retirent leur entrée (les entrées comptent dans « Membres » et dans « À la une »).

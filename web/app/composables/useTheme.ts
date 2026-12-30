@@ -13,13 +13,16 @@ export function useTheme() {
   })
   const theme = useState<Theme>('theme', () => parseTheme(cookie.value))
 
-  /** Moves to the next choice and stores it; following the system removes the cookie. */
-  function cycleTheme() {
-    theme.value = nextTheme(theme.value)
-    cookie.value = themeAttribute(theme.value) ?? null
+  /** Applies a choice and stores it; following the system removes the cookie. */
+  function setTheme(choice: Theme) {
+    theme.value = choice
+    cookie.value = themeAttribute(choice) ?? null
   }
 
-  return { theme, cycleTheme }
+  /** Moves to the next choice. */
+  const cycleTheme = () => setTheme(nextTheme(theme.value))
+
+  return { theme, setTheme, cycleTheme }
 }
 
 /** Writes the forced theme on the html element, where the dark tokens look for it. */
