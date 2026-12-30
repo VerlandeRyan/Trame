@@ -3,24 +3,24 @@
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { signOut } = useAuth()
-const notice = useAuthNotice()
+const { announce } = useAuthAnnouncements()
 
 const isConfirming = ref(false)
 
 /**
- * Signs out, then goes back home: the page is reserved to members. The result is announced in the
- * banner, green if signed out, red if the failure keeps the user signed in.
+ * Signs out, then goes back home: the page is reserved to members. The result is announced in a
+ * toast, a success if signed out, an error if the failure keeps the user signed in.
  */
 async function confirmSignOut() {
   try {
     await signOut()
   } catch {
-    notice.value = { key: 'auth.signOutFailed', tone: 'error' }
+    announce({ key: 'auth.signOutFailed', tone: 'error' })
     return
   }
-  // `keepOnce`: the notice survives the redirect.
-  notice.value = { key: 'auth.signedOut', tone: 'success', keepOnce: true }
   await navigateTo(localePath('/'))
+  // After the redirect: a notice closes at the next page change.
+  announce({ key: 'auth.signedOut', tone: 'success' })
 }
 </script>
 

@@ -70,6 +70,8 @@ const describedBy = computed(() => {
 </template>
 
 <style scoped lang="scss">
+@use '~/assets/styles/mixins' as *;
+
 .field {
   display: grid;
   // `minmax(0, …)`: a long label wraps instead of widening the field.
@@ -82,20 +84,9 @@ const describedBy = computed(() => {
   font-weight: 650;
 }
 
-// The input outline is `--control` (3:1); with a prefix the wrapper carries it and the focus ring.
+// With a prefix, the frame wraps both.
 .field__box {
-  display: flex;
-  align-items: center;
-  min-height: 46px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--control);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-
-  &:focus-within {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-  }
+  @include field-frame;
 }
 
 .field--error .field__box {

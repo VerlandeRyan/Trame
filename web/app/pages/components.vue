@@ -78,11 +78,6 @@ function showSuccessToast() {
 function showInfoToast() {
   showToast({ tone: 'info', messageKey: 'toast.offline' })
 }
-const authNotice = useAuthNotice()
-/** Shows the sign-in banner, as a sign-out would. */
-function showNotice() {
-  authNotice.value = { key: 'auth.signedOut', tone: 'success' }
-}
 const sampleHandle = ref('lecteur')
 const sampleNamesakeName = ref('Maison Éclair')
 /** Stands in for the administration API: the gallery shows the notice without a server. */
@@ -299,11 +294,7 @@ const tabs = computed(() => [
         <UiButton variant="secondary" @click="showInfoToast">
           {{ t('gallery.showInfoToast') }}
         </UiButton>
-        <UiButton variant="secondary" @click="showNotice">
-          {{ t('gallery.showNotice') }}
-        </UiButton>
       </div>
-      <AuthNotice />
     </section>
 
     <section class="gallery__section" data-testid="gallery-namesakes">

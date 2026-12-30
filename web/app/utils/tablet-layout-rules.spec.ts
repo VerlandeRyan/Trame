@@ -1,20 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { ruleBody } from '~~/vitest.support'
 
 // Vitest s'exécute depuis `web/`.
 const readSource = (file: string) => readFileSync(join(resolve(process.cwd(), 'app'), file), 'utf8')
-
-/** Corps de la règle `.className { … }` de premier niveau (accolades équilibrées). */
-function ruleBody(source: string, className: string): string {
-  const start = source.indexOf(`\n.${className} {`) + 1
-  let depth = 0
-  for (let index = source.indexOf('{', start); index < source.length; index++) {
-    if (source[index] === '{') depth++
-    if (source[index] === '}' && --depth === 0) return source.slice(start, index + 1)
-  }
-  return ''
-}
 
 // Garde-fous de #206 : à 768 px (iPad mini) la mise en page « bureau » s'appliquait trop tôt (titres
 // écrits lettre par lettre, mots coupés, statuts sur deux lignes). Jusqu'à 1023 px, on garde la

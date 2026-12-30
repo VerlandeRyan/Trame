@@ -206,8 +206,7 @@
     "modalText": "Window content.",
     "showToast": "Error toast",
     "showSuccessToast": "Success toast",
-    "showInfoToast": "Information toast",
-    "showNotice": "Sign-in banner"
+    "showInfoToast": "Information toast"
   },
   "form": {
     "requiredLegend": "required field"

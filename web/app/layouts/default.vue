@@ -14,6 +14,7 @@ const isFullWidth = computed(() => !error.value && route.meta.fullWidth === true
 
 useHtmlLanguage()
 useConnectionAnnouncements()
+useSignInReturnAnnouncement()
 </script>
 
 <template>
@@ -22,7 +23,6 @@ useConnectionAnnouncements()
     <LayoutSideMenu />
     <div class="layout__page">
       <LayoutTopBar v-if="hasTopBar" />
-      <AuthNotice />
       <AuthSignInModal />
       <main
         id="contenu"

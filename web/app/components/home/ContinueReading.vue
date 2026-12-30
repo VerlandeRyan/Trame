@@ -179,7 +179,7 @@ const addOneLabel = (item: ListedEntry) =>
 
 .continue-reading__title {
   color: var(--color-ink);
-  font-size: 1.6rem;
+  font-size: var(--title-section);
 }
 
 .continue-reading__see-list {

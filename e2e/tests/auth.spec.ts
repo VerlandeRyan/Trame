@@ -111,7 +111,7 @@ test('première connexion : pseudo refusé puis accepté, retour sur la fiche, d
   await page.getByRole('dialog').getByTestId('confirm-accept').click()
   await expect(page).toHaveURL('/')
   await expect(accountCard(page)).toHaveCount(0)
-  await expect(page.getByTestId('auth-notice')).toContainText('Tu es déconnecté')
+  await expect(page.getByTestId('toast')).toContainText('Tu es déconnecté')
 })
 
 test('le parcours reste en anglais depuis une page anglaise', async ({ page }) => {
@@ -142,8 +142,8 @@ test('un retour de Google annulé depuis une page anglaise affiche l’avis en a
 
   await page.goto('/api/v1/auth/google/callback?error=access_denied')
 
-  await expect(page).toHaveURL(/\/en\/\?auth_error=cancelled/)
-  await expect(page.getByTestId('auth-notice')).toContainText('Sign-in cancelled')
+  await expect(page).toHaveURL('/en')
+  await expect(page.getByTestId('toast')).toContainText('Sign-in cancelled')
 })
 
 test.describe('boutons', () => {
@@ -223,8 +223,8 @@ test('abandonner l’inscription ne crée aucun compte', async ({ page }) => {
   await page.getByTestId('handle-cancel').click()
   await page.getByTestId('confirm-accept').click()
 
-  await expect(page).toHaveURL('/?auth_error=signup_cancelled')
-  await expect(page.getByTestId('auth-notice')).toContainText('Inscription annulée')
+  await expect(page.getByTestId('toast')).toContainText('Inscription annulée')
+  await expect(page).toHaveURL('/')
   const me = await page.request.get('/api/v1/auth/me')
   expect(await me.json()).toEqual({ status: 'anonymous' })
   await expect(page.getByTestId('sign-in')).toBeAttached()
@@ -239,9 +239,8 @@ test('sans inscription en cours, la page du pseudo renvoie à l’accueil', asyn
 test('un retour de Google annulé affiche un avis, qu’on peut fermer', async ({ page }) => {
   await page.goto('/?auth_error=cancelled')
 
-  const notice = page.getByTestId('auth-notice')
+  const notice = page.getByTestId('toast')
   await expect(notice).toContainText('Connexion annulée')
-  await waitForHydration(page)
   await notice.getByRole('button', { name: 'Fermer' }).click()
 
   await expect(notice).toBeHidden()
@@ -252,9 +251,8 @@ test('un avis se ferme seul après son délai et retire son paramètre de l’ad
   page,
 }) => {
   await page.goto('/?auth_error=cancelled')
-  await waitForHydration(page)
 
-  const notice = page.getByTestId('auth-notice')
+  const notice = page.getByTestId('toast')
   await expect(notice).toBeVisible()
 
   // Le délai d'une information est de 5 s (celui des annonces).

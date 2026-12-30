@@ -194,7 +194,7 @@ function preventOpeningAfterSwipe(event: MouseEvent) {
   border: var(--border);
   border-radius: var(--radius);
   background: var(--grid-status);
-  color: var(--color-ink);
+  color: var(--on-ink);
   font-size: 1.5rem;
   font-weight: 800;
   opacity: var(--drag-progress, 0);

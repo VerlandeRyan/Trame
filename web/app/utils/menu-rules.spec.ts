@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { ruleBody } from '~~/vitest.support'
 
 // Vitest s'exécute depuis `web/`.
 const appDirectory = resolve(process.cwd(), 'app')
@@ -12,19 +13,6 @@ function sourceFiles(directory: string): string[] {
     if (entry.isDirectory()) return sourceFiles(path)
     return entry.name.endsWith('.vue') ? [path] : []
   })
-}
-
-/** Corps de la règle `.className { … }` (accolades équilibrées), ou `null` si elle n'existe pas. */
-function ruleBody(source: string, className: string): string | null {
-  // Règle de premier niveau seulement : les règles imbriquées sont indentées.
-  const start = source.indexOf(`\n.${className} {`) + 1
-  if (start === 0) return null
-  let depth = 0
-  for (let index = source.indexOf('{', start); index < source.length; index++) {
-    if (source[index] === '{') depth++
-    if (source[index] === '}' && --depth === 0) return source.slice(start, index + 1)
-  }
-  return null
 }
 
 // Garde-fou de #200 : tous les menus déroulants s'ouvrent avec la même animation, déclarée une seule
@@ -90,7 +78,7 @@ describe("survol des lignes des menus d'actions", () => {
   )
 
   it.each(panels)('$file : le débord égale le remplissage de $panel', ({ file, panel }) => {
-    const padding = /padding:\s*\d+px (\d+)px/.exec(ruleBody(readSource(file), panel) ?? '')?.[1]
+    const padding = /padding:\s*\d+px (\d+)px/.exec(ruleBody(readSource(file), panel))?.[1]
     expect(overflow?.[1]).toBe(padding)
     expect(overflow?.[2]).toBe(padding)
   })
@@ -100,13 +88,13 @@ describe("survol des lignes des menus d'actions", () => {
 // ne masque ou ne réaffiche sa valeur de son côté.
 describe('tri encadré au mobile', () => {
   it('masque la valeur sous 768 px dans UiSelect boxed', () => {
-    const boxed = ruleBody(readSource('components/ui/Select.vue'), 'select--boxed') ?? ''
+    const boxed = ruleBody(readSource('components/ui/Select.vue'), 'select--boxed')
     expect(boxed).toContain('@media (max-width: 767px)')
     expect(boxed).toContain('.select__value')
   })
 
   it('ouvre le menu au clic sur toute la surface du cadre', () => {
-    const boxed = ruleBody(readSource('components/ui/Select.vue'), 'select--boxed') ?? ''
+    const boxed = ruleBody(readSource('components/ui/Select.vue'), 'select--boxed')
     expect(boxed).toMatch(/&::before\s*\{[^}]*inset: 0/)
   })
 

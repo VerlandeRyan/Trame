@@ -141,7 +141,7 @@ watch(open, (isOpen) => {
 .modal__title {
   margin-right: auto;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: var(--title-sheet);
   line-height: 1.05;
 }
 

@@ -82,19 +82,9 @@ defineExpose({
 @use '~/assets/styles/mixins' as *;
 
 .search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 46px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--control);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  @include field-frame;
 
-  &:focus-within {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-  }
+  gap: var(--space-2);
 
   // Low field on desktop; with a finger it keeps the full touch area.
   &--small {

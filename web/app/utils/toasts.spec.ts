@@ -3,7 +3,7 @@ import {
   addToast,
   autoDismissDelay,
   MAX_TOASTS,
-  removeActionToasts,
+  removePageToasts,
   removeToast,
   toastDismissDelay,
   type Toast,
@@ -53,7 +53,7 @@ describe('removeToast', () => {
   })
 })
 
-describe('removeActionToasts', () => {
+describe('removePageToasts', () => {
   it('retire les annonces à « Réessayer » et garde les autres', () => {
     const toasts = [
       toast(1, { action: { kind: 'retry', run: () => undefined } }),
@@ -61,7 +61,13 @@ describe('removeActionToasts', () => {
       toast(3, { tone: 'success' }),
     ]
 
-    expect(removeActionToasts(toasts).map((each) => each.id)).toEqual([2, 3])
+    expect(removePageToasts(toasts).map((each) => each.id)).toEqual([2, 3])
+  })
+
+  it('retire aussi une annonce liée à sa page, même sans bouton', () => {
+    const toasts = [toast(1, { isPageBound: true }), toast(2)]
+
+    expect(removePageToasts(toasts).map((each) => each.id)).toEqual([2])
   })
 
   it('retire aussi les annonces à « Annuler » : annuler appartient à l’écran qui l’a proposé', () => {
@@ -70,13 +76,13 @@ describe('removeActionToasts', () => {
       toast(2, { tone: 'success' }),
     ]
 
-    expect(removeActionToasts(toasts).map((each) => each.id)).toEqual([2])
+    expect(removePageToasts(toasts).map((each) => each.id)).toEqual([2])
   })
 
   it('rend la même liste quand aucune annonce n’est à retirer', () => {
     const toasts = [toast(1), toast(2)]
 
-    expect(removeActionToasts(toasts)).toBe(toasts)
+    expect(removePageToasts(toasts)).toBe(toasts)
   })
 })
 

@@ -90,15 +90,12 @@ const items = computed(() => pageItems(props.page, props.pages))
   min-width: 40px;
   min-height: 40px;
   padding: 0 var(--space-2);
-  border-radius: var(--radius-choice);
-  background: var(--surface);
-  box-shadow: var(--outline);
-  color: var(--ink);
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
 
+  @include filter-button;
   // Drawn at 40 px, the touch area reaches 44 px.
   @include finger-reach(2px);
 
@@ -113,9 +110,7 @@ const items = computed(() => pageItems(props.page, props.pages))
 }
 
 .pagination__item--current {
-  background: var(--accent);
-  box-shadow: none;
-  color: var(--on-accent);
+  @include filter-button-selected;
 }
 
 .pagination__gap {

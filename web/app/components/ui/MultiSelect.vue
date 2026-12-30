@@ -126,23 +126,16 @@ const clear = () => {
   align-items: center;
   min-height: var(--touch);
   padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-choice);
-  background: var(--surface);
-  box-shadow: var(--outline);
-  color: var(--ink);
   font-weight: 600;
   cursor: pointer;
 
+  @include filter-button;
   @include hover-background(var(--sunk));
 }
 
-// A filter that holds a choice: filled anthracite, like a selected filter button.
+// A filter that holds a choice.
 .multi-select__trigger--active {
-  background: var(--accent);
-  box-shadow: none;
-  color: var(--on-accent);
-
+  @include filter-button-selected;
   @include hover-background(filled-hover(var(--accent)));
 
   .multi-select__label {
@@ -173,17 +166,11 @@ const clear = () => {
 }
 
 .multi-select__panel {
-  position: absolute;
+  @include choice-menu-panel;
+
   inset: calc(100% + var(--space-1)) auto auto 0;
-  z-index: 20;
   min-width: 100%;
-  margin: 0;
-  padding: 6px;
   overflow-x: hidden;
-  overflow-y: auto;
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  box-shadow: var(--menu-shadow);
 
   @include menu-open-animation;
 }

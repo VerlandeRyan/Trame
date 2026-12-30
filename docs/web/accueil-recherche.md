@@ -61,5 +61,5 @@ Comportement côté front (Nuxt) des écrans `/`, `/search` et de la page d'erre
 - Pas de défilement automatique, mais le carrousel se **fait glisser au doigt** (`pointerdown`/`pointerup` de `featured__stage`, `touch-action: pan-y`, `swipeStep` dans `utils/home.ts` : seuil de 40 px, geste plutôt horizontal ; la souris est ignorée).
 - Au doigt, flèches, pastilles et chips prennent leur couleur de survol à l'appui (`:active`).
 
-## Page 404 (`app/error.vue`, maquettes 24/25)
-Grand « 404 », titre, même texte d'aide au bureau et au mobile, champ de recherche (`LayoutSearchBox`), bouton « Retour à l'accueil », le tout dans un cadre (`UiPanel`) au titre bleu. Les autres erreurs passent par `UiStatePanel tone="error"`. La « fiche archivée » (maquette 24, état 6) attend un code d'erreur API dédié.
+## Page 404 (`app/error.vue`)
+Grand « 404 » en Big Shoulders Display, titre (`h1`), même texte d'aide au bureau et au mobile, champ de recherche (`LayoutSearchBox`), bouton « Retour à l'accueil », le tout dans un cadre (`UiPanel`) aux coins du panneau d'état. Les autres erreurs passent par `UiStatePanel tone="error"`. La « fiche retirée » attend un code d'erreur API dédié.

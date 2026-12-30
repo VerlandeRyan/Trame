@@ -1,6 +1,7 @@
 /** Sign-in helpers: handle format, safe return paths, notices and session cookie detection. */
 import type { AuthState } from '../contract/api'
 import { errorMessageKey } from './api-error'
+import type { ToastTone } from './toasts'
 
 /** Auth status; `pending`: Google identity verified, handle still to choose. */
 export type { AuthState, AuthUser } from '../contract/api'
@@ -26,7 +27,7 @@ export function isValidHandle(handle: string): boolean {
   )
 }
 
-/** The path without its `auth_error` parameter: a banner must not come back with the page after a sign-in. */
+/** The path without its `auth_error` parameter: a notice must not come back with the page after a sign-in. */
 function withoutAuthError(path: string): string {
   if (!path.includes('auth_error')) return path
   const hashAt = path.indexOf('#')
@@ -56,12 +57,10 @@ export function googleLoginUrl(returnTo: string): string {
   return `/api/v1/auth/google?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`
 }
 
-/** Banner: translation key and tone (yellow for information, green for success, red for an error). */
+/** Outcome of a sign-in or a sign-out to announce: translation key and tone of its toast. */
 export interface AuthNotice {
   key: string
-  tone: 'info' | 'success' | 'error'
-  /** Notice set just before a redirect: it survives that address change, not the next one. */
-  keepOnce?: boolean
+  tone: ToastTone
 }
 
 /** Reason recorded when a visitor abandons the sign-up. */
@@ -72,7 +71,7 @@ const INFO_NOTICE_KEYS = new Map([
   [SIGNUP_CANCELLED, 'auth.signupCancelled'],
 ])
 
-/** Banner requested by the `auth_error` query: a cancellation (info) or an API error code (error). */
+/** Notice requested by the `auth_error` query: a cancellation (info) or an API error code (error). */
 export function authNoticeFor(raw: unknown, hasKey: (key: string) => boolean): AuthNotice | null {
   const reason = Array.isArray(raw) ? raw[0] : raw
   if (typeof reason !== 'string' || reason === '') return null

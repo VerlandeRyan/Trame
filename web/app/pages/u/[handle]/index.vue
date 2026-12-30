@@ -437,13 +437,9 @@ const nextVisibility = computed<ProfileVisibility>(() => (isPublic.value ? 'priv
   margin: 0;
   color: var(--color-blue);
   font-family: var(--font-display);
-  font-size: 2.25rem;
+  font-size: var(--title-page);
   font-weight: var(--weight-title);
   overflow-wrap: anywhere;
-
-  @media (min-width: 768px) {
-    font-size: 3rem;
-  }
 }
 
 .profile__since {
@@ -682,7 +678,7 @@ const nextVisibility = computed<ProfileVisibility>(() => (isPublic.value ? 'priv
   margin: 0;
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: var(--title-section);
   font-weight: var(--weight-title);
 }
 

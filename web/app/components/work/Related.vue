@@ -38,7 +38,7 @@ const localePath = useLocalePath()
 <style scoped lang="scss">
 .related__title {
   color: var(--color-ink);
-  font-size: 1.5rem;
+  font-size: var(--title-sheet);
 }
 
 .related__panel {

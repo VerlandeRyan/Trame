@@ -21,6 +21,64 @@
   @include press-background($background);
 }
 
+// Light filter button at rest: filter, boxed tab, page number, framed sort.
+@mixin filter-button {
+  border: 0;
+  border-radius: var(--radius-choice);
+  background: var(--surface);
+  box-shadow: var(--outline);
+  color: var(--ink);
+}
+
+// The same button when it holds the current choice.
+@mixin filter-button-selected {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+
+// Floating list of a choice menu; the caller places it and sets its width.
+@mixin choice-menu-panel {
+  position: absolute;
+  z-index: 20;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+}
+
+// Frame of a typed field: the outline is `--control` (3:1) and carries the focus ring.
+@mixin field-frame {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+
+  &:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+// Shape of the small label that says the state of a record (draft, published, archived).
+@mixin state-label {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+// Veil of the current text colour, over whatever background the control sits on.
+@function text-veil($weight) {
+  @return color-mix(in srgb, currentcolor #{$weight}, transparent);
+}
+
 // Former tilt, now `hover-background`; kept for the screens outside `ui/` (`$tier` is ignored).
 @mixin tilt-on-hover($hover-background: null, $tier: medium) {
   @if $hover-background != null {
@@ -165,7 +223,7 @@
   }
 }
 
-// Countdown bar along the bottom edge of a toast or banner that hides itself: it empties over
+// Countdown bar along the bottom edge of a toast that hides itself: it empties over
 // `--dismiss-duration` and stops while the element has the class `$paused-class`. The element is
 // `position: relative` with `overflow: hidden`, so the bar stays inside its rounded corners.
 @mixin countdown-bar($paused-class) {
@@ -197,7 +255,7 @@
   }
 }
 
-// Close cross of a toast or banner. The hover is a veil of the text colour: readable on every
+// Close cross of a toast or a window. The hover is a veil of the text colour: readable on every
 // tone, and nothing moves, so the cross stays aligned with the buttons next to it.
 @mixin dismiss-button($size: var(--touch)) {
   display: grid;
@@ -216,11 +274,11 @@
   }
 
   @include on-hover {
-    background: color-mix(in srgb, currentcolor 14%, transparent);
+    background: text-veil(14%);
   }
 
   &:active {
-    background: color-mix(in srgb, currentcolor 14%, transparent);
+    background: text-veil(14%);
   }
 }
 
@@ -330,12 +388,15 @@
 }
 
 // Frame of a cover (`WorkCover`) and of its loading placeholder.
-@mixin cover-frame {
+@mixin cover-frame($shadowed: true) {
   aspect-ratio: 2 / 3;
   border-radius: var(--radius-tag);
-  box-shadow:
-    0 1px 2px rgb(var(--shadow-ink) / 14%),
-    0 10px 20px -10px rgb(var(--shadow-ink) / 45%);
+
+  @if $shadowed {
+    box-shadow:
+      0 1px 2px rgb(var(--shadow-ink) / 14%),
+      0 10px 20px -10px rgb(var(--shadow-ink) / 45%);
+  }
 }
 
 // Grid of a reading-list row (`ListRow`) and of its placeholder: a card on mobile, the columns of

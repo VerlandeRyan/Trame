@@ -109,14 +109,17 @@ const pillars = [
 
 .pitch__icon--reading {
   background: var(--status-reading);
+  color: var(--on-ink);
 }
 
 .pitch__icon--plan {
   background: var(--status-plan_to_read);
+  color: var(--on-ink);
 }
 
 .pitch__icon--featured {
-  background: var(--color-yellow);
+  background: var(--badge);
+  color: var(--on-badge);
 }
 
 .pitch__heading {

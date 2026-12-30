@@ -1,5 +1,5 @@
 /** Shared toast stack: announcements shown at the bottom of the screen. */
-import { addToast, removeActionToasts, removeToast, type Toast } from '~/utils/toasts'
+import { addToast, removePageToasts, removeToast, type Toast } from '~/utils/toasts'
 
 /** What a caller gives to show a toast; the id is assigned here. */
 type ToastInput = Omit<Toast, 'id'>
@@ -24,9 +24,9 @@ export function useToasts() {
     return id
   }
 
-  /** Hides every toast that offers a "Retry" or "Undo" button (called when the page changes). */
-  function dismissActionable() {
-    toasts.value = removeActionToasts(toasts.value)
+  /** Hides every toast that belongs to its page (called when the page changes). */
+  function dismissPageToasts() {
+    toasts.value = removePageToasts(toasts.value)
   }
 
   /** Closes the toast, then runs its button's action. */
@@ -36,5 +36,5 @@ export function useToasts() {
     action?.run()
   }
 
-  return { toasts, show, dismiss, dismissActionable, runAction }
+  return { toasts, show, dismiss, dismissPageToasts, runAction }
 }

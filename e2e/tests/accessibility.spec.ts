@@ -76,4 +76,12 @@ test.describe('en sombre', () => {
 
     await expectNoViolation(page)
   })
+
+  // The gallery holds every shared control: its colour mixes are checked as the browser draws them.
+  test("aucune violation d'accessibilité : galerie de composants", async ({ page }) => {
+    await page.goto('/components')
+    await waitForHydration(page)
+
+    await expectNoViolation(page)
+  })
 })

@@ -114,6 +114,16 @@ describe.each(bothThemes)('jetons du thème %s', (theme) => {
     expect(contrastRatio(color('on-ink'), hover)).toBeGreaterThanOrEqual(4.5)
   })
 
+  // The rank and "popular" badges keep a dark text in both themes: their yellow does not change.
+  it('texte lisible sur le jaune des badges', () => {
+    expect(contrastRatio(color('on-badge'), color('badge'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  // Icons and the large "+1" / "−1" drawn on a status colour: graphics and large text, 3:1.
+  it.each(statuses)('contenu lisible sur le statut %s plein', (status) => {
+    expect(contrastRatio(color('on-ink'), color(`status-${status}`))).toBeGreaterThanOrEqual(3)
+  })
+
   it("pastille d'erreur (crimson à 12 % sur la surface) lisible", () => {
     const background = mixColors(color('crimson'), color('surface'), 0.12)
     expect(contrastRatio(color('crimson'), background)).toBeGreaterThanOrEqual(4.5)

@@ -12,11 +12,7 @@ defineProps<{ state: 'published' | 'archived' }>()
 @use '~/assets/styles/mixins' as *;
 
 .state-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 7px;
-  font-size: 0.75rem;
-  font-weight: 700;
+  @include state-label;
 }
 
 .state-badge--published {

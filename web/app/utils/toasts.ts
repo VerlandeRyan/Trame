@@ -23,6 +23,8 @@ export interface Toast {
   action?: ToastAction
   /** Stays until closed (or removed by whoever showed it): the information lasts. */
   isSticky?: boolean
+  /** Closes when the page changes, like a toast with a button: it is about that page. */
+  isPageBound?: boolean
 }
 
 /** Most announcements shown at once; the oldest ones give way. */
@@ -47,12 +49,17 @@ export function removeToast(toasts: Toast[], id: number): Toast[] {
   return toasts.filter((each) => each.id !== id)
 }
 
-/** Removes the toasts that offer a button: its action belongs to the page that showed it. */
-export function removeActionToasts(toasts: Toast[]): Toast[] {
-  return toasts.some((each) => each.action) ? toasts.filter((each) => !each.action) : toasts
+/** A toast that belongs to the page that showed it: so does the action of its button. */
+function isPageToast(toast: Toast): boolean {
+  return Boolean(toast.action || toast.isPageBound)
 }
 
-/** Delay before a banner or toast of this tone hides itself; the countdown bar lasts as long. */
+/** Removes the toasts of the page being left; the same list when there is none. */
+export function removePageToasts(toasts: Toast[]): Toast[] {
+  return toasts.some(isPageToast) ? toasts.filter((each) => !isPageToast(each)) : toasts
+}
+
+/** Delay before a toast of this tone hides itself; the countdown bar lasts as long. */
 export function autoDismissDelay(tone: ToastTone): number {
   return tone === 'error' ? LONG_DISMISS_MS : AUTO_DISMISS_MS
 }

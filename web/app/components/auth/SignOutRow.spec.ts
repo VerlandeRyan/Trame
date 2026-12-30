@@ -54,11 +54,11 @@ describe('AuthSignOutRow', () => {
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/'))
     expect(loggedOut).toBe(1)
     expect(useState('auth').value).toEqual({ status: 'anonymous' })
-    expect(useAuthNotice().value).toEqual({
-      key: 'auth.signedOut',
-      tone: 'success',
-      keepOnce: true,
-    })
+    await vi.waitFor(() =>
+      expect(useToasts().toasts.value).toContainEqual(
+        expect.objectContaining({ messageKey: 'auth.signedOut', tone: 'success' }),
+      ),
+    )
   })
 
   it('le dit et reste connecté quand la déconnexion échoue', async () => {
@@ -68,7 +68,9 @@ describe('AuthSignOutRow', () => {
     await wrapper.get('[data-testid="confirm-accept"]').trigger('click')
 
     await vi.waitFor(() =>
-      expect(useAuthNotice().value).toEqual({ key: 'auth.signOutFailed', tone: 'error' }),
+      expect(useToasts().toasts.value).toContainEqual(
+        expect.objectContaining({ messageKey: 'auth.signOutFailed', tone: 'error' }),
+      ),
     )
     expect(useState('auth').value).toMatchObject({ status: 'authenticated' })
   })

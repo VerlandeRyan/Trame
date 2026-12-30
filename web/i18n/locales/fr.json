@@ -210,8 +210,7 @@
     "openConfirm": "Fenêtre de confirmation",
     "showToast": "Annonce d'erreur",
     "showSuccessToast": "Annonce de réussite",
-    "showInfoToast": "Annonce d'information",
-    "showNotice": "Bandeau de connexion"
+    "showInfoToast": "Annonce d'information"
   },
   "form": {
     "requiredLegend": "champ obligatoire"
