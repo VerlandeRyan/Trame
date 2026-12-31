@@ -72,7 +72,8 @@ export interface WorkSummary {
   /** Sorted codes of the formats (`format` category). */
   formats: string[];
   coverPath: string | null;
-  mainAuthor: string | null;
+  /** Names of the authors, most important role first. */
+  authors: string[];
 }
 
 /** One page of search results with the total number of matches. */

@@ -45,7 +45,9 @@ const workSummary = z.strictObject({
   status: workStatus,
   formats: z.array(z.string()).describe('Codes des formats, triés.'),
   coverPath: z.string().nullable(),
-  mainAuthor: z.string().nullable(),
+  authors: z
+    .array(z.string())
+    .describe('Noms des auteurs, du rôle principal au secondaire, une fois par personne.'),
 }) satisfies z.ZodType<WorkSummary>;
 
 /** A page of the catalogue list. */

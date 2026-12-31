@@ -3,6 +3,7 @@
 import { COVER_SIZES, type CoverSize } from '~/utils/cover'
 import type { LibraryStatus } from '~/utils/library'
 import type { ListUnit, ListView } from '~/utils/reading-list'
+import { parseSearchQuery, resetFilters, setFilterValues, toggleFilter } from '~/utils/search'
 import { RETRY_HINT_KEY } from '~/utils/write-errors'
 
 definePageMeta({ middleware: 'component-gallery' })
@@ -19,7 +20,7 @@ const sampleSummary = {
   status: 'ongoing' as const,
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: 'Autrice Inventée',
+  authors: ['Autrice Inventée'],
 }
 const sampleFeatured = [1, 2].map((id) => ({
   ...sampleSummary,
@@ -141,6 +142,20 @@ const typeOptions = computed(() =>
     label: t(`workType.${type}`),
   })),
 )
+const sampleFacets = {
+  format: [
+    { code: 'manga', count: 7 },
+    { code: 'webtoon', count: 3 },
+  ],
+  genre: [{ code: 'fantasy', count: 4 }],
+  status: [{ code: 'ongoing', count: 6 }],
+  originalLanguage: [{ code: 'fr', count: 9 }],
+  type: [
+    { code: 'series', count: 8 },
+    { code: 'oneshot', count: 2 },
+  ],
+}
+const sampleSearch = ref(parseSearchQuery({ type: 'series' }))
 const activeTab = ref('all')
 const tabs = computed(() => [
   { id: 'all', label: t('gallery.tabAll'), count: 53 },
@@ -182,6 +197,7 @@ const tabs = computed(() => [
         <UiButton variant="primary" disabled>{{ t('admin.save') }}</UiButton>
         <UiChip>{{ t('workType.series') }}</UiChip>
         <UiChip>{{ t('workType.oneshot') }}</UiChip>
+        <p data-testid="gallery-language-tag"><WorkLanguageTag language="en" />Hollow Tide</p>
         <LayoutThemeButton />
       </div>
     </section>
@@ -204,6 +220,19 @@ const tabs = computed(() => [
         />
       </div>
       <UiPagination :page="3" :pages="12" :link-for="() => '#'" />
+      <SearchFilterBar
+        :facets="sampleFacets"
+        :filters="sampleSearch.filters"
+        @change="(key, values) => (sampleSearch = setFilterValues(sampleSearch, key, values))"
+        @clear="sampleSearch = resetFilters(sampleSearch)"
+      />
+      <UiPanel>
+        <SearchFilters
+          :facets="sampleFacets"
+          :filters="sampleSearch.filters"
+          @toggle="(key, code) => (sampleSearch = toggleFilter(sampleSearch, key, code))"
+        />
+      </UiPanel>
     </section>
 
     <section class="gallery__section">
@@ -337,7 +366,7 @@ const tabs = computed(() => [
 
     <section class="gallery__section" data-testid="gallery-skeletons">
       <h2>{{ t('gallery.skeletons') }}</h2>
-      <UiPanel><SearchResultSkeleton /></UiPanel>
+      <UiPanel><WorkCardSkeleton /></UiPanel>
       <UiPanel class="gallery__skeleton-rows"><ListRowSkeleton /></UiPanel>
       <div class="gallery__skeleton-grid">
         <ListGridItemSkeleton v-for="slot in 3" :key="slot" />

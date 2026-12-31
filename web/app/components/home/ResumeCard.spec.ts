@@ -24,7 +24,7 @@ function listed(entry: Partial<LibraryEntry> = {}, totals: Partial<ListedEntry['
       status: 'ongoing',
       formats: ['webtoon'],
       coverPath: null,
-      mainAuthor: 'Autrice Inventée',
+      authors: ['Autrice Inventée'],
       chapters: null,
       volumes: null,
       ...totals,

@@ -8,19 +8,21 @@ import {
   type TextPart,
   type WorkPage,
 } from '~/utils/search'
-import { coverUrl, workSlug } from '~/utils/work'
+import { authorLine, coverUrl, workSlug } from '~/utils/work'
 
 /** Pause after the last keystroke before suggestions are requested. */
 const DEBOUNCE_MS = 200
 
 /**
  * Search box with suggestions, an ARIA combobox: focus stays in the field, the active suggestion
- * is announced. `hero`: large home field, with its own help text.
+ * is announced. `hero`: large home field, with its own help text; `tall`: the catalogue's, 54 px.
  */
-const props = withDefaults(defineProps<{ variant?: 'header' | 'hero'; placeholder?: string }>(), {
-  variant: 'header',
-  placeholder: undefined,
-})
+const props = withDefaults(
+  defineProps<{ variant?: 'header' | 'hero'; tall?: boolean; placeholder?: string }>(),
+  { variant: 'header', tall: false, placeholder: undefined },
+)
+/** `clear`: the reader emptied the search (cross, or an empty field submitted). */
+const emit = defineEmits<{ clear: [] }>()
 
 const { t, te, locale } = useI18n()
 const localePath = useLocalePath()
@@ -83,12 +85,16 @@ function resultsPath() {
   return { path: localePath('/search'), query: { q: normalizeQuery(query.value) } }
 }
 
-/** "Manga · Author A", the typed words marked in the author's name. */
+/** "Manga · Author A", the typed words marked in the authors' names. */
 function summaryParts(work: WorkPage['items'][number]): TextPart[] {
   const formats = work.formats.map((code) => translatedCode(t, te, 'genre', code)).join(' · ')
-  if (!work.mainAuthor) return [{ text: formats, isHit: false }]
+  /** True when the typed words start a word of the name. */
+  const isSearched = (name: string) =>
+    splitByQueryHits(name, answeredText.value).some((part) => part.isHit)
+  const authors = authorLine(work.authors, t('work.collective'), isSearched)
+  if (!authors) return [{ text: formats, isHit: false }]
   const lead = formats ? [{ text: `${formats} · `, isHit: false }] : []
-  return [...lead, ...splitByQueryHits(work.mainAuthor, answeredText.value)]
+  return [...lead, ...splitByQueryHits(authors, answeredText.value)]
 }
 
 /** Requests the suggestions for the text and opens them, unless a newer request started. */
@@ -177,7 +183,9 @@ async function submit() {
     await navigateTo(workPath(work.id, work.title))
     return
   }
-  if (normalizeQuery(query.value).length >= MIN_QUERY_LENGTH) await navigateTo(resultsPath())
+  const text = normalizeQuery(query.value)
+  if (text.length >= MIN_QUERY_LENGTH) await navigateTo(resultsPath())
+  else if (text === '') emit('clear')
 }
 
 /** Closes the suggestions on a press outside the box. */
@@ -192,6 +200,7 @@ function clear() {
   query.value = ''
   onInput()
   input.value?.focus()
+  emit('clear')
 }
 
 onMounted(() => document.addEventListener('pointerdown', onPointerDown))
@@ -210,9 +219,18 @@ watch(
 </script>
 
 <template>
-  <div ref="root" class="search-box" :class="`search-box--${props.variant}`">
+  <div
+    ref="root"
+    class="search-box"
+    :class="[`search-box--${props.variant}`, props.tall && 'search-box--tall']"
+  >
     <form class="search-box__form" role="search" @submit.prevent="submit">
-      <Icon name="tabler:search" size="16" aria-hidden="true" class="search-box__icon" />
+      <Icon
+        name="tabler:search"
+        :size="props.tall ? 20 : 16"
+        aria-hidden="true"
+        class="search-box__icon"
+      />
       <label :for="inputId" class="search-box__label">{{ t('search.label') }}</label>
       <input
         :id="inputId"
@@ -300,12 +318,7 @@ watch(
           <WorkCover :url="coverUrl(work.coverPath)" size="xs" />
           <span class="search-box__text">
             <span class="search-box__title">
-              <template v-if="work.originalLanguage !== locale">
-                <span class="search-box__language" :title="t('search.originalLanguage')">
-                  {{ work.originalLanguage.toUpperCase() }}
-                </span>
-                <span class="sr-only"> : </span>
-              </template>
+              <WorkLanguageTag :language="work.originalLanguage" />
               <!-- `v-text`: no space may slip between the pieces of a word. -->
               <template
                 v-for="(part, position) in splitByQueryHits(work.title, answeredText)"
@@ -451,6 +464,18 @@ watch(
   }
 }
 
+.search-box--hero.search-box--tall {
+  .search-box__icon {
+    left: 12px;
+  }
+
+  .search-box__input {
+    height: 54px;
+    padding-left: 40px;
+    font-size: 1.05rem;
+  }
+}
+
 // Room for the cross, only while it is shown (the placeholder keeps its full width otherwise).
 .search-box__input--filled {
   padding-right: 44px;
@@ -536,18 +561,6 @@ watch(
 .search-box__text {
   display: grid;
   min-width: 0;
-}
-
-.search-box__language {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 6px;
-  border-radius: var(--radius-tag);
-  background: var(--sunk);
-  box-shadow: var(--outline);
-  color: var(--ink-2);
-  font-size: 0.7rem;
-  font-weight: 750;
 }
 
 .search-box__title,

@@ -58,11 +58,26 @@ describe('galerie de composants', () => {
 
     expect(section.get('h2').text()).toBe('Squelettes de chargement')
     expect(section.find('[data-testid="home-skeleton"]').exists()).toBe(true)
-    // Search result, list row and three grid covers, then the featured work and 6 + 8 + 3 shelf covers.
+    // Catalogue card, list row and three grid covers, then the featured work and 6 + 8 + 3 shelf covers.
     expect(section.findAll('.skeleton--cover')).toHaveLength(5 + 1 + 17)
     expect(section.find('[data-testid="admin-rows-skeleton"]').exists()).toBe(true)
     expect(section.findAll('[aria-hidden="true"]').length).toBeGreaterThan(0)
     expect(section.find('a, button').exists()).toBe(false)
+  })
+
+  it('présente les filtres du catalogue : les menus et ceux de la feuille', async () => {
+    const wrapper = await mountSuspended(ComponentsPage)
+    const section = wrapper.get('[data-testid="gallery-choices"]')
+
+    expect(section.find('[data-testid="menu-format"]').exists()).toBe(true)
+    expect(section.get('[data-testid="filter-type-series"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+
+    await section.get('[data-testid="filter-type-oneshot"]').trigger('click')
+    expect(section.get('[data-testid="filter-type-oneshot"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
   })
 
   it('montre un bouton par statut de lecture', async () => {

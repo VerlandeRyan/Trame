@@ -45,16 +45,15 @@
     "session": "Session"
   },
   "search": {
-    "title": "Search",
     "titleWithQuery": "Search: {query}",
+    "cataloguePlaceholder": "A title, an author, a publisher",
+    "works": "works | work | works",
     "label": "Search for a work",
     "suggestions": "Suggestions",
     "noSuggestion": "No work matches “{query}”.",
     "originalLanguage": "Original language",
     "suggestionCount": "{count} suggestion | {count} suggestions",
     "seeAll": "See the result | See all {count} results",
-    "resultCount": "{count} result for “{query}” | {count} results for “{query}”",
-    "resultCountFiltered": "{count} result | {count} results",
     "sortLabel": "Sort by",
     "sort": {
       "relevance": "Relevance",
@@ -63,24 +62,19 @@
     },
     "collapseAll": "Collapse all",
     "expandAll": "Expand all",
-    "selectedCount": "{count} selected | {count} selected",
-    "add": "Add",
     "addTo": "Add “{title}” to my list",
     "noResultTitle": "This work isn't on Trame yet",
     "noResultText": "Check the spelling, or try another title, author or publisher name. You can also propose this work to the catalogue.",
-    "noResultFor": "No results for “{query}”",
     "noResultFilters": "No results with these filters",
-    "proposeSignIn": "Sign in to propose this work",
     "approximate": "No work contains every word: showing works that contain at least one.",
     "loadError": "Search is unavailable right now. Try again in a moment.",
     "retry": "Try again",
     "filters": "Filters",
-    "filtersCount": "Filters ({count})",
-    "filterGenres": "Filter genres",
-    "showOthers": "Show {count} more",
-    "showFewer": "Show fewer",
-    "reset": "Reset",
+    "filterGenres": "Find a genre",
+    "noGenre": "No genre found",
+    "clearFilters": "Clear",
     "viewResults": "View {count} result | View {count} results",
+    "viewWorks": "View {count} works | View {count} work | View {count} works",
     "removeFilter": "Remove filter {label}",
     "removeQuery": "Remove search {query}",
     "close": "Close",
@@ -92,7 +86,7 @@
       "type": "Type",
       "format": "Format",
       "genre": "Genre",
-      "status": "Publication status",
+      "status": "Publication",
       "originalLanguage": "Original language"
     }
   },
@@ -290,6 +284,7 @@
     "other": "Other links"
   },
   "work": {
+    "collective": "Various authors",
     "seo": {
       "fallback": "{title} on Trame: details, authors and related works."
     },

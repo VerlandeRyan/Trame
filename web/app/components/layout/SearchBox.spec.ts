@@ -22,7 +22,7 @@ const suggestion = (id: number, title: string) => ({
   status: 'ongoing',
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: 'Auteur A',
+  authors: ['Auteur A'],
 })
 
 beforeEach(() => {
@@ -53,6 +53,16 @@ async function typeInto(wrapper: Awaited<ReturnType<typeof mountSuspended>>, tex
 }
 
 describe('LayoutSearchBox', () => {
+  it('prend la hauteur du champ du catalogue à la demande', async () => {
+    const wrapper = await mountSuspended(LayoutSearchBox, {
+      props: { variant: 'hero', tall: true },
+    })
+
+    expect(wrapper.classes()).toEqual(
+      expect.arrayContaining(['search-box--hero', 'search-box--tall']),
+    )
+  })
+
   it('ne cherche pas avant 2 caractères', async () => {
     const wrapper = await mountSuspended(LayoutSearchBox)
 
@@ -74,6 +84,23 @@ describe('LayoutSearchBox', () => {
     expect(first.get('.search-box__title').text()).toBe('Étoile Vagabonde')
   })
 
+  it('nomme l’auteur cherché à la place de « Collectif »', async () => {
+    answer = {
+      items: [
+        { ...suggestion(1, 'Anthologie'), authors: ['Auteur A', 'Auteur B', 'Zoé Coloriste'] },
+      ],
+      total: 1,
+    }
+    const wrapper = await mountSuspended(LayoutSearchBox)
+
+    await typeInto(wrapper, 'zoé')
+    await vi.waitFor(() => expect(wrapper.findAll('[role="option"]')).toHaveLength(2))
+
+    const option = wrapper.findAll('[role="option"]')[0]!
+    expect(option.text()).toContain('Zoé Coloriste')
+    expect(option.text()).not.toContain('Collectif')
+  })
+
   it('donne la langue originale quand elle diffère de celle de l’interface', async () => {
     answer = {
       items: [{ ...suggestion(1, 'Étoile Lointaine'), originalLanguage: 'ko' }],
@@ -84,8 +111,8 @@ describe('LayoutSearchBox', () => {
     await typeInto(wrapper, 'étoile')
     await vi.waitFor(() => expect(wrapper.findAll('[role="option"]')).toHaveLength(2))
 
-    expect(wrapper.get('.search-box__language').text()).toBe('KO')
-    expect(wrapper.get('.search-box__language').attributes('title')).toBe('Langue originale')
+    expect(wrapper.get('.language-tag').text()).toBe('KO')
+    expect(wrapper.get('.language-tag').attributes('title')).toBe('Langue originale')
   })
 
   it('annonce des résultats approchants au-dessus de la liste', async () => {
@@ -194,6 +221,15 @@ describe('LayoutSearchBox', () => {
     wrapper.unmount()
   })
 
+  it('prévient la page quand la croix vide le champ', async () => {
+    const wrapper = await mountSuspended(LayoutSearchBox)
+    await typeInto(wrapper, 'étoile')
+
+    await wrapper.get('[data-testid="search-clear"]').trigger('click')
+
+    expect(wrapper.emitted('clear')).toHaveLength(1)
+  })
+
   it('navigue au clavier et ouvre la fiche de la suggestion active avec Entrée', async () => {
     const wrapper = await mountSuspended(LayoutSearchBox)
     await typeInto(wrapper, 'étoile')
@@ -289,6 +325,15 @@ describe('LayoutSearchBox', () => {
 
     expect(requests).toHaveLength(0)
     expect(wrapper.get('input').attributes('aria-expanded')).toBe('false')
+  })
+
+  it('signale aussi une recherche vidée au clavier puis validée', async () => {
+    const wrapper = await mountSuspended(LayoutSearchBox, { route: '/search?q=tit' })
+
+    await typeInto(wrapper, '')
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.emitted('clear')).toHaveLength(1)
   })
 
   it("reprend la recherche de l'URL et se referme au clic extérieur", async () => {

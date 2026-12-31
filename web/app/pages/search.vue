@@ -9,6 +9,7 @@ import {
   parseSearchQuery,
   resetFilters,
   SEARCH_SORTS,
+  setFilterValues,
   toApiQuery,
   toRouteQuery,
   toggleFilter,
@@ -20,7 +21,7 @@ import {
   type WorkPage,
 } from '~/utils/search'
 
-/** Results page: the address carries the search, the filters, the sort and the page. */
+/** Catalogue page: the address carries the search, the filters, the sort and the page. */
 definePageMeta({ topBar: false })
 
 const route = useRoute()
@@ -39,8 +40,6 @@ interface SearchData {
   facets: WorkFacets
   /** Reader's status of these works, read with them so both appear together; `null` if that failed. */
   listed: number[] | null
-  /** Text of these results (the heading follows the displayed list). */
-  query: string
 }
 
 /** Identifier of the current search: address and language. */
@@ -79,7 +78,7 @@ async function loadSearch(): Promise<SearchData> {
     loadListed(works),
   ])
   if (searchKey() !== requested) return loadSearch()
-  return { works, facets: finalFacets, listed, query: activeQuery(current) }
+  return { works, facets: finalFacets, listed }
 }
 
 // The language is in the key and in the sources: changing language recreates the page, whereas
@@ -99,34 +98,33 @@ const { listed, isSignedIn, isListLoaded, add } = useResultLibrary({
 // noindex: a results page has no content of its own; search engines index the work pages.
 useSeoMeta({
   title: () =>
-    query.value === '' ? t('search.title') : t('search.titleWithQuery', { query: query.value }),
+    query.value === '' ? t('nav.catalogue') : t('search.titleWithQuery', { query: query.value }),
   robots: 'noindex, follow',
 })
 
-/** Goes to a search state; filter, sort and reset replace the history entry, so "Back" leaves the search. */
-async function navigateToSearch(
-  next: SearchState,
-  options: { replace?: boolean } = {},
-): Promise<void> {
-  await navigateTo(
-    { path: localePath('/search'), query: toRouteQuery(next) },
-    { replace: options.replace },
-  )
+/** Applies new criteria in place of the history entry, so "Back" leaves the search. */
+async function refine(next: SearchState): Promise<void> {
+  await navigateTo({ path: localePath('/search'), query: toRouteQuery(next) }, { replace: true })
+}
+
+/** The cross of the search field also drops the searched text. */
+function onFieldCleared() {
+  if (state.value.q !== '') return refine(clearQuery(state.value))
 }
 
 const loading = computed(() => status.value === 'pending')
-// A new search, filter, sort, page or language: placeholders stand in for the results (the heading
-// keeps the previous count). A retry of the same search keeps the results in place.
+// A new search, filter, sort, page or language: placeholders stand in for the results (the count
+// keeps its previous value). A retry of the same search keeps the results in place.
 const isReplacingResults = useIsLoadingNewQuery(status, computed(searchKey), SKELETON_DELAY_MS)
 /** One placeholder per result shown before the reload. */
-const skeletonRows = computed(() =>
+const skeletonCards = computed(() =>
   skeletonCount(data.value?.works.items.length ?? 0, SKELETON_MAX_ROWS, SKELETON_ROWS),
 )
-const resultsPanel = ref<{ $el: HTMLElement } | null>(null)
-const resultsMinHeight = useKeepHeightWhileLoading(resultsPanel, isReplacingResults)
+const resultsList = ref<HTMLElement | null>(null)
+const resultsMinHeight = useKeepHeightWhileLoading(resultsList, isReplacingResults)
 
 const filtersOpen = ref(false)
-const sheetFilters = ref<{ allOpen: boolean; setAll: (open: boolean) => void } | null>(null)
+const sheetFilters = useTemplateRef('sheetFilters')
 
 // The sheet only exists on mobile: it closes when switching to desktop.
 let desktopQuery: MediaQueryList | undefined
@@ -153,8 +151,7 @@ watch(
       loaded.works.total > 0 &&
       loaded.works.items.length === 0 &&
       state.value.page > pages.value
-    if (beyondLastPage)
-      void navigateToSearch({ ...state.value, page: pages.value }, { replace: true })
+    if (beyondLastPage) void refine({ ...state.value, page: pages.value })
   },
   { immediate: true },
 )
@@ -176,7 +173,7 @@ const sortOptions = computed(() =>
 
 /** Applies a new sort. */
 function onSortChange(value: string) {
-  return navigateToSearch(changeSort(state.value, value as SearchSort), { replace: true })
+  return refine(changeSort(state.value, value as SearchSort))
 }
 
 /** Address of a results page. */
@@ -184,28 +181,25 @@ function linkFor(page: number) {
   return { path: localePath('/search'), query: toRouteQuery({ ...state.value, page }) }
 }
 
-// The heading follows the displayed list, not the address (which changes before results arrive).
-const heading = computed(() => {
-  const shown = data.value?.query ?? ''
-  if (total.value === 0) {
-    return shown === '' ? t('search.noResultFilters') : t('search.noResultFor', { query: shown })
-  }
-  return shown === ''
-    ? t('search.resultCountFiltered', total.value)
-    : t('search.resultCount', { count: total.value, query: shown }, total.value)
-})
-
-const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0)
+/** Nothing to filter and no filter to remove: no menus and no « Filters » button. */
+const hasFilters = computed(() => total.value > 0 || chips.value.length > 0)
 </script>
 
 <template>
   <div class="search-page">
-    <LayoutSearchBox />
+    <h1 class="search-page__title">{{ t('nav.catalogue') }}</h1>
+    <LayoutSearchBox
+      variant="hero"
+      tall
+      class="search-page__find"
+      :placeholder="t('search.cataloguePlaceholder')"
+      @clear="onFieldCleared"
+    />
 
     <UiStatePanel
       v-if="error"
       tone="error"
-      :title="t('search.title')"
+      :title="t('errorPage.title')"
       :text="t('search.loadError')"
     >
       <UiButton variant="primary" data-testid="search-retry" @click="refresh()">
@@ -214,143 +208,129 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
     </UiStatePanel>
 
     <template v-else-if="data">
-      <div class="search-page__layout" :class="{ 'search-page__layout--single': !hasFilterColumn }">
-        <aside v-if="hasFilterColumn" class="search-page__filters">
-          <SearchFilters
-            :facets="data.facets"
-            :filters="state.filters"
-            @toggle="
-              (key, code) => navigateToSearch(toggleFilter(state, key, code), { replace: true })
-            "
-            @reset="navigateToSearch(resetFilters(state), { replace: true })"
-          />
-        </aside>
+      <!-- From 768 px: the menus and the chips of what is chosen. -->
+      <div class="search-page__desktop-filters">
+        <SearchFilterBar
+          v-if="hasFilters"
+          class="search-page__menus"
+          :facets="data.facets"
+          :filters="state.filters"
+          @change="(key, values) => refine(setFilterValues(state, key, values))"
+          @clear="refine(resetFilters(state))"
+        />
+        <ul v-if="query !== '' || chips.length > 0" class="search-page__chips">
+          <li v-if="query !== ''" class="search-page__query-chip">
+            <Icon name="tabler:search" size="14" aria-hidden="true" />
+            <span class="search-page__chip-label">{{ query }}</span>
+            <button
+              type="button"
+              class="search-page__query-remove"
+              :aria-label="t('search.removeQuery', { query })"
+              @click="refine(clearQuery(state))"
+            >
+              <Icon name="tabler:x" size="14" aria-hidden="true" />
+            </button>
+          </li>
+          <li v-for="chip in chips" :key="`${chip.key}-${chip.code}`" class="search-page__chip">
+            <span class="search-page__chip-label">{{ labelOf(chip.key, chip.code) }}</span>
+            <button
+              type="button"
+              class="search-page__chip-remove"
+              :aria-label="t('search.removeFilter', { label: labelOf(chip.key, chip.code) })"
+              @click="refine(toggleFilter(state, chip.key, chip.code))"
+            >
+              <Icon name="tabler:x" size="14" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+      </div>
 
-        <section class="search-page__results" :aria-busy="loading">
-          <header class="search-page__head">
-            <!-- Only the number of results is announced to screen readers. -->
-            <h1 class="search-page__count" aria-live="polite" data-testid="search-count">
-              {{ heading }}
-            </h1>
-          </header>
-          <UiRule class="search-page__rule" />
-          <p
-            v-if="data.works.approximate"
-            class="search-page__approximate"
-            data-testid="search-approximate"
+      <section class="search-page__results" :aria-busy="loading">
+        <!-- One row from 768 px (count, sort); two on a phone ('Filters' and sort, then count). -->
+        <div class="search-page__toolbar">
+          <button
+            v-if="hasFilters"
+            type="button"
+            class="search-page__filters-button"
+            :class="{ 'search-page__filters-button--set': chips.length > 0 }"
+            @click="filtersOpen = true"
           >
-            {{ t('search.approximate') }}
+            <Icon name="tabler:filter-2" size="18" aria-hidden="true" />
+            {{ t('search.filters') }}
+            <span v-if="chips.length > 0" class="search-page__filters-count">
+              {{ chips.length }}
+            </span>
+          </button>
+          <p class="search-page__count" aria-live="polite" data-testid="search-count">
+            <b>{{ total }}</b> {{ t('search.works', total) }}
           </p>
+          <UiSelect
+            class="search-page__sort"
+            boxed
+            :model-value="state.sort"
+            :options="sortOptions"
+            :label="t('search.sortLabel')"
+            trigger-test-id="search-sort"
+            @update:model-value="onSortChange"
+          />
+        </div>
+        <p
+          v-if="data.works.approximate"
+          class="search-page__approximate"
+          data-testid="search-approximate"
+        >
+          {{ t('search.approximate') }}
+        </p>
 
-          <ul v-if="query !== '' || chips.length > 0" class="search-page__filterbar">
-            <li v-if="query !== ''" class="search-page__query-chip">
-              <Icon name="tabler:search" size="14" aria-hidden="true" />
-              <span class="search-page__chip-label">{{ query }}</span>
-              <button
-                type="button"
-                class="search-page__query-remove"
-                :aria-label="t('search.removeQuery', { query })"
-                @click="navigateToSearch(clearQuery(state), { replace: true })"
-              >
-                <Icon name="tabler:x" size="12" aria-hidden="true" />
-              </button>
-            </li>
-            <li v-for="chip in chips" :key="`${chip.key}-${chip.code}`" class="search-page__chip">
-              <span class="search-page__chip-label">{{ labelOf(chip.key, chip.code) }}</span>
-              <button
-                type="button"
-                class="search-page__chip-remove"
-                :aria-label="t('search.removeFilter', { label: labelOf(chip.key, chip.code) })"
-                @click="
-                  navigateToSearch(toggleFilter(state, chip.key, chip.code), { replace: true })
-                "
-              >
-                <Icon name="tabler:x" size="12" aria-hidden="true" />
-              </button>
+        <UiStatePanel
+          v-if="!isReplacingResults && total === 0"
+          :title="
+            chips.length > 0 && query === ''
+              ? t('search.noResultFilters')
+              : t('search.noResultTitle')
+          "
+          :text="t('search.noResultText')"
+          data-testid="search-empty"
+        >
+          <!-- Inactive until proposing a work exists. -->
+          <UiButton variant="primary" disabled data-testid="search-propose">
+            {{ t('nav.proposeWork') }}
+          </UiButton>
+        </UiStatePanel>
+
+        <div v-else ref="resultsList" :style="{ minHeight: resultsMinHeight }">
+          <!-- Hidden as a whole: empty list items would still be announced. -->
+          <ul
+            v-if="isReplacingResults"
+            class="search-page__grid"
+            aria-hidden="true"
+            data-testid="search-skeleton"
+          >
+            <li v-for="slot in skeletonCards" :key="slot">
+              <WorkCardSkeleton />
             </li>
           </ul>
-
-          <!-- 'Filters (n)' (mobile) and sort, same size side by side. -->
-          <div v-if="hasFilterColumn" class="search-page__toolbar">
-            <UiButton
-              variant="secondary"
-              size="small"
-              class="search-page__filters-button"
-              @click="filtersOpen = true"
-            >
-              {{
-                chips.length > 0
-                  ? t('search.filtersCount', { count: chips.length })
-                  : t('search.filters')
-              }}
-              <Icon name="tabler:adjustments-horizontal" size="16" aria-hidden="true" />
-            </UiButton>
-            <UiSelect
-              v-if="total > 0"
-              boxed
-              :model-value="state.sort"
-              :options="sortOptions"
-              :label="t('search.sortLabel')"
-              trigger-test-id="search-sort"
-              @update:model-value="onSortChange"
-            />
-          </div>
-
-          <UiStatePanel
-            v-if="!isReplacingResults && total === 0"
-            :title="
-              chips.length > 0 && query === ''
-                ? t('search.noResultFilters')
-                : t('search.noResultTitle')
-            "
-            :text="t('search.noResultText')"
-            class="search-page__empty"
-            data-testid="search-empty"
-          >
-            <!-- Inactive until proposing a work exists. -->
-            <UiButton variant="primary" disabled data-testid="search-propose">
-              {{ t('search.proposeSignIn') }}
-            </UiButton>
-          </UiStatePanel>
-
-          <UiPanel
-            v-else
-            ref="resultsPanel"
-            class="search-page__list"
-            :style="{ minHeight: resultsMinHeight }"
-          >
-            <!-- Hidden as a whole: five empty list items would still be announced. -->
-            <ul
-              v-if="isReplacingResults"
-              class="search-page__items"
-              aria-hidden="true"
-              data-testid="search-skeleton"
-            >
-              <li v-for="slot in skeletonRows" :key="slot">
-                <SearchResultSkeleton />
-              </li>
-            </ul>
-            <ul v-else class="search-page__items">
-              <li v-for="work in data.works.items" :key="work.id">
-                <SearchResultItem
-                  :work="work"
-                  :is-signed-in="isSignedIn"
-                  :is-listed="isSignedIn && listed.has(work.id)"
-                  :is-list-loaded="isListLoaded"
-                  @add="add(work.id)"
-                />
-              </li>
-            </ul>
-          </UiPanel>
-          <UiPagination
-            v-if="total > 0 && !isReplacingResults"
-            class="search-page__pagination"
-            :page="state.page"
-            :pages="pages"
-            :link-for="linkFor"
-          />
-        </section>
-      </div>
+          <ul v-else class="search-page__grid">
+            <li v-for="work in data.works.items" :key="work.id" data-testid="search-result">
+              <!-- No « + » until the list is read: a work already in it is never offered. -->
+              <WorkCard
+                :work="work"
+                :can-add="isListLoaded && !(isSignedIn && listed.has(work.id))"
+                dense
+                show-language
+                @add="add(work.id)"
+              />
+            </li>
+          </ul>
+        </div>
+        <UiPagination
+          v-if="total > 0 && !isReplacingResults"
+          class="search-page__pagination"
+          :page="state.page"
+          :pages="pages"
+          :link-for="linkFor"
+        />
+      </section>
 
       <!-- Mobile filter sheet. -->
       <UiModal
@@ -364,36 +344,33 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
             type="button"
             class="search-page__sheet-collapse link-underlined"
             data-testid="sheet-collapse"
-            @click="sheetFilters?.setAll(!sheetFilters.allOpen)"
+            @click="sheetFilters?.toggleAll()"
           >
-            {{ sheetFilters?.allOpen ? t('search.collapseAll') : t('search.expandAll') }}
+            {{ sheetFilters?.anyOpen === false ? t('search.expandAll') : t('search.collapseAll') }}
           </button>
         </template>
         <SearchFilters
           ref="sheetFilters"
-          sheet
           :facets="data.facets"
           :filters="state.filters"
-          @toggle="
-            (key, code) => navigateToSearch(toggleFilter(state, key, code), { replace: true })
-          "
+          @toggle="(key, code) => refine(toggleFilter(state, key, code))"
         />
         <template #footer>
           <UiButton
             variant="secondary"
-            class="search-page__sheet-reset"
+            class="search-page__sheet-button"
             data-testid="sheet-reset"
-            @click="navigateToSearch(resetFilters(state), { replace: true })"
+            @click="refine(resetFilters(state))"
           >
-            {{ t('search.reset') }}
+            {{ t('search.clearFilters') }}
           </UiButton>
           <UiButton
             variant="primary"
-            class="search-page__sheet-apply"
+            class="search-page__sheet-button"
             data-testid="sheet-apply"
             @click="filtersOpen = false"
           >
-            {{ t('search.viewResults', { count: total }, total) }}
+            {{ t('search.viewWorks', { count: total }, total) }}
           </UiButton>
         </template>
       </UiModal>
@@ -404,122 +381,63 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
 <style scoped lang="scss">
 @use '~/assets/styles/mixins' as *;
 
-.search-page {
-  display: grid;
-  gap: var(--space-4);
+.search-page__title {
+  font-size: var(--title-page);
+  line-height: 1;
 }
 
-.search-page__layout {
-  display: grid;
-  gap: var(--space-4);
+.search-page__find {
+  margin-top: 14px;
+}
 
-  // Without a filter column, the content takes the full width.
-  @media (min-width: 768px) {
-    grid-template-columns: 210px minmax(0, 1fr);
-    align-items: start;
-    gap: 28px;
-
-    &.search-page__layout--single {
-      grid-template-columns: minmax(0, 1fr);
-    }
+// Filters: a sheet on a phone, menus and chips from 768 px.
+.search-page__desktop-filters {
+  @media (max-width: 767px) {
+    display: none;
   }
 }
 
-.search-page__approximate {
-  margin: 0 0 var(--space-3);
-  color: var(--color-ink-soft);
-  font-size: 0.875rem;
+.search-page__menus {
+  margin-top: var(--space-4);
 }
 
-.search-page__pagination {
-  margin-top: 16px;
-}
-
-// Filters: a sheet on mobile, a left column on desktop (it scrolls with the page).
-.search-page__filters {
-  display: none;
-
-  @media (min-width: 768px) {
-    display: block;
-  }
-}
-
-.search-page__results {
-  min-width: 0;
-}
-
-.search-page__count {
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 800;
-
-  @media (min-width: 768px) {
-    font-size: 1.125rem;
-  }
-}
-
-.search-page__rule {
-  --rule-gap: 10px;
-}
-
-.search-page__filterbar {
+.search-page__chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
+  gap: 6px;
+  margin: 10px 0 0;
   padding: 0;
-}
-
-// Like the admin catalogue: 'Filters' on the left, sort on the right (mobile); sort alone on the right (desktop).
-.search-page__toolbar {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-1);
-
-  @media (min-width: 768px) {
-    justify-content: flex-end;
-  }
-}
-
-// Desktop first: the mobile button must never show, even before all styles are loaded.
-// `.search-page__toolbar` is added to win over `UiButton`'s `display`.
-.search-page__toolbar .search-page__filters-button {
-  display: none;
-}
-
-@media (max-width: 767px) {
-  .search-page__toolbar .search-page__filters-button {
-    display: inline-flex;
-    min-height: var(--touch);
-  }
 }
 
 // The search text chip shares the filter chip's look; its own classes keep it out of the
 // filter chips' selectors.
-// 44 px touch area through the pseudo-element.
 .search-page__chip,
 .search-page__query-chip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px 3px 3px 9px;
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--color-chip);
-  color: var(--color-ink);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  line-height: 1.5;
+  gap: var(--space-1);
+  min-height: 34px;
+  padding: 0 6px 0 var(--space-3);
+  border-radius: var(--radius-choice);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.88rem;
+  font-weight: 650;
 }
 
 // Trimmed to the capital height, so the label is centred on the cross whatever the font
-// (browsers without `text-box` keep the usual placement).
-.search-page__chip-label {
+// (browsers without `text-box` keep the usual placement). Not the searched text: the trimmed
+// box would cut its descenders.
+.search-page__chip .search-page__chip-label {
   text-box: trim-both cap alphabetic;
+}
+
+.search-page__query-chip .search-page__chip-label {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 // Only the cross is a button; its gesture area reaches 44 px with a finger only.
@@ -533,44 +451,104 @@ const hasFilterColumn = computed(() => total.value > 0 || chips.value.length > 0
   padding: 0;
 }
 
-.search-page__list {
-  padding: 0;
-}
+.search-page__toolbar {
+  display: grid;
+  grid-template-areas:
+    'filters sort'
+    'count count';
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4) var(--space-2);
+  margin: var(--space-3) 0 14px;
 
-.search-page__items {
-  margin: 0;
-  padding: 0;
-
-  > li + li {
-    border-top: 1px dashed var(--color-rule);
+  @media (min-width: 768px) {
+    grid-template-areas: 'count sort';
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-top: var(--space-4);
   }
 }
 
-.search-page__empty {
-  width: 100%;
-  max-width: 780px;
-  margin: var(--space-6) auto 0;
-}
-
-// 'Collapse all' in the sheet header; 44 px touch area.
-.search-page__sheet-collapse {
+// Phone only, as tall as the sort beside it.
+.search-page__filters-button {
+  grid-area: filters;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   min-height: var(--touch);
-  padding: 0 var(--space-1);
-  border: 0;
-  background: none;
-  color: var(--color-ink-soft);
-  font-size: 0.875rem;
-  font-weight: 700;
-  text-decoration: underline;
+  padding: 0 var(--space-3);
+  font-weight: 600;
   cursor: pointer;
+
+  @include filter-toggle;
+
+  @media (min-width: 768px) {
+    display: none;
+  }
 }
 
-// Sheet footer: 'Reset' 1/3, 'See N results' 2/3.
-.search-page__sheet-reset {
+.search-page__filters-button--set {
+  @include filter-toggle-selected;
+}
+
+.search-page__filters-count {
+  @include muted-on-accent;
+
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-page__count {
+  grid-area: count;
+  font-variant-numeric: tabular-nums;
+
+  b {
+    font-size: 1.05rem;
+    font-weight: 750;
+  }
+}
+
+.search-page__sort {
+  grid-area: sort;
+  justify-self: end;
+}
+
+.search-page__approximate {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.search-page__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 10px;
+  margin: 0;
+  padding: 0;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 28px 18px;
+  }
+}
+
+.search-page__pagination {
+  margin-top: 28px;
+}
+
+// Sheet footer: 'Clear' and 'See N works', the same width.
+.search-page__sheet-button {
   flex: 1;
 }
 
-.search-page__sheet-apply {
-  flex: 2;
+.search-page__sheet-collapse {
+  min-height: var(--touch);
+  margin-right: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
 }
 </style>

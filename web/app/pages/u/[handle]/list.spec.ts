@@ -17,7 +17,7 @@ const WORK: ListedWork = {
   status: 'ongoing',
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: null,
+  authors: [],
   chapters: 86,
   volumes: null,
 }

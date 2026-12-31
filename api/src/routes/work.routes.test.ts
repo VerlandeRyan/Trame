@@ -14,7 +14,7 @@ const app = createApp({ db });
 interface Item {
   id: number;
   title: string;
-  mainAuthor: string | null;
+  authors: string[];
   coverPath: string | null;
 }
 
@@ -87,9 +87,24 @@ describe('GET /api/v1/works', () => {
     expect(byAuthor.body.items).toHaveLength(1);
     expect(byAuthor.body.items[0]).toMatchObject({
       title: 'Les Lanternes de Brume',
-      mainAuthor: 'Mélodie Vasseur',
+      authors: ['Mélodie Vasseur'],
     });
     expect(await titles('?q=marais%20bleu')).toHaveLength(6);
+  });
+
+  it('donne les auteurs par rôle puis par nom, une fois chacun, tous', async () => {
+    const res = await request(app).get('/api/v1/works?pageSize=50');
+    const authorsOf = (title: string) =>
+      (res.body.items as Item[]).find((item) => item.title === title)?.authors;
+
+    expect(authorsOf('Cap sur les Archipels')).toEqual(['Inès Calvet', 'Yanis Roux']);
+    expect(authorsOf('Basalte – Le Recueil des Braises')).toEqual([
+      'Théo Marchand',
+      'Ambre Duval',
+      'Collectif Étincelle',
+      'Noé Lambert',
+      'Yanis Roux',
+    ]);
   });
 
   it('cherche chaque mot séparément : titre, auteur, éditeur, format ou genre', async () => {

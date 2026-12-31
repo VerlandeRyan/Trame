@@ -59,7 +59,7 @@ const summary: WorkSummary = {
   status: 'ongoing',
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: 'Autrice Inventée',
+  authors: ['Autrice Inventée'],
 };
 
 const NO_HOME_WORKS = {

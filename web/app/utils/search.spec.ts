@@ -6,12 +6,15 @@ import {
   filterOptions,
   filterValueLabel,
   normalizeQuery,
-  originalLine,
+  labelledOptions,
   pageItems,
   parseSearchQuery,
   clearQuery,
+  isSearchableFilter,
   splitByQueryHits,
   resetFilters,
+  setFilterValues,
+  FILTER_KEYS,
   toApiQuery,
   toRouteQuery,
   toggleFilter,
@@ -130,8 +133,8 @@ describe('critères et filtres', () => {
   it('liste les filtres actifs dans l’ordre d’affichage', () => {
     const state = parseSearchQuery({ status: 'ongoing', type: 'series' })
     expect(activeFilters(state)).toEqual([
-      { key: 'type', code: 'series' },
       { key: 'status', code: 'ongoing' },
+      { key: 'type', code: 'series' },
     ])
   })
 
@@ -200,6 +203,33 @@ describe('critères et filtres', () => {
   })
 })
 
+describe('valeurs d’un groupe choisies dans son menu', () => {
+  const state = { q: 'tit', page: 3, sort: 'relevance' as const, filters: { type: ['series'] } }
+
+  it('range les groupes : Format, Genre, Publication, Langue originale, Type', () => {
+    expect(FILTER_KEYS).toEqual(['format', 'genre', 'status', 'originalLanguage', 'type'])
+  })
+
+  it('remplace les valeurs du groupe, garde les autres et revient à la page 1', () => {
+    expect(setFilterValues(state, 'format', ['bd', 'manga'])).toEqual({
+      ...state,
+      page: 1,
+      filters: { type: ['series'], format: ['bd', 'manga'] },
+    })
+  })
+
+  it('retire le groupe quand plus rien n’est coché', () => {
+    expect(setFilterValues(state, 'type', []).filters).toEqual({})
+  })
+
+  it('refuse une onzième valeur', () => {
+    const codes = Array.from({ length: 10 }, (_, index) => `genre_${index}`)
+    const full = { ...state, filters: { genre: codes } }
+
+    expect(setFilterValues(full, 'genre', [...codes, 'genre_extra']).filters.genre).toEqual(codes)
+  })
+})
+
 describe('libellés de codes', () => {
   const dictionary: Record<string, string> = { 'genre.manga': 'Manga', 'language.ja': 'Japonais' }
   const translate = (key: string) => dictionary[key] ?? key
@@ -235,25 +265,36 @@ describe('pagination', () => {
   })
 })
 
-describe('originalLine', () => {
-  const translated = { title: 'Marée creuse', originalTitle: 'Hollow Tide', originalLanguage: 'en' }
-  const untranslated = {
-    title: 'Hollow Tide',
-    originalTitle: 'Hollow Tide',
-    originalLanguage: 'en',
-  }
+describe('labelledOptions', () => {
+  const translate = (key: string) => key.split('.').at(-1)!.toUpperCase()
+  const facets = [{ code: 'series', count: 4 }]
 
-  it('donne le titre original et sa langue quand le titre affiché est une traduction', () => {
-    expect(originalLine(translated, 'fr')).toEqual({ language: 'en', title: 'Hollow Tide' })
+  it('donne chaque valeur avec son libellé et son nombre, les choisies comprises', () => {
+    expect(labelledOptions(translate, () => true, 'type', facets, ['oneshot'])).toEqual(
+      [
+        { code: 'series', count: 4, label: 'SERIES' },
+        { code: 'oneshot', count: 0, label: 'ONESHOT' },
+      ].map((option) => ({ ...option, disabled: false })),
+    )
   })
 
-  it('le donne aussi quand le titre affiché est déjà l’original (aucune traduction)', () => {
-    expect(originalLine(untranslated, 'fr')).toEqual({ language: 'en', title: 'Hollow Tide' })
-  })
+  it('désactive les valeurs non choisies d’un groupe plein', () => {
+    const many = Array.from({ length: 11 }, (_, index) => ({ code: `g${index}`, count: 1 }))
+    const selected = many.slice(0, 10).map((facet) => facet.code)
 
-  it('n’affiche rien quand la langue de l’interface est la langue originale', () => {
-    expect(originalLine(untranslated, 'en')).toBeNull()
-    expect(originalLine({ ...translated, originalLanguage: 'fr' }, 'fr')).toBeNull()
+    const options = labelledOptions(translate, () => true, 'genre', many, selected)
+
+    expect(options.filter((option) => option.disabled).map((option) => option.code)).toEqual([
+      'g10',
+    ])
+  })
+})
+
+describe('isSearchableFilter', () => {
+  it('offre une recherche aux genres à partir de sept, à eux seuls', () => {
+    expect(isSearchableFilter('genre', 6)).toBe(false)
+    expect(isSearchableFilter('genre', 7)).toBe(true)
+    expect(isSearchableFilter('format', 7)).toBe(false)
   })
 })
 

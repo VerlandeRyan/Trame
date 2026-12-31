@@ -543,7 +543,7 @@ test('« Ajoutées au catalogue » mène à la recherche triée, Explorer à la 
   await waitForHydration(page)
   await page.getByTestId('explore-format-manga').click()
   await expect(page).toHaveURL(/\/search\?format=manga$/)
-  await expect(page.getByTestId('filter-format-manga').first()).toBeChecked()
+  await expect(page.locator('.search-page__chip')).toHaveText('Manga')
 })
 
 test('la recherche de l’accueil mène aux résultats', async ({ page }) => {
@@ -555,7 +555,7 @@ test('la recherche de l’accueil mène aux résultats', async ({ page }) => {
   await page.getByTestId('search-input').press('Enter')
 
   await expect(page).toHaveURL(/\/search\?q=basalte$/)
-  await expect(page.getByTestId('search-count')).toHaveText('3 résultats pour « basalte »')
+  await expect(page.getByTestId('search-count')).toHaveText('3 œuvres')
 })
 
 test("pas de champ de recherche dans la coque de l'accueil, seul celui de la page", async ({

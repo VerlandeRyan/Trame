@@ -6,12 +6,14 @@ import {
   type FacetCount,
   type SearchSort,
   type WorkSearchParams,
-  type WorkSummary,
 } from '../contract/api'
 import { foldAccents } from './work'
 
 export { SEARCH_SORTS }
 export type { FacetCount, SearchSort, WorkFacets, WorkPage, WorkSummary } from '../contract/api'
+
+/** From this many genres, a filter offers a field to search them. */
+const SEARCHABLE_GENRES_FROM = 7
 
 /** Shortest search text sent to the API. */
 export const MIN_QUERY_LENGTH = 2
@@ -20,13 +22,16 @@ export const PAGE_SIZE = 20
 /** Number of suggestions offered while typing. */
 export const SUGGESTION_COUNT = 3
 
-/** Filter groups of the search: each one is a query parameter of the API (checked by `satisfies`). */
+/**
+ * Filter groups of the search, in the order shown: each one is a query parameter of the API
+ * (checked by `satisfies`).
+ */
 export const FILTER_KEYS = [
-  'type',
   'format',
   'genre',
   'status',
   'originalLanguage',
+  'type',
 ] as const satisfies readonly (keyof WorkSearchParams)[]
 
 export type FilterKey = (typeof FILTER_KEYS)[number]
@@ -188,15 +193,21 @@ export function activeFilters(state: SearchState): { key: FilterKey; code: strin
   return FILTER_KEYS.flatMap((key) => (state.filters[key] ?? []).map((code) => ({ key, code })))
 }
 
-/** Adds the value to the group, or removes it if it was there (10 at most, empty group dropped). */
-export function toggleFilter(state: SearchState, key: FilterKey, code: string): SearchState {
+/** Replaces the values of a group and goes back to the first page; over 10 values, keeps them. */
+export function setFilterValues(state: SearchState, key: FilterKey, values: string[]): SearchState {
   const { [key]: current = [], ...others } = state.filters
-  let values = current.includes(code)
+  const kept = values.length > MAX_FILTER_VALUES ? current : values
+  const filters: SearchFilters = kept.length > 0 ? { ...others, [key]: kept } : others
+  return { ...state, filters, page: 1 }
+}
+
+/** Adds the value to the group, or removes it if it was there. */
+export function toggleFilter(state: SearchState, key: FilterKey, code: string): SearchState {
+  const current = state.filters[key] ?? []
+  const values = current.includes(code)
     ? current.filter((value) => value !== code)
     : [...current, code]
-  if (values.length > MAX_FILTER_VALUES) values = current
-  const filters: SearchFilters = values.length > 0 ? { ...others, [key]: values } : others
-  return { ...state, filters, page: 1 }
+  return setFilterValues(state, key, values)
 }
 
 /** Clears every filter and goes back to the first page. */
@@ -256,6 +267,28 @@ export function filterValueLabel(
   return key === 'originalLanguage' && label === code ? code.toUpperCase() : label
 }
 
+/** The values a filter group offers, each with its label. */
+export function labelledOptions(
+  translate: Translate,
+  hasTranslation: HasTranslation,
+  key: FilterKey,
+  facets: FacetCount[],
+  selected: string[],
+): (FacetCount & { label: string; disabled: boolean })[] {
+  // A full group takes no other value: one chosen then would not be applied.
+  const isFull = selected.length >= MAX_FILTER_VALUES
+  return filterOptions(facets, selected).map((facet) => ({
+    ...facet,
+    label: filterValueLabel(translate, hasTranslation, key, facet.code),
+    disabled: isFull && !selected.includes(facet.code),
+  }))
+}
+
+/** True when a group is long enough to be searched: the genres only. */
+export function isSearchableFilter(key: FilterKey, optionCount: number): boolean {
+  return key === 'genre' && optionCount >= SEARCHABLE_GENRES_FROM
+}
+
 /** An entry of the pagination bar: a page number or a gap ("…"). */
 export type PageItem = number | 'gap'
 
@@ -275,19 +308,4 @@ export function pageItems(current: number, totalPages: number): PageItem[] {
 /** Number of pages for a total, at least one. */
 export function totalPages(total: number, pageSize: number = PAGE_SIZE): number {
   return Math.max(1, Math.ceil(total / pageSize))
-}
-
-/** Original language line ("FR : Some Title") shown when it differs from the interface language. */
-export interface OriginalLine {
-  language: string
-  title: string
-}
-
-/** The original-title line of a work, or `null` when it is already in the interface language. */
-export function originalLine(
-  work: Pick<WorkSummary, 'originalTitle' | 'originalLanguage'>,
-  uiLanguage: string,
-): OriginalLine | null {
-  if (work.originalLanguage === uiLanguage) return null
-  return { language: work.originalLanguage, title: work.originalTitle }
 }

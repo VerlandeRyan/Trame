@@ -19,7 +19,7 @@ const summary = (id: number, title: string) => ({
   status: 'ongoing',
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: 'Autrice Inventée',
+  authors: ['Autrice Inventée'],
 })
 
 // `failing` : points d'accès en panne ; `empty` : l'API n'a aucune donnée pour l'accueil.

@@ -2,11 +2,12 @@
 /**
  * Work card of a row or a grid: cover, title, format, then author. A rated work shows its average
  * on the cover, a popular one its rank and additions; `canAdd` puts a « + » on the cover, to add
- * the work to the reading list.
+ * the work to the reading list. `dense`: smaller text and « + », for a grid. `showLanguage`: for
+ * a work not in the interface's language, its code before the title and the original title under it.
  */
 import { formatRatingAverage, type Popularity } from '~/utils/home'
 import { translatedCode, type WorkSummary } from '~/utils/search'
-import { coverUrl, workSlug } from '~/utils/work'
+import { authorLine, coverUrl, workSlug } from '~/utils/work'
 
 const props = withDefaults(
   defineProps<{
@@ -14,8 +15,10 @@ const props = withDefaults(
     canAdd?: boolean
     /** Place and additions, for a work of the popular row. */
     popularity?: Popularity
+    dense?: boolean
+    showLanguage?: boolean
   }>(),
-  { canAdd: false, popularity: undefined },
+  { canAdd: false, popularity: undefined, dense: false, showLanguage: false },
 )
 defineEmits<{ add: [] }>()
 
@@ -28,6 +31,14 @@ useFocusTitleOnRemoval(() => !props.canAdd, heading)
 const formats = computed(() =>
   props.work.formats.map((code) => translatedCode(t, te, 'genre', code)).join(', '),
 )
+const authors = computed(() => authorLine(props.work.authors, t('work.collective')))
+// A work without a translated title keeps its own: it is not written twice.
+const showsOriginalTitle = computed(
+  () =>
+    props.showLanguage &&
+    props.work.originalLanguage !== locale.value &&
+    props.work.originalTitle !== props.work.title,
+)
 /** "9,1/10", or `null` for a work without a rating. */
 const score = computed(() =>
   props.work.ratingAverage === undefined
@@ -37,7 +48,7 @@ const score = computed(() =>
 </script>
 
 <template>
-  <article class="work-card">
+  <article class="work-card" :class="{ 'work-card--dense': dense }">
     <div class="work-card__visual">
       <!-- The title below is the link for keyboard and screen readers. -->
       <NuxtLink :to="path" tabindex="-1" aria-hidden="true">
@@ -63,10 +74,17 @@ const score = computed(() =>
       </button>
     </div>
     <h3 ref="heading" class="work-card__title">
-      <NuxtLink :to="path" class="work-card__link" :title="work.title">{{ work.title }}</NuxtLink>
+      <NuxtLink :to="path" class="work-card__link" :title="work.title">
+        <WorkLanguageTag v-if="showLanguage" :language="work.originalLanguage" />
+        {{ work.title }}
+      </NuxtLink>
     </h3>
+    <p v-if="showsOriginalTitle" class="work-card__line work-card__original">
+      {{ work.originalLanguage.toUpperCase() }} :
+      <span :lang="work.originalLanguage">{{ work.originalTitle }}</span>
+    </p>
     <p v-if="formats" class="work-card__line">{{ formats }}</p>
-    <p v-if="work.mainAuthor" class="work-card__line">{{ work.mainAuthor }}</p>
+    <p v-if="authors" class="work-card__line">{{ authors }}</p>
     <p
       v-if="popularity"
       class="work-card__additions"
@@ -204,6 +222,10 @@ const score = computed(() =>
   font-size: 0.84rem;
 }
 
+.work-card__original span {
+  font-style: italic;
+}
+
 // Stands out from the two lines above: bolder, in the text's full ink, a little apart.
 .work-card__additions {
   margin-top: var(--space-1);
@@ -213,5 +235,29 @@ const score = computed(() =>
 
 .work-card__additions--recent {
   color: var(--pulse);
+}
+
+// In a grid of three columns on a phone: smaller text, and a 32 px « + » (44 px with a finger).
+.work-card--dense {
+  .work-card__add {
+    right: 6px;
+    bottom: 6px;
+    width: 32px;
+    height: 32px;
+
+    // Only drawn with a finger (`finger-reach`).
+    &::after {
+      inset: -6px;
+    }
+  }
+
+  .work-card__title {
+    margin-top: var(--space-2);
+    font-size: 0.9rem;
+  }
+
+  .work-card__line {
+    font-size: 0.78rem;
+  }
 }
 </style>

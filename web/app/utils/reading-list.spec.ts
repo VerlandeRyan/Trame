@@ -41,7 +41,7 @@ function listed(entryOverrides: Partial<LibraryEntry>, chapters: number | null):
       status: 'ongoing',
       formats: ['manga'],
       coverPath: null,
-      mainAuthor: null,
+      authors: [],
       chapters,
       volumes: 3,
     },

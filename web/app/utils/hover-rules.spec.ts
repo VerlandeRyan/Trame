@@ -63,7 +63,7 @@ describe('rendu plat', () => {
     expect(offenders).toEqual([])
   })
 
-  it.each(['admin/FilterGroup', 'search/FilterGroup', 'ui/MultiSelect'])(
+  it.each(['admin/FilterGroup', 'ui/MultiSelect'])(
     'la case à cocher de %s est la case native teintée',
     (component) => {
       const source = readFileSync(join(appDirectory, `components/${component}.vue`), 'utf8')

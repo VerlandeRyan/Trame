@@ -30,7 +30,7 @@ function listed(id: number, title: string, entry: Partial<LibraryEntry> = {}): L
       status: 'ongoing',
       formats: ['manga'],
       coverPath: null,
-      mainAuthor: null,
+      authors: [],
       chapters: null,
       volumes: null,
     },

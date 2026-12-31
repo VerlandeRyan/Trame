@@ -25,7 +25,7 @@ function listed(id: number, entry: Partial<LibraryEntry> = {}, chapters: number 
       status: 'ongoing',
       formats: ['webtoon'],
       coverPath: null,
-      mainAuthor: 'Autrice Inventée',
+      authors: ['Autrice Inventée'],
       chapters,
       volumes: null,
     },

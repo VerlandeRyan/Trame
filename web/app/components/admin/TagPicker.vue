@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MENU_PREFERRED_HEIGHT_PX } from '~/utils/menu'
-import { foldAccents } from '~/utils/work'
+import { matchesText } from '~/utils/work'
 
 /**
  * Picks several values from a long list: a search field proposes those that remain, and the
@@ -49,12 +49,11 @@ const chosen = computed(() =>
   ),
 )
 /** Options not yet chosen that match the typed text, ignoring accents. */
-const proposals = computed(() => {
-  const needle = foldAccents(text.value.trim())
-  return props.options.filter(
-    (option) => !model.value.includes(option.value) && foldAccents(option.label).includes(needle),
-  )
-})
+const proposals = computed(() =>
+  props.options.filter(
+    (option) => !model.value.includes(option.value) && matchesText(option.label, text.value),
+  ),
+)
 
 /** Adds a value and closes the list. */
 function add(value: string) {

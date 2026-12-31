@@ -17,15 +17,15 @@ Rôles : **Visiteur** (non connecté), **Utilisateur** (connecté via Google), *
 **US-01 — Rechercher une œuvre** (visiteur, utilisateur)
 - La recherche se fait depuis l'accueil et le Catalogue (entrée de navigation présente sur toutes les pages), ainsi que depuis la page introuvable.
 - La recherche porte sur titre (et titres alternatifs), auteur, éditeur/plateforme ; elle est insensible à la casse et aux accents et tolère une faute de frappe légère.
-- Les résultats apparaissent pendant la saisie à partir de 2 caractères, avec couverture, titre, type, auteur principal.
+- Les résultats apparaissent pendant la saisie à partir de 2 caractères, avec couverture, titre, type, auteur (les deux noms pour un duo, « Collectif » à partir de trois).
 - Chaque mot saisi doit correspondre à un titre, un auteur, un éditeur, un format ou un genre (« aube manga » trouve Aube Fictive). Sans résultat complet, les œuvres qui contiennent au moins un mot sont proposées, avec une mention « résultats approchants ».
-- La page de résultats sans texte de recherche liste le catalogue, des plus récemment ajoutées aux plus anciennes.
-- Appuyer sur Entrée (ou « Voir les N résultats ») ouvre la page de résultats : liste paginée par 20, nombre total, filtres Type, Format, Genre, Statut de publication et Langue originale avec le nombre d'œuvres par valeur, tri (pertinence, titre A → Z, plus récentes).
+- La page de résultats, « Catalogue », annonce le nombre d'œuvres qu'il contient ; sans texte de recherche, elle les liste des plus récemment ajoutées aux plus anciennes.
+- Appuyer sur Entrée (ou « Voir les N résultats ») ouvre cette page : grille paginée par 20, nombre total, filtres Format, Genre, Statut de publication, Langue originale et Type avec le nombre d'œuvres par valeur, tri (pertinence, titre A → Z, plus récentes).
 - Un filtre accepte plusieurs valeurs (« en cours » ou « en pause ») ; les valeurs d'un même filtre s'additionnent (OU), sauf les genres où chaque genre choisi doit être présent (ET : « fantasy » et « humour ») ; les filtres entre eux se combinent. Un groupe sans valeur pour la recherche en cours n'est pas affiché.
 - L'URL de la page porte la recherche, les filtres, le tri et la page : elle se partage et n'est pas indexée par les moteurs.
-- Chaque résultat indique la langue d'origine (« FR : titre ») quand elle diffère de la langue de l'interface.
-- Au mobile, les filtres s'ouvrent dans une feuille basse ; « Filtres (n) » reste à droite, les filtres actifs sont des pastilles retirables.
-- Sans résultat : message clair et lien « Proposer cette œuvre » (US-09) ; le lien est inactif tant que US-09 n'existe pas.
+- Chaque résultat indique la langue d'origine (étiquette « EN » devant le titre) quand elle diffère de la langue de l'interface.
+- Au bureau, chaque filtre est un menu, et ce qui est choisi s'affiche en pastilles retirables. Au mobile, les filtres s'ouvrent dans une feuille basse ; le bouton « Filtres » porte le nombre de choix, et la feuille a « Effacer ».
+- Sans résultat : message clair et bouton « Proposer une œuvre » (US-09), inactif tant que US-09 n'existe pas.
 - Les œuvres archivées n'apparaissent jamais.
 
 **US-02 — Consulter une fiche œuvre**

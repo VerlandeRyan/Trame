@@ -51,12 +51,12 @@ const ROLE_RANK_SQL = sql<number>`CASE wc.role ${sql.join(
   sql` `,
 )} END`;
 
-/** Author shown for a work: the most important role, then alphabetical order. */
-const MAIN_AUTHOR = sql<string | null>`(
-  SELECT p.name FROM work_credit wc JOIN person p ON p.id = wc.person_id
+/** Every author of a work, once each: by their most important role, then alphabetical order. */
+const AUTHORS = sql<string[]>`ARRAY(
+  SELECT p.name::text FROM work_credit wc JOIN person p ON p.id = wc.person_id
   WHERE wc.work_id = work.id AND p.deleted_at IS NULL
-  ORDER BY ${ROLE_RANK_SQL}, p.name
-  LIMIT 1
+  GROUP BY p.id, p.name
+  ORDER BY MIN(${ROLE_RANK_SQL}), p.name
 )`;
 
 /** Ignores case and accents; `<%` tolerates a slight typo (trigram index). */
@@ -117,6 +117,6 @@ export function workSummaryColumns(shownTitle: RawBuilder<string>) {
     'work.status',
     FORMATS.as('formats'),
     COVER_PATH.as('coverPath'),
-    MAIN_AUTHOR.as('mainAuthor'),
+    AUTHORS.as('authors'),
   ] as const;
 }

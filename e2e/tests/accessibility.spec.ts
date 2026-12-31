@@ -44,6 +44,16 @@ test("aucune violation d'accessibilité : menu de tri ouvert", async ({ page }) 
   await expectNoViolation(page)
 })
 
+test("aucune violation d'accessibilité : menu de filtre ouvert", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/search?q=basalte&type=series')
+  await waitForHydration(page)
+  await page.getByTestId('menu-type').click()
+  await expect(page.getByTestId('menu-type-series')).toBeVisible()
+
+  await expectNoViolation(page)
+})
+
 test("aucune violation d'accessibilité : feuille de filtres mobile ouverte", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/search?q=basalte&type=series')

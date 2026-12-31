@@ -925,7 +925,8 @@ export interface components {
                 /** @description Codes des formats, triés. */
                 formats: string[];
                 coverPath: string | null;
-                mainAuthor: string | null;
+                /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                authors: string[];
                 /** @description Synopsis dans la langue demandée, sinon dans la langue originale. */
                 synopsis: string | null;
                 /** @description Ajouts à une liste depuis 7 jours (0 si aucun), pour « N lecteurs l’ont ajoutée ». */
@@ -950,7 +951,8 @@ export interface components {
                 /** @description Codes des formats, triés. */
                 formats: string[];
                 coverPath: string | null;
-                mainAuthor: string | null;
+                /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                authors: string[];
                 /** @description Ajouts à une liste sur la période classée. */
                 additions: number;
             }[];
@@ -969,7 +971,8 @@ export interface components {
                 /** @description Codes des formats, triés. */
                 formats: string[];
                 coverPath: string | null;
-                mainAuthor: string | null;
+                /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                authors: string[];
                 ratingCount: number;
                 /** @description Moyenne sur une décimale. */
                 ratingAverage: number;
@@ -1018,7 +1021,8 @@ export interface components {
                     /** @description Codes des formats, triés. */
                     formats: string[];
                     coverPath: string | null;
-                    mainAuthor: string | null;
+                    /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                    authors: string[];
                     /** @description Chapitres publiés, `null` si inconnu. */
                     chapters: number | null;
                     /** @description Tomes publiés, `null` si inconnu. */
@@ -1093,7 +1097,8 @@ export interface components {
                         /** @description Codes des formats, triés. */
                         formats: string[];
                         coverPath: string | null;
-                        mainAuthor: string | null;
+                        /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                        authors: string[];
                     };
                     entry: {
                         status: components["schemas"]["LibraryStatus"];
@@ -1125,7 +1130,8 @@ export interface components {
                         /** @description Codes des formats, triés. */
                         formats: string[];
                         coverPath: string | null;
-                        mainAuthor: string | null;
+                        /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                        authors: string[];
                     };
                     rating: number;
                 }[];
@@ -1237,7 +1243,8 @@ export interface components {
                 /** @description Codes des formats, triés. */
                 formats: string[];
                 coverPath: string | null;
-                mainAuthor: string | null;
+                /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                authors: string[];
             }[];
             page: number;
             pageSize: number;

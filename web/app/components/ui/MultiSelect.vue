@@ -1,17 +1,23 @@
 <script setup lang="ts">
 /**
- * Multiple-choice filter: a framed button that opens a panel of checkboxes. The frame sets it
- * apart from the sort (`UiSelect`, flat text); no selection means "all".
+ * Multiple-choice filter: a framed button that opens a panel of checkboxes. The button says what
+ * is chosen (`emptyLabel`, "All", when nothing is: no selection means "all"); with a `null`
+ * `emptyLabel` it keeps the name of the filter and counts the choices.
  */
 import { MENU_PREFERRED_HEIGHT_PX, MENU_ROW_HEIGHT_PX } from '~/utils/menu'
+import { matchesText } from '~/utils/work'
 
 const props = defineProps<{
-  options: { value: string; label: string }[]
+  /** `count`: works of the value, shown at the end of its row. `disabled`: cannot be ticked. */
+  options: { value: string; label: string; count?: number; disabled?: boolean }[]
   /** Name of the filter ("Type"). */
   label: string
-  /** Button text when nothing is ticked ("All"). */
-  emptyLabel: string
-  clearLabel: string
+  /** Button text when nothing is ticked ("All"); `null` for a button that counts the choices. */
+  emptyLabel: string | null
+  /** Text of the button that unticks all; none without it. */
+  clearLabel?: string
+  /** Adds a field that narrows the values. */
+  searchLabel?: string
   triggerTestId?: string
 }>()
 const model = defineModel<string[]>({ required: true })
@@ -40,6 +46,15 @@ function toggle() {
   isOpen.value = !isOpen.value
 }
 
+const isCounting = computed(() => props.emptyLabel === null)
+
+const typed = ref('')
+/** Options matching the typed text; all of them without a search field. */
+const shownOptions = computed(() => {
+  if (!props.searchLabel || typed.value === '') return props.options
+  return props.options.filter((option) => matchesText(option.label, typed.value))
+})
+
 /** Label of the first selected option. */
 const firstLabel = computed(
   () => props.options.find((option) => option.value === model.value[0])?.label ?? '',
@@ -62,7 +77,7 @@ const clear = () => {
 </script>
 
 <template>
-  <div ref="root" class="multi-select">
+  <div ref="root" class="multi-select" :class="{ 'multi-select--counting': isCounting }">
     <button
       ref="trigger"
       type="button"
@@ -74,10 +89,15 @@ const clear = () => {
       @click="toggle"
     >
       <span class="multi-select__label">{{ label }}</span>
-      <span class="multi-select__value">{{ summary }}</span>
-      <span v-if="extraCount > 0" class="multi-select__count" data-testid="multi-select-count">
-        +{{ extraCount }}
-      </span>
+      <template v-if="isCounting">
+        <span v-if="model.length > 0" class="multi-select__chosen">{{ model.length }}</span>
+      </template>
+      <template v-else>
+        <span class="multi-select__value">{{ summary }}</span>
+        <span v-if="extraCount > 0" class="multi-select__count" data-testid="multi-select-count">
+          +{{ extraCount }}
+        </span>
+      </template>
       <Icon name="tabler:chevron-down" size="14" aria-hidden="true" class="multi-select__caret" />
     </button>
 
@@ -89,17 +109,33 @@ const clear = () => {
       :style="{ maxHeight: `${panelHeight}px` }"
       :aria-label="label"
     >
-      <label v-for="option in options" :key="option.value" class="multi-select__option">
+      <UiSearchField
+        v-if="searchLabel"
+        v-model="typed"
+        small
+        class="multi-select__search"
+        :label="searchLabel"
+        :placeholder="searchLabel"
+      />
+      <p v-if="$slots.empty && shownOptions.length === 0" class="multi-select__none" role="status">
+        <slot name="empty" />
+      </p>
+      <label v-for="option in shownOptions" :key="option.value" class="multi-select__option">
         <input
           type="checkbox"
           class="multi-select__checkbox"
           :checked="model.includes(option.value)"
+          :disabled="option.disabled"
           :data-testid="`${triggerTestId ?? 'multi-select'}-${option.value}`"
           @change="toggleOption(option.value)"
         />
         {{ option.label }}
+        <span v-if="option.count !== undefined" class="multi-select__option-count">
+          {{ option.count }}
+        </span>
       </label>
       <button
+        v-if="clearLabel"
         type="button"
         class="multi-select__clear link-underlined"
         :disabled="model.length === 0"
@@ -129,22 +165,64 @@ const clear = () => {
   font-weight: 600;
   cursor: pointer;
 
-  @include filter-button;
-  @include hover-background(var(--sunk));
+  @include filter-toggle;
 }
 
 // A filter that holds a choice.
 .multi-select__trigger--active {
-  @include filter-button-selected;
-  @include hover-background(filled-hover(var(--accent)));
+  @include filter-toggle-selected;
 
   .multi-select__label {
-    color: color-mix(in srgb, var(--on-accent) 75%, transparent);
+    @include muted-on-accent;
   }
 }
 
 .multi-select__label {
   color: var(--ink-3);
+}
+
+// Name and count only: the look of a filter button (40 px, 44 px with a finger).
+.multi-select--counting {
+  font-size: 0.9375rem;
+
+  .multi-select__trigger {
+    @include finger-reach(2px);
+
+    min-height: 40px;
+  }
+
+  .multi-select__label {
+    color: inherit;
+  }
+
+  .multi-select__panel {
+    min-width: max(100%, 230px);
+  }
+}
+
+.multi-select__chosen {
+  @include muted-on-accent;
+
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.multi-select__search {
+  margin-bottom: var(--space-1);
+}
+
+.multi-select__none {
+  margin: 0;
+  padding: var(--space-2) 10px;
+  color: var(--ink-3);
+}
+
+.multi-select__option-count {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .multi-select__value {
@@ -170,6 +248,8 @@ const clear = () => {
 
   inset: calc(100% + var(--space-1)) auto auto 0;
   min-width: 100%;
+  // The panel is a `fieldset`: the menu shadow draws its edge, not the browser's border.
+  border: 0;
   overflow-x: hidden;
 
   @include menu-open-animation;
@@ -197,6 +277,12 @@ const clear = () => {
 
 .multi-select__checkbox {
   @include checkbox;
+}
+
+// The limit is reached: the value can no longer be ticked.
+.multi-select__option:has(:disabled) {
+  color: var(--ink-3);
+  cursor: default;
 }
 
 .multi-select__clear {

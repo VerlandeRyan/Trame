@@ -6,7 +6,7 @@
 import { incrementUnit } from '~/utils/home'
 import { unitProgress, type ListedEntry } from '~/utils/reading-list'
 import { counterKey } from '~/utils/units'
-import { coverUrl, workSlug } from '~/utils/work'
+import { authorLine, coverUrl, workSlug } from '~/utils/work'
 
 const props = defineProps<{ item: ListedEntry }>()
 defineEmits<{ addOne: [] }>()
@@ -17,6 +17,7 @@ const localePath = useLocalePath()
 const path = computed(() =>
   localePath(`/work/${workSlug(props.item.work.id, props.item.work.title)}`),
 )
+const authors = computed(() => authorLine(props.item.work.authors, t('work.collective')))
 /** The counter the +1 moves: chapters, or volumes for a work followed by volumes only. */
 const unit = computed(() => incrementUnit(props.item.entry))
 const progress = computed(() => unitProgress(props.item, unit.value))
@@ -50,7 +51,7 @@ const addOneLabel = computed(() =>
       <h3 class="resume-card__title">
         <NuxtLink :to="path" class="resume-card__link">{{ item.work.title }}</NuxtLink>
       </h3>
-      <p v-if="item.work.mainAuthor" class="resume-card__author">{{ item.work.mainAuthor }}</p>
+      <p v-if="authors" class="resume-card__author">{{ authors }}</p>
       <p class="resume-card__count" data-testid="continue-reading-progress">
         {{ progress.read }} <small>{{ unitLabel }}</small>
       </p>

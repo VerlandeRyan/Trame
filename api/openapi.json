@@ -6237,11 +6237,12 @@
                     "null"
                   ]
                 },
-                "mainAuthor": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                "authors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Noms des auteurs, du rôle principal au secondaire, une fois par personne."
                 },
                 "synopsis": {
                   "description": "Synopsis dans la langue demandée, sinon dans la langue originale.",
@@ -6270,7 +6271,7 @@
                 "status",
                 "formats",
                 "coverPath",
-                "mainAuthor",
+                "authors",
                 "synopsis",
                 "recentAdditions",
                 "isPopular"
@@ -6332,11 +6333,12 @@
                     "null"
                   ]
                 },
-                "mainAuthor": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                "authors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Noms des auteurs, du rôle principal au secondaire, une fois par personne."
                 },
                 "additions": {
                   "type": "integer",
@@ -6354,7 +6356,7 @@
                 "status",
                 "formats",
                 "coverPath",
-                "mainAuthor",
+                "authors",
                 "additions"
               ],
               "additionalProperties": false
@@ -6411,11 +6413,12 @@
                     "null"
                   ]
                 },
-                "mainAuthor": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                "authors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Noms des auteurs, du rôle principal au secondaire, une fois par personne."
                 },
                 "ratingCount": {
                   "type": "integer",
@@ -6436,7 +6439,7 @@
                 "status",
                 "formats",
                 "coverPath",
-                "mainAuthor",
+                "authors",
                 "ratingCount",
                 "ratingAverage"
               ],
@@ -6617,11 +6620,12 @@
                         "null"
                       ]
                     },
-                    "mainAuthor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                    "authors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Noms des auteurs, du rôle principal au secondaire, une fois par personne."
                     },
                     "chapters": {
                       "anyOf": [
@@ -6659,7 +6663,7 @@
                     "status",
                     "formats",
                     "coverPath",
-                    "mainAuthor",
+                    "authors",
                     "chapters",
                     "volumes"
                   ],
@@ -6921,11 +6925,12 @@
                                 "null"
                               ]
                             },
-                            "mainAuthor": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
+                            "authors": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "Noms des auteurs, du rôle principal au secondaire, une fois par personne."
                             }
                           },
                           "required": [
@@ -6937,7 +6942,7 @@
                             "status",
                             "formats",
                             "coverPath",
-                            "mainAuthor"
+                            "authors"
                           ],
                           "additionalProperties": false
                         },
@@ -7055,11 +7060,12 @@
                                 "null"
                               ]
                             },
-                            "mainAuthor": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
+                            "authors": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "Noms des auteurs, du rôle principal au secondaire, une fois par personne."
                             }
                           },
                           "required": [
@@ -7071,7 +7077,7 @@
                             "status",
                             "formats",
                             "coverPath",
-                            "mainAuthor"
+                            "authors"
                           ],
                           "additionalProperties": false
                         },
@@ -7625,11 +7631,12 @@
                     "null"
                   ]
                 },
-                "mainAuthor": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                "authors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Noms des auteurs, du rôle principal au secondaire, une fois par personne."
                 }
               },
               "required": [
@@ -7641,7 +7648,7 @@
                 "status",
                 "formats",
                 "coverPath",
-                "mainAuthor"
+                "authors"
               ],
               "additionalProperties": false
             }

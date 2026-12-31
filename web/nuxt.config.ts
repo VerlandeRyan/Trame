@@ -14,6 +14,7 @@ export default defineNuxtConfig({
   css: [
     '@fontsource/big-shoulders-display/latin-700',
     '@fontsource-variable/sofia-sans/wght',
+    '@fontsource-variable/sofia-sans/wght-italic',
     '~/assets/styles/main.scss',
   ],
 

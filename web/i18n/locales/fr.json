@@ -45,16 +45,15 @@
     "session": "Session"
   },
   "search": {
-    "title": "Recherche",
     "titleWithQuery": "Recherche : {query}",
+    "cataloguePlaceholder": "Un titre, un auteur, un éditeur",
+    "works": "œuvre | œuvre | œuvres",
     "label": "Rechercher une œuvre",
     "suggestions": "Suggestions",
     "noSuggestion": "Aucune œuvre ne correspond à « {query} ».",
     "originalLanguage": "Langue originale",
     "suggestionCount": "{count} suggestion | {count} suggestions",
     "seeAll": "Voir le résultat | Voir les {count} résultats",
-    "resultCount": "{count} résultat pour « {query} » | {count} résultats pour « {query} »",
-    "resultCountFiltered": "{count} résultat | {count} résultats",
     "sortLabel": "Trier par",
     "sort": {
       "relevance": "Pertinence",
@@ -63,24 +62,19 @@
     },
     "collapseAll": "Tout replier",
     "expandAll": "Tout déplier",
-    "selectedCount": "{count} choix | {count} choix",
-    "add": "Ajouter",
     "addTo": "Ajouter « {title} » à ma liste",
     "noResultTitle": "Cette œuvre n'est pas encore dans Trame",
     "noResultText": "Vérifie l'orthographe, ou essaie un autre titre, un nom d'auteur ou d'éditeur. Tu peux aussi proposer cette œuvre au catalogue.",
-    "noResultFor": "Aucun résultat pour « {query} »",
     "noResultFilters": "Aucun résultat avec ces filtres",
-    "proposeSignIn": "Se connecter pour proposer cette œuvre",
     "approximate": "Aucune œuvre ne contient tous les mots : voici celles qui en contiennent au moins un.",
     "loadError": "La recherche est indisponible pour le moment. Réessaie dans un instant.",
     "retry": "Réessayer",
     "filters": "Filtres",
-    "filtersCount": "Filtres ({count})",
-    "filterGenres": "Filtrer les genres",
-    "showOthers": "Voir les {count} autres",
-    "showFewer": "Voir moins",
-    "reset": "Réinitialiser",
+    "filterGenres": "Chercher un genre",
+    "noGenre": "Aucun genre trouvé",
+    "clearFilters": "Effacer",
     "viewResults": "Voir {count} résultat | Voir {count} résultats",
+    "viewWorks": "Voir {count} œuvre | Voir {count} œuvre | Voir {count} œuvres",
     "removeFilter": "Retirer le filtre {label}",
     "removeQuery": "Retirer la recherche {query}",
     "close": "Fermer",
@@ -92,7 +86,7 @@
       "type": "Type",
       "format": "Format",
       "genre": "Genre",
-      "status": "Statut de publication",
+      "status": "Publication",
       "originalLanguage": "Langue originale"
     }
   },
@@ -294,6 +288,7 @@
     "other": "Autres liens"
   },
   "work": {
+    "collective": "Collectif",
     "seo": {
       "fallback": "Fiche de {title} sur Trame : informations, auteurs et œuvres liées."
     },

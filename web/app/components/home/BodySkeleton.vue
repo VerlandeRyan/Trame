@@ -46,10 +46,7 @@ const rows = computed(() =>
       </div>
       <ul class="row-skeleton__list">
         <li v-for="work in count" :key="work" class="row-skeleton__item">
-          <UiSkeleton shape="cover" class="row-skeleton__cover" />
-          <UiSkeleton class="row-skeleton__title" />
-          <UiSkeleton class="row-skeleton__line" />
-          <UiSkeleton class="row-skeleton__line" />
+          <WorkCardSkeleton />
         </li>
       </ul>
     </section>
@@ -202,22 +199,5 @@ const rows = computed(() =>
 
 .row-skeleton__item {
   min-width: 0;
-}
-
-.row-skeleton__cover {
-  width: 100%;
-}
-
-// Title on one line, then the format and the author.
-.row-skeleton__title {
-  width: 85%;
-  height: 0.9rem;
-  margin-top: 12px;
-}
-
-.row-skeleton__line {
-  width: 55%;
-  height: 0.75rem;
-  margin-top: 6px;
 }
 </style>

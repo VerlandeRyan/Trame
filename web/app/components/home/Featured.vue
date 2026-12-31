@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { circularIndex, swipeDirection, type FeaturedWork } from '~/utils/home'
 import { translatedCode } from '~/utils/search'
-import { coverUrl, workSlug } from '~/utils/work'
+import { authorLine, coverUrl, workSlug } from '~/utils/work'
 
 /** How far and how tilted the new cover swings in. */
 const SLIDE_SHIFT_PX = 40
@@ -85,7 +85,7 @@ const descriptionLine = computed(() => {
   if (!current) return ''
   const formats = current.formats.map((code) => translatedCode(t, te, 'genre', code))
   return [
-    current.mainAuthor,
+    authorLine(current.authors, t('work.collective')),
     t(`workType.${current.type}`),
     ...formats,
     t(`workStatus.${current.status}`),

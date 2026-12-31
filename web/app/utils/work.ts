@@ -31,6 +31,29 @@ export function foldAccents(text: string): string {
     .toLowerCase()
 }
 
+/** Whether the label contains the typed text, ignoring case, accents and outer spaces. */
+export const matchesText = (label: string, typed: string): boolean =>
+  foldAccents(label).includes(foldAccents(typed.trim()))
+
+/** Most authors named in a summary. */
+const MAX_NAMED_AUTHORS = 2
+
+/**
+ * Author line of a summary: one name, both of a pair, `collective` beyond; `null` without any.
+ * Among more than two, the one or two the reader searched (`isSearched`) are named instead.
+ */
+export function authorLine(
+  authors: string[],
+  collective: string,
+  isSearched: (name: string) => boolean = () => false,
+): string | null {
+  if (authors.length === 0) return null
+  if (authors.length <= MAX_NAMED_AUTHORS) return authors.join(', ')
+  const searched = authors.filter(isSearched)
+  const isNamed = searched.length > 0 && searched.length <= MAX_NAMED_AUTHORS
+  return isNamed ? searched.join(', ') : collective
+}
+
 /** Text to URL slug: lowercase, no accents, dashes. */
 export function slugify(text: string): string {
   const dashed = foldAccents(text).replace(/[^a-z0-9]+/g, '-')

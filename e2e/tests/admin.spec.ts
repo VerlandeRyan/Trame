@@ -110,10 +110,10 @@ test('un administrateur crée une personne, un éditeur et une œuvre qui les ci
   const found = await context.request.get(`/api/v1/works?q=${encodeURIComponent(WORK)}`)
   const [work] = (await found.json()).items as {
     id: number
-    mainAuthor: string | null
+    authors: string[]
     originalLanguage: string
   }[]
-  expect(work?.mainAuthor).toBe(PERSON)
+  expect(work?.authors).toEqual([PERSON])
   expect(work?.originalLanguage).toBe('de')
 })
 
@@ -239,6 +239,8 @@ test('les filtres et le tri de la liste des œuvres se combinent', async ({ page
 
   await page.goto(`/admin/catalogue?q=${author}&sort=title_desc`)
   await expect(rows).toHaveCount(1)
+  // Avant l'hydratation, la saisie serait perdue.
+  await waitForHydration(page)
   await page.getByTestId('admin-search').fill('')
   // La recherche s'applique après une pause : on l'attend, sinon elle écrase le filtre coché ensuite.
   await expect(page).not.toHaveURL(/q=/)
@@ -256,6 +258,20 @@ test('les filtres et le tri de la liste des œuvres se combinent', async ({ page
   }
   await expect(page).not.toHaveURL(/type=/)
   await expect.poll(() => rows.count()).toBeGreaterThan(1)
+})
+
+test('mobile : la feuille propose « Tout replier » tant qu’un groupe est ouvert', async ({
+  page,
+  context,
+}) => {
+  await signInAsAdmin(context)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/admin/catalogue')
+  await waitForHydration(page)
+  await page.getByTestId('filters-open').click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: /^Type/ }).click()
+  await expect(sheet.getByTestId('filters-sheet-collapse')).toHaveText('Tout replier')
 })
 
 test('« Brouillons d’abord » est le tri par défaut, absent parmi les fiches publiées', async ({

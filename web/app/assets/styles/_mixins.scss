@@ -37,6 +37,22 @@
   color: var(--on-accent);
 }
 
+// A filter button at rest, then with its hover once it holds a choice.
+@mixin filter-toggle {
+  @include filter-button;
+  @include hover-background(var(--sunk));
+}
+
+@mixin filter-toggle-selected {
+  @include filter-button-selected;
+  @include hover-background(filled-hover(var(--accent)));
+}
+
+// Secondary text on a selected filter button: its name or its count.
+@mixin muted-on-accent {
+  color: color-mix(in srgb, var(--on-accent) 75%, transparent);
+}
+
 // Floating list of a choice menu; the caller places it and sets its width.
 @mixin choice-menu-panel {
   position: absolute;
@@ -364,33 +380,6 @@
   @include on-hover {
     background: $background;
     box-shadow: $overflow;
-  }
-}
-
-// Box of a search result: `SearchResultItem` and its loading placeholder share it, so the page
-// does not move when the results arrive.
-@mixin result-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-
-  @media (min-width: 768px) {
-    gap: 14px;
-  }
-}
-
-// Footprint of the "Add" button of a result, and of the placeholder that holds its place.
-@mixin result-action-size {
-  width: 44px;
-  min-height: 36px;
-
-  @media (min-width: 768px) {
-    width: 92px;
-  }
-
-  @media (pointer: coarse) {
-    min-height: var(--touch);
   }
 }
 

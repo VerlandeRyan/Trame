@@ -16,7 +16,7 @@ const work = (
   status: 'ongoing',
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: 'Autrice Inventée',
+  authors: ['Autrice Inventée'],
   synopsis,
   recentAdditions: id === 1 ? 1 : 5,
   isPopular: id !== 1,

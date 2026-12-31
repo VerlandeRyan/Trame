@@ -44,7 +44,7 @@ const summary: WorkSummary = {
   status: 'ongoing',
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: 'Autrice Inventée',
+  authors: ['Autrice Inventée'],
 };
 
 const LIST_INPUT: ListEntriesInput = { sort: 'updated', page: 1, pageSize: 50 };

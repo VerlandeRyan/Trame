@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Modal built on the native dialog (focus, Escape and inert background handled by the browser).
- * `placement="bottom"`: bottom sheet, the `footer` slot stays visible under the scrolling content.
+ * `placement="bottom"`: bottom sheet with a grip, coming up from below; the `footer` slot stays
+ * visible under the scrolling content.
  * `plain`: invitation window, without a rule under the title.
  */
 withDefaults(
@@ -37,6 +38,7 @@ watch(open, (isOpen) => {
     @close="open = false"
     @click="onDialogClick"
   >
+    <div v-if="placement === 'bottom'" class="modal__grip" aria-hidden="true" />
     <header class="modal__head">
       <h2 class="modal__title">{{ title }}</h2>
       <div v-if="$slots.actions" class="modal__actions"><slot name="actions" /></div>
@@ -76,12 +78,16 @@ watch(open, (isOpen) => {
   border-radius: 24px 24px 0 0;
   box-shadow: var(--sheet-shadow);
 
+  // It comes up as the choice menus do.
   &[open] {
     display: flex;
     flex-direction: column;
+
+    @include menu-open-animation($above: true);
   }
 
   .modal__head {
+    padding-top: var(--space-1);
     border-bottom: 0;
   }
 
@@ -125,6 +131,27 @@ watch(open, (isOpen) => {
   .modal__body {
     padding: 8px 24px 22px;
   }
+}
+
+// Padding, not margin: a press beside the bar must not reach the dialog, which would close it.
+.modal__grip {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  padding: var(--space-3) 0 2px;
+
+  &::before {
+    content: '';
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+}
+
+// The cross of a plain sheet sits lower, clear of the grip.
+.modal--plain.modal--bottom .modal__head {
+  padding-top: var(--space-2);
 }
 
 .modal__head {

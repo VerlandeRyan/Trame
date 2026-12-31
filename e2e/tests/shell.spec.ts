@@ -109,6 +109,14 @@ test('bureau visiteur : menu latéral et carte de connexion, sans barre d’ongl
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
+test('bureau : le menu latéral reste en place quand la page défile', async ({ page }) => {
+  await open(page, '/search', { width: 1280, height: 400 })
+  await page.evaluate(() => window.scrollTo(0, 300))
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+
+  expect((await sideMenu(page).boundingBox())!.y).toBe(0)
+})
+
 test('bureau visiteur : le menu des langues s’ouvre vers le haut et se ferme avec Échap', async ({
   page,
 }) => {

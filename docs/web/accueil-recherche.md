@@ -2,29 +2,32 @@
 
 Comportement côté front (Nuxt) des écrans `/`, `/search` et de la page d'erreur. Le « quoi » fonctionnel est dans les [spécifications](../specifications-fonctionnelles.md) (US-01, US-15). Règles de conception générales (survol, zones de clic, animations) : [conventions §12](../conventions-projet.md). Composants : [composants.md](composants.md).
 
-## Recherche (#21, maquettes 03/04, US-01)
+## Catalogue et recherche (US-01)
 - `layout/SearchBox` : combobox ARIA (suggestions dès 2 caractères après 200 ms, 3 lignes + « Voir les N résultats », flèches/Entrée/Échap, clic extérieur ; une erreur d'API ferme le menu sans message) sur l'accueil, la 404 et la page `/search`. La coque n'en a pas : le Catalogue est toujours à un geste.
-- Une suggestion : couverture `xs`, titre, puis « Format · Auteur ». Les mots tapés sont en gras (début de mot, casse et accents ignorés, `splitByQueryHits`), le code de la langue originale précède le titre quand elle diffère de celle de l'interface. Sans résultat, le panneau dit « Aucune œuvre ne correspond à « x ». » (annoncé, sans option) ; des résultats approchants sont signalés au-dessus de la liste.
+- Une suggestion : couverture `xs`, titre, puis « Format · Auteur » (à partir de trois auteurs, « Collectif », sauf si la saisie en désigne un ou deux : ils sont nommés). Les mots tapés sont en gras (début de mot, casse et accents ignorés, `splitByQueryHits`), le code de la langue originale précède le titre quand elle diffère de celle de l'interface. Sans résultat, le panneau dit « Aucune œuvre ne correspond à « x ». » (annoncé, sans option) ; des résultats approchants sont signalés au-dessus de la liste.
 
 ### Page `/search` (`pages/search.vue`)
 - L'**URL est la source de vérité** (`q`, `type`, `format`, `genre`, `status`, `originalLanguage`, `page`) ; valeurs invalides ignorées (`parseSearchQuery`), **plusieurs valeurs par groupe** (liste séparée par des virgules dans l'URL ; OU dans un groupe sauf les genres en ET, ET entre groupes), changer un filtre revient à la page 1.
 - Deux appels : `GET /works` (liste) et `GET /works/facets` (compteurs, hors `lang` et `page`).
-- `search/Filters` (état ouvert/fermé par groupe, lien « Tout replier / Tout déplier ») + `search/FilterGroup` (bouton à chevron à gauche, pastille du nombre de choix, groupe masqué s'il n'a aucune valeur ; Type, Format, Genre dépliés).
-- Feuille basse `UiModal placement="bottom"` au mobile (maquette 04 : pied « Réinitialiser » + « Voir N résultats », `Filters sheet`).
-- `ui/Pagination` par liens, `search/ResultItem`.
+- En-tête : « Catalogue », puis le champ `layout/SearchBox` (`variant="hero"`, `tall` : 54 px) : sa croix, ou Entrée sur un champ vidé, retire aussi le texte cherché et garde les filtres.
+- Filtres, dans l'ordre Format, Genre, Publication, Langue originale, Type (`FILTER_KEYS`) ; un groupe sans valeur n'est pas affiché :
+  - à partir de 768 px, `search/FilterBar` : un menu `ui/MultiSelect` par groupe, avec le nombre d'œuvres par valeur (champ « Chercher un genre » à partir de 7 genres, « Aucun genre trouvé » si rien ne correspond), puis « Effacer » ; les choix sont rappelés en pastilles, au libellé non cliquable ;
+  - au mobile, le bouton « Filtres » (avec le nombre de choix) ouvre une feuille basse `UiModal placement="bottom"` : `search/Filters` et `search/FilterGroup` (groupes repliables, Format et Genre ouverts d'abord ainsi que ceux qui ont un choix, « Tout replier » / « Tout déplier » en tête ; boutons à bascule, désactivés au-delà de 10 choix ; un groupe replié dit ce qui est choisi ; champ « Chercher un genre » à partir de 7 genres), pied « Effacer » et « Voir N œuvres ». La feuille se ferme au passage en largeur bureau.
+- Résultats : « N œuvres » et le tri, puis une grille de `work/Card` (`dense`, `show-language`) sur trois colonnes au mobile, à colonnes d'au moins 150 px à partir de 768 px ; `ui/Pagination` par liens.
 - **Accueil, changement de langue ou de session** : la page n'est pas recréée, elle relit ses blocs en place. `home/BodySkeleton` remplace alors l'œuvre à la une et les rayons (après 150 ms), `.home__body` porte `aria-busy`. Pour un membre, `ContinueReading` (`isLoading`) remplace ses cartes par des cartes squelettes dans la même boîte (titre et lien restent réels). Les textes de l'en-tête viennent des clés de traduction : ils changent sans chargement.
-- **Rechargement** (filtre, tri, page, nouvelle recherche) : la zone des résultats (`aria-busy`) montre un `search/ResultSkeleton` par résultat affiché avant le rechargement (20 au plus, 5 si la liste était vide) à la place de la liste, à l'emprise d'un résultat ; le titre garde le décompte précédent jusqu'à l'arrivée des données. Le premier affichage est rendu côté serveur : pas de squelette.
-- Le texte cherché (2 caractères au moins) a sa propre pastille, loupe comprise, avant celles des filtres : sa croix retire le texte et garde les filtres (le tri « Pertinence » repasse à « Ajoutées récemment »). Elle ne compte pas dans « Filtres (n) ». « Réinitialiser » garde le texte.
-- Au mobile, « Filtres (n) » est à gauche et le tri à droite, sur une ligne, comme au catalogue admin ; les pastilles des filtres actifs sont au-dessus (le libellé n'est pas cliquable : seule leur croix retire le filtre). Au bureau, le tri seul est à droite.
+- **Rechargement** (filtre, tri, page, nouvelle recherche) : la zone des résultats (`aria-busy`) montre un `work/CardSkeleton` par résultat affiché avant le rechargement (20 au plus, 5 si la liste était vide) à la place de la grille, à l'emprise d'une carte ; le décompte garde sa valeur précédente jusqu'à l'arrivée des données. Le premier affichage est rendu côté serveur : pas de squelette.
+- Le texte cherché (2 caractères au moins) a sa propre pastille, loupe comprise, avant celles des filtres : sa croix retire le texte et garde les filtres (le tri « Pertinence » repasse à « Ajoutées récemment »). Elle ne compte pas dans le nombre de « Filtres ». « Effacer » garde le texte.
+- Au mobile, « Filtres » est à gauche et le tri à droite, sur une ligne et à la même hauteur, sans pastilles ; au bureau, le décompte est à gauche et le tri à droite.
 - Tri par `ui/Select` (menu stylé, texte « Trier par Pertinence ▾ » au bureau, « Trier par ▾ » au mobile ; `relevance`, `title`, `recent`) : `sort` dans l'URL seulement s'il diffère de la pertinence, envoyé à la liste mais jamais aux compteurs ; le menu de suggestions se rouvre au clic ou au focus du champ.
 - Page en `noindex`.
-- « Proposer cette œuvre » (US-09) est visible mais inactif.
-- **Ajout à la liste** : chaque ligne porte « Ajouter + » (le « + » seul sous 768 px).
-  - Œuvre absente de la liste : « Ajouter » l'ajoute en « À lire » et le confirme par un toast avec « Annuler ». Œuvre déjà dans la liste : plus aucun bouton (le statut se change sur la fiche ou dans Ma liste). Les étiquettes (« One-shot »…) ne passent jamais sur deux lignes.
-  - Les œuvres de la page déjà dans la liste sont lues en un appel (`GET /me/entries/listed`) avec les résultats, qui s'affichent ensemble (pas de clignotement d'une page à l'autre). Si cette lecture échoue, un connecté voit un emplacement vide et un toast « Réessayer », jamais un « Ajouter » qui écraserait le statut d'une œuvre déjà suivie.
-  - Visiteur : « Ajouter » ouvre la connexion ; au retour sur la recherche, l'œuvre choisie est ajoutée une seule fois (10 minutes), avec le même toast.
+- « Proposer une œuvre » (US-09) est visible mais inactif.
+- **Ajout à la liste** : chaque couverture porte un « + ».
+  - Œuvre absente de la liste : « + » l'ajoute en « À lire » et le confirme par un toast avec « Annuler ». Œuvre déjà dans la liste : plus aucun bouton (le statut se change sur la fiche ou dans Ma liste).
+  - Les œuvres de la page déjà dans la liste sont lues en un appel (`GET /me/entries/listed`) avec les résultats, qui s'affichent ensemble (pas de clignotement d'une page à l'autre). Si cette lecture échoue, un connecté ne voit aucun « + » et reçoit un toast « Réessayer » : jamais un ajout qui écraserait le statut d'une œuvre déjà suivie.
+  - Visiteur : « + » ouvre la connexion ; au retour sur la recherche, l'œuvre choisie est ajoutée une seule fois (10 minutes), avec le même toast.
   - Écriture à effet immédiat (`useResultLibrary`) ; un échec rétablit l'état d'avant et propose « Réessayer ».
 - Logique pure dans `utils/search.ts`.
+- Tests de page : `clearNuxtData()` avant chaque test, les données étant partagées par leur clé.
 
 ## Accueil (US-15)
 `pages/home.vue` (`path: '/'`) charge en parallèle `GET /works/featured`, `/works/popular`, `/works?sort=recent&pageSize=12` et `/works/top-rated` ; **un bloc vide ou dont l'appel échoue est masqué** (`loadOrFallback`), jamais d'erreur affichée.

@@ -12,7 +12,7 @@ const work: WorkSummary = {
   status: 'ongoing',
   formats: ['manga', 'webtoon'],
   coverPath: null,
-  mainAuthor: 'Autrice Inventée',
+  authors: ['Autrice Inventée'],
 }
 
 describe('WorkCard', () => {
@@ -29,6 +29,18 @@ describe('WorkCard', () => {
     ])
   })
 
+  it('nomme un duo, puis dit « Collectif » à partir de trois auteurs', async () => {
+    const duo = await mountSuspended(WorkCard, {
+      props: { work: { ...work, formats: [], authors: ['Autrice A', 'Auteur B'] } },
+    })
+    const group = await mountSuspended(WorkCard, {
+      props: { work: { ...work, formats: [], authors: ['A', 'B', 'C'] } },
+    })
+
+    expect(duo.get('.work-card__line').text()).toBe('Autrice A, Auteur B')
+    expect(group.get('.work-card__line').text()).toBe('Collectif')
+  })
+
   it("transmet l'adresse de la couverture", async () => {
     const wrapper = await mountSuspended(WorkCard, {
       props: { work: { ...work, coverPath: '/covers/c.webp' } },
@@ -39,7 +51,7 @@ describe('WorkCard', () => {
 
   it('n’écrit aucune ligne vide sans format ni auteur', async () => {
     const wrapper = await mountSuspended(WorkCard, {
-      props: { work: { ...work, formats: [], mainAuthor: null } },
+      props: { work: { ...work, formats: [], authors: [] } },
     })
 
     expect(wrapper.find('.work-card__line').exists()).toBe(false)
@@ -52,6 +64,50 @@ describe('WorkCard', () => {
 
     expect(wrapper.get('.work-card__score .sr-only').text()).toBe('Note moyenne : 9,1/10')
     expect(wrapper.text()).not.toContain('notes')
+  })
+
+  it('met la langue originale devant le titre, à la demande, quand elle diffère', async () => {
+    const english = { ...work, originalLanguage: 'en' }
+    const silent = await mountSuspended(WorkCard, { props: { work: english } })
+    const same = await mountSuspended(WorkCard, { props: { work, showLanguage: true } })
+    const wrapper = await mountSuspended(WorkCard, {
+      props: { work: english, showLanguage: true },
+    })
+
+    expect(silent.find('.language-tag').exists()).toBe(false)
+    expect(same.find('.language-tag').exists()).toBe(false)
+    expect(wrapper.get('.language-tag').text()).toBe('EN')
+    expect(wrapper.get('h3 a').text().replace(/\s+/g, ' ')).toBe('EN : Aube Fictive')
+  })
+
+  it('donne sous le titre le titre original d’une œuvre dans une autre langue', async () => {
+    const english = { ...work, originalLanguage: 'en', originalTitle: 'Fictive Dawn' }
+    const silent = await mountSuspended(WorkCard, { props: { work: english } })
+    const same = await mountSuspended(WorkCard, { props: { work, showLanguage: true } })
+    const wrapper = await mountSuspended(WorkCard, {
+      props: { work: english, showLanguage: true },
+    })
+
+    expect(silent.find('.work-card__original').exists()).toBe(false)
+    expect(same.find('.work-card__original').exists()).toBe(false)
+    const line = wrapper.get('.work-card__original')
+    expect(line.text()).toBe('EN : Fictive Dawn')
+    expect(line.get('[lang="en"]').text()).toBe('Fictive Dawn')
+  })
+
+  it('ne répète pas un titre original identique au titre affiché', async () => {
+    const wrapper = await mountSuspended(WorkCard, {
+      props: { work: { ...work, originalLanguage: 'en' }, showLanguage: true },
+    })
+
+    expect(wrapper.find('.work-card__original').exists()).toBe(false)
+    expect(wrapper.get('.language-tag').text()).toBe('EN')
+  })
+
+  it('prend la taille d’une grille à la demande', async () => {
+    const wrapper = await mountSuspended(WorkCard, { props: { work, dense: true } })
+
+    expect(wrapper.get('article').classes()).toContain('work-card--dense')
   })
 
   it('passe le focus au titre quand le « + » qui l’avait disparaît', async () => {

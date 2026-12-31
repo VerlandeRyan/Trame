@@ -11,7 +11,6 @@ const appDirectory = resolve(process.cwd(), 'app')
 const guards: [string, string][] = [
   ['assets/styles/main.scss', '.link-underlined'],
   ['components/layout/Logo.vue', '.layout-logo'],
-  ['components/search/ResultItem.vue', '.result__link'],
 ]
 
 describe('zones tactiles de 44 px', () => {
