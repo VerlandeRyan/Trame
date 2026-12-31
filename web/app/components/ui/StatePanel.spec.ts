@@ -21,6 +21,15 @@ describe('UiStatePanel', () => {
     expect(wrapper.find('button').text()).toBe('Explorer')
   })
 
+  it('rend un titre de niveau 1 quand le panneau est la page entière', async () => {
+    const wrapper = await mountSuspended(UiStatePanel, {
+      props: { title: 'Une erreur est survenue', headingLevel: 1 },
+    })
+
+    expect(wrapper.get('h1').text()).toBe('Une erreur est survenue')
+    expect(wrapper.find('h2').exists()).toBe(false)
+  })
+
   it("n'affiche pas de texte quand il est absent", async () => {
     const wrapper = await mountSuspended(UiStatePanel, { props: { title: 'Rien ici' } })
 

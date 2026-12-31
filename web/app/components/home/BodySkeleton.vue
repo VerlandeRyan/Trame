@@ -1,26 +1,29 @@
 <script setup lang="ts">
 /**
- * Placeholder of the home blocks while they reload: the featured work and two shelves, each drawn
- * only if the previous load had works for it, with one cover per work. A narrow window shows fewer
- * of them, as the real shelf does (the extra ones wrap onto zero-height rows).
+ * Placeholder of the home blocks while they reload: the featured work and the rows, each drawn
+ * only if the previous load had works for it, with one cover per work.
  */
-const props = defineProps<{ featuredCount: number; recentCount: number; topRatedCount: number }>()
+const props = defineProps<{
+  featuredCount: number
+  popularCount: number
+  recentCount: number
+  topRatedCount: number
+}>()
 
-/** Works of each shelf shown before the reload, empty shelves left out. */
-const shelves = computed(() =>
-  [props.recentCount, props.topRatedCount].filter((count) => count > 0),
+/** Works of each row shown before the reload, empty rows left out. */
+const rows = computed(() =>
+  [props.popularCount, props.recentCount, props.topRatedCount].filter((count) => count > 0),
 )
 </script>
 
 <template>
   <div class="home-skeleton" aria-hidden="true" data-testid="home-skeleton">
     <section v-if="featuredCount > 0" class="featured-skeleton">
-      <div class="featured-skeleton__header">
-        <UiSkeleton class="featured-skeleton__heading" />
+      <div class="home-skeleton__head">
+        <UiSkeleton class="home-skeleton__heading" />
       </div>
-      <UiRule />
       <UiPanel class="featured-skeleton__slide">
-        <UiSkeleton shape="cover" size="xl" wide-size="hero" />
+        <UiSkeleton shape="cover" class="featured-skeleton__cover" />
         <div class="featured-skeleton__body">
           <div class="featured-skeleton__head">
             <UiSkeleton class="featured-skeleton__badge" />
@@ -37,15 +40,13 @@ const shelves = computed(() =>
       <UiSkeleton class="featured-skeleton__dots" />
     </section>
 
-    <section v-for="(count, shelf) in shelves" :key="shelf" class="shelf-skeleton">
-      <UiSkeleton class="shelf-skeleton__heading" />
-      <UiRule />
-      <ul class="shelf-skeleton__list">
-        <li v-for="work in count" :key="work" class="shelf-skeleton__item">
-          <UiSkeleton shape="cover" class="shelf-skeleton__cover" />
-          <UiSkeleton class="shelf-skeleton__work" />
-          <UiSkeleton class="shelf-skeleton__work" />
-          <UiSkeleton class="shelf-skeleton__author" />
+    <section v-for="(count, row) in rows" :key="row" class="row-skeleton">
+      <div class="home-skeleton__head">
+        <UiSkeleton class="home-skeleton__heading" />
+      </div>
+      <ul class="row-skeleton__list">
+        <li v-for="work in count" :key="work" class="row-skeleton__item">
+          <WorkCardSkeleton />
         </li>
       </ul>
     </section>
@@ -58,52 +59,64 @@ const shelves = computed(() =>
 // Same gap as `.home__body`, which holds the real blocks.
 .home-skeleton {
   display: grid;
-  gap: 26px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 30px;
+
+  @media (min-width: 1024px) {
+    gap: 44px;
+  }
 }
 
-.featured-skeleton__heading,
-.shelf-skeleton__heading {
+// As `HomeSectionHead`: the title alone below 1024 px, the height of its arrows from there.
+.home-skeleton__head {
+  display: flex;
+  align-items: center;
+  min-height: var(--title-section);
+  margin-bottom: var(--space-3);
+
+  @media (min-width: 1024px) {
+    min-height: 40px;
+  }
+}
+
+.home-skeleton__heading {
   width: 9rem;
   height: 1.0625rem;
 }
 
-// Same panel as `.featured__slide`: the cover next to the text on desktop, on top on mobile.
+// Same panel as `.featured__slide`.
 .featured-skeleton__slide {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-4) var(--space-3);
-  align-items: start;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 14px var(--space-4);
   padding: 14px;
 
-  @media (min-width: 768px) {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
+  @media (min-width: 1024px) {
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: var(--space-6);
+    padding: 18px;
   }
 }
 
-// Same height as the real header, which holds the 30 px arrows.
-.featured-skeleton__header {
-  display: flex;
-  align-items: center;
-  min-height: 30px;
+.featured-skeleton__cover {
+  align-self: start;
+  width: 100%;
 }
 
-// Mobile: the head sits beside the cover, the rest takes the full width below (as in the real
-// slide). Desktop, as `.featured__body`: header on top, button at the bottom of the cover's height.
+// As `.featured__body`: the head beside the cover, the rest below it on mobile.
 .featured-skeleton__body {
   display: contents;
 
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     display: flex;
-    flex: 1;
     flex-direction: column;
-    align-self: stretch;
+    align-items: flex-start;
+    gap: var(--space-3);
     min-width: 0;
   }
 
   > :not(.featured-skeleton__head) {
-    @media (max-width: 767px) {
+    @media (max-width: 1023px) {
       grid-column: 1 / -1;
     }
   }
@@ -111,63 +124,34 @@ const shelves = computed(() =>
 
 .featured-skeleton__head {
   min-width: 0;
-  align-self: start;
-}
-
-.featured-skeleton__readers {
-  width: 15rem;
-  max-width: 100%;
-  height: 0.8125rem;
-  // The bar sits in the middle of the real line (line height 1.5).
-  margin: calc(var(--space-2) + 0.8125rem * 0.25) 0 calc(0.8125rem * 0.25);
-}
-
-// The 14 px dots, in the middle of their 28 px buttons (44 px with a finger), as `.featured__dots`.
-.featured-skeleton__dots {
-  width: 6rem;
-  height: 14px;
-  margin: 10px auto 7px;
-
-  @media (pointer: coarse) {
-    margin: 10px auto 15px;
-  }
 }
 
 // Head: the sizes and margins of `.featured__badge`, `.featured__work` and `.featured__meta`.
 .featured-skeleton__badge {
   width: 6rem;
   height: 1.25rem;
-  margin-bottom: var(--space-2);
 }
 
-// Fixed widths: the head shrinks to its content, which has none here.
 .featured-skeleton__title {
   width: 11rem;
   max-width: 100%;
-  height: 1.3rem;
-
-  @media (min-width: 768px) {
-    height: 1.6rem;
-  }
+  height: 1.5rem;
+  margin-top: var(--space-2);
 }
 
 .featured-skeleton__meta {
   width: 6rem;
-  height: 0.75rem;
-  margin: 4px 0 var(--space-2);
+  height: 0.84rem;
+  margin-top: var(--space-1);
 }
 
-// The three lines reserved by `.featured__synopsis`, with its gap above on desktop.
+// The three lines of `.featured__synopsis`.
 .featured-skeleton__synopsis {
   display: grid;
   align-content: space-evenly;
+  width: 100%;
   min-height: 4.5em;
-  max-width: 420px;
-  font-size: 0.8125rem;
-
-  @media (min-width: 768px) {
-    margin-top: var(--space-6);
-  }
+  max-width: 70ch;
 }
 
 .featured-skeleton__line {
@@ -178,44 +162,42 @@ const shelves = computed(() =>
   }
 }
 
-// As `.featured__open`: below the readers on mobile, at the bottom of the body on desktop.
+.featured-skeleton__readers {
+  width: 15rem;
+  max-width: 100%;
+  height: 0.84rem;
+}
+
 .featured-skeleton__open {
   width: 8rem;
   height: var(--touch);
-  margin-top: var(--space-3);
 
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     margin-top: auto;
   }
 }
 
-.shelf-skeleton__list {
-  @include shelf-tracks;
+// The dots, in the middle of their 28 px buttons (44 px with a finger), as `.featured__dots`.
+.featured-skeleton__dots {
+  width: 6rem;
+  height: 14px;
+  margin: 10px auto 3px;
 }
 
-.shelf-skeleton__item {
+// Same columns as `HomeRow`; the covers past the edge are cut, as they scroll out of sight there.
+.row-skeleton__list {
+  @include home-row-tracks;
+
+  margin-right: calc(-1 * var(--gutter));
+  padding: 4px 0 var(--space-2);
+  overflow: hidden;
+
+  @media (min-width: 1024px) {
+    margin-right: 0;
+  }
+}
+
+.row-skeleton__item {
   min-width: 0;
-}
-
-.shelf-skeleton__cover {
-  width: 100%;
-}
-
-.shelf-skeleton__work {
-  width: 85%;
-  height: 0.8125rem;
-  margin-top: 8px;
-}
-
-.shelf-skeleton__author {
-  width: 55%;
-  height: 0.6875rem;
-  margin-top: 4px;
-}
-
-// The real title often takes two lines, and a rated work adds a pill.
-.shelf-skeleton__work + .shelf-skeleton__work {
-  width: 60%;
-  margin-top: 4px;
 }
 </style>

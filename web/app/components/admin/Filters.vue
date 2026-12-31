@@ -84,7 +84,8 @@ function toggleFilter(name: keyof AdminWorkFilters, value: string) {
 
 const isSheetOpen = ref(false)
 const openGroups = reactive({ state: true, type: true, format: true, status: true })
-const areAllGroupsOpen = computed(() => Object.values(openGroups).every(Boolean))
+/** « Collapse all » as long as one group is open, as in the catalogue sheet. */
+const isAnyGroupOpen = computed(() => Object.values(openGroups).some(Boolean))
 /** Opens or collapses every group of the sheet. */
 function setAllGroups(isOpen: boolean) {
   openGroups.state = openGroups.type = openGroups.format = openGroups.status = isOpen
@@ -196,9 +197,9 @@ const sheetGroups = computed(() => [
           type="button"
           class="filters__collapse link-underlined"
           data-testid="filters-sheet-collapse"
-          @click="setAllGroups(!areAllGroupsOpen)"
+          @click="setAllGroups(!isAnyGroupOpen)"
         >
-          {{ areAllGroupsOpen ? t('search.collapseAll') : t('search.expandAll') }}
+          {{ isAnyGroupOpen ? t('search.collapseAll') : t('search.expandAll') }}
         </button>
       </template>
       <div class="filters__sheet">

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Work cover. With an image: white edge and ink outline. Without: pink screentone on pale blue,
- * never over an image. Standard widths (see `COVER_SIZES`); without `size`, the cover fills its
- * parent. `wideSize` replaces `size` from 768 px.
+ * Work cover. With an image: the image alone, edge to edge. Without: a screentone and a picture
+ * icon, never over an image. Standard widths (see `COVER_SIZES`); without `size`, the cover fills
+ * its parent. `wideSize` replaces `size` from 768 px.
  */
 import type { CoverSize } from '~/utils/cover'
 
@@ -15,7 +15,7 @@ const props = withDefaults(
   },
 )
 
-const isCompact = computed(() => props.size === 'sm' || props.size === 'md')
+const isCompact = computed(() => ['xs', 'sm', 'md'].includes(props.size ?? ''))
 </script>
 
 <template>
@@ -38,6 +38,7 @@ const isCompact = computed(() => props.size === 'sm' || props.size === 'md')
 
 // Keep these widths identical to `COVER_SIZES` (utils/cover.ts): a test compares them.
 $sizes: (
+  'xs': 40px,
   'sm': 64px,
   'md': 72px,
   'lg': 96px,
@@ -70,31 +71,31 @@ $sizes: (
   }
 }
 
-.cover--image {
-  padding: 3px;
-
-  img {
-    width: 100%;
-    height: 100%;
-    border: 1px solid var(--color-ink);
-    object-fit: cover;
-    object-position: top center;
-  }
-
-  &.cover--compact {
-    padding: 2px;
-  }
+.cover--image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
 }
 
 .cover--empty {
-  background-color: var(--color-cover-blank);
+  background-color: var(--sunk);
 
   &::before {
-    @include screentone(var(--color-rose-vivid), 9px, 150deg);
-  }
+    @include screentone(var(--ink-3), 7px, 150deg, 75%, $fade-start: 10%, $dot: 1.1px);
 
-  &.cover--compact::before {
-    background-size: 7px 7px;
+    opacity: 0.45;
+  }
+}
+
+// What the frame holds grows inside it when the parent sets `--cover-zoom` (home shelves).
+.cover--image img,
+.cover--empty::before,
+.cover__pad {
+  scale: var(--cover-zoom, 1);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: scale 0.25s;
   }
 }
 
@@ -107,6 +108,7 @@ $sizes: (
   border: var(--border);
   border-radius: 6px;
   background: var(--color-surface);
+  color: var(--ink-3);
   font-size: 22px;
 }
 

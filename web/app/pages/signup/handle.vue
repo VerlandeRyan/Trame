@@ -175,7 +175,7 @@ async function abandonSignup() {
 
 .handle__title {
   color: var(--color-blue);
-  font-size: 2.25rem;
+  font-size: var(--title-state);
 }
 
 .handle__intro,

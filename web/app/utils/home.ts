@@ -1,8 +1,51 @@
 /** Home page: API response types and pure logic. */
-import type { FacetCount, LibraryEntry, WorkFacets } from '../contract/api'
+import type {
+  FacetCount,
+  LibraryEntry,
+  PopularList,
+  RatedWork,
+  WorkFacets,
+  WorkSummary,
+} from '../contract/api'
 import type { ListUnit } from './reading-list'
 
-export type { FeaturedWork, GenreItem, RatedWork } from '../contract/api'
+export type { FeaturedWork, GenreItem, PopularList, PopularWork, RatedWork } from '../contract/api'
+
+/** Place and additions of a work of the « Populaire » row. */
+export interface Popularity {
+  rank: number
+  additions: number
+  /** Whether the additions are those of the last 30 days. */
+  isRecent: boolean
+}
+
+/** Link beside a section title; `name` is its accessible name when the label alone is too vague. */
+export interface SectionLink {
+  to: string | { path: string; query: Record<string, string> }
+  label: string
+  name?: string
+  testId?: string
+}
+
+/** Accessible names of a section's two arrows; `testId` prefixes theirs (`-prev`, `-next`). */
+export interface SectionArrows {
+  previous: string
+  next: string
+  testId?: string
+  /** Nothing before what is shown: the previous arrow is greyed out. */
+  isAtStart?: boolean
+  /** Nothing after what is shown: the next arrow is greyed out. */
+  isAtEnd?: boolean
+}
+
+/** Every work of the three rows, in page order; a work in several rows comes several times. */
+export function rowWorks(
+  popular: PopularList,
+  recent: WorkSummary[],
+  topRated: RatedWork[],
+): WorkSummary[] {
+  return [...popular.items, ...recent, ...topRated]
+}
 
 /** Works requested from the API to fill a row on a large screen; the display trims by width. */
 export const SHELF_SIZE = 12
@@ -88,8 +131,14 @@ export function circularIndex(index: number, step: 1 | -1, length: number): numb
   return (index + step + length) % length
 }
 
-/** Number of works in the "Continue reading" strip. */
-export const CONTINUE_READING_SIZE = 3
+/** Most works in the "Continue reading" row. */
+export const CONTINUE_READING_SIZE = 12
+
+/** `count` covers for the visitor's wall, the same ones repeated; none without any cover. */
+export function fillWall(coverUrls: string[], count: number): string[] {
+  if (coverUrls.length === 0) return []
+  return Array.from({ length: count }, (_, index) => coverUrls[index % coverUrls.length] as string)
+}
 
 /** The +1 counts volumes for a reader who only follows volumes, otherwise chapters. */
 export function incrementUnit(entry: Pick<LibraryEntry, 'chaptersRead' | 'volumesRead'>): ListUnit {

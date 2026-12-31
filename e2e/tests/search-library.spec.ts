@@ -21,10 +21,9 @@ async function openSearch(page: Page): Promise<void> {
   await expect(page.getByTestId('search-result')).toHaveCount(1)
 }
 
-const addButton = (page: Page) => page.getByTestId('result-add')
-/** A work already in the list has no button: no "Add", no status, no waiting placeholder. */
+const addButton = (page: Page) => page.getByTestId('work-card-add')
+/** A work already in the list has no button: no "Add", no status. */
 async function expectListed(page: Page): Promise<void> {
-  await expect(page.getByTestId('result-loading')).toHaveCount(0)
   await expect(addButton(page)).toHaveCount(0)
   await expect(page.getByTestId('search-result').getByRole('button')).toHaveCount(0)
 }
@@ -85,7 +84,7 @@ test('une œuvre déjà dans la liste n’a pas de bouton', async ({ page, conte
   await expectListed(page)
 })
 
-test('un changement de filtre relit les statuts, sans « Ajouter » ni attente entre deux pages', async ({
+test('un changement de filtre relit les statuts, sans « Ajouter » entre deux pages', async ({
   page,
   context,
 }) => {
@@ -94,24 +93,22 @@ test('un changement de filtre relit les statuts, sans « Ajouter » ni attente e
   await openSearch(page)
 
   // Browser navigation: the list is read through the Nuxt relay, not by server rendering. It
-  // arrives with the results, so neither the placeholder nor a false "Add" may show between pages.
+  // arrives with the results, so no false "Add" may show between pages.
   await page.evaluate(() => {
-    const win = window as unknown as { placeholderShown: boolean }
-    win.placeholderShown = false
+    const win = window as unknown as { addShown: boolean }
+    win.addShown = false
     new MutationObserver(() => {
-      if (document.querySelector('[data-testid="result-loading"], [data-testid="result-add"]'))
-        win.placeholderShown = true
+      if (document.querySelector('[data-testid="work-card-add"]')) win.addShown = true
     }).observe(document.body, { childList: true, subtree: true })
   })
-  await page.getByRole('checkbox', { name: /One-shot/ }).check()
+  await page.getByTestId('menu-type').click()
+  await page.getByTestId('menu-type-oneshot').check()
 
   await expect(page).toHaveURL(/type=oneshot/)
   await expectListed(page)
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { placeholderShown: boolean }).placeholderShown,
-    ),
-  ).toBe(false)
+  expect(await page.evaluate(() => (window as unknown as { addShown: boolean }).addShown)).toBe(
+    false,
+  )
 })
 
 test('un visiteur qui se connecte retrouve l’œuvre ajoutée, avec « Annuler »', async ({
@@ -191,7 +188,7 @@ test('un échec d’enregistrement annonce l’erreur et rend le bouton « Ajout
   await expect(addButton(page)).toBeVisible()
 })
 
-test('la rangée reste accessible, avec « Ajouter » puis sans bouton', async ({ page, context }) => {
+test('la grille reste accessible, avec « Ajouter » puis sans bouton', async ({ page, context }) => {
   await signUp(context)
   await openSearch(page)
   await expect(addButton(page)).toBeVisible()
@@ -206,30 +203,22 @@ test('la rangée reste accessible, avec « Ajouter » puis sans bouton', async (
 
 test.describe('mobile', () => {
   for (const width of [390, 320]) {
-    test(`à ${width} px : étiquettes sur une seule ligne, sans défilement horizontal`, async ({
+    test(`à ${width} px : la grille tient sur trois colonnes, sans défilement horizontal`, async ({
       page,
-      context,
     }) => {
       await page.setViewportSize({ width, height: 800 })
-      await signUp(context)
-      await openSearch(page)
+      await page.goto('/search?q=basalte')
+      await waitForHydration(page)
+      await expect(page.getByTestId('search-result')).toHaveCount(3)
 
-      for (const isListed of [false, true]) {
-        if (isListed) {
-          await waitingForWrite(page, 'PUT', () => addButton(page).click())
-          await expectListed(page)
-        }
-        const tagHeights = await page
-          .locator('.result__tag')
-          .evaluateAll((tags) => tags.map((tag) => tag.getBoundingClientRect().height))
-        expect(tagHeights.length).toBeGreaterThan(0)
-        // One line only: "One-shot" is never split at its hyphen.
-        expect(Math.max(...tagHeights)).toBeLessThan(30)
-        const overflows = await page.evaluate(
-          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        )
-        expect(overflows).toBe(false)
-      }
+      const tops = await page
+        .getByTestId('search-result')
+        .evaluateAll((cards) => cards.map((card) => Math.round(card.getBoundingClientRect().top)))
+      expect(new Set(tops).size).toBe(1)
+      const overflows = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      )
+      expect(overflows).toBe(false)
     })
   }
 })

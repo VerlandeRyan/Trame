@@ -24,7 +24,7 @@ const item = (id: number, title: string) => ({
   status: 'ongoing',
   formats: ['webtoon'],
   coverPath: null,
-  mainAuthor: 'Auteur A',
+  authors: ['Auteur A'],
 })
 
 beforeEach(() => {
@@ -34,6 +34,8 @@ beforeEach(() => {
   approximate = false
   lastPage = Number.POSITIVE_INFINITY
   gate = null
+  // The pages mounted by earlier tests share their data: each test reads it again.
+  clearNuxtData()
   useRuntimeConfig().apiBase = ''
   registerEndpoint('/api/v1/works', async (event) => {
     await gate
@@ -63,7 +65,7 @@ describe('page de résultats', () => {
   it('liste le catalogue, du plus récemment ajouté, sans texte de recherche', async () => {
     const wrapper = await mountSuspended(SearchPage, { route: '/search?q=a' })
 
-    expect(wrapper.get('[data-testid="search-count"]').text()).toBe('34 résultats')
+    expect(wrapper.get('[data-testid="search-count"]').text()).toBe('34 œuvres')
     expect(requests).toContainEqual({
       path: '/works',
       query: { sort: 'recent', lang: 'fr', page: '1', pageSize: '20' },
@@ -72,7 +74,58 @@ describe('page de résultats', () => {
     const labels = wrapper
       .findAll('.search-page__toolbar [role="option"]')
       .map((option) => option.text())
-    expect(labels).toEqual(['Titre (A → Z)', 'Ajoutées récemment'])
+    expect(labels).toEqual([
+      'Ajoutées récemment',
+      'Les plus suivies',
+      'Les mieux notées',
+      'Titre (A → Z)',
+    ])
+  })
+
+  it('a pour titre « Catalogue », sans décompte du catalogue entier', async () => {
+    const wrapper = await mountSuspended(SearchPage, { route: '/search?type=series' })
+
+    expect(wrapper.get('h1').text()).toBe('Catalogue')
+    expect(wrapper.find('.search-page__intro').exists()).toBe(false)
+    expect(requests).not.toContainEqual({ path: '/works', query: { pageSize: '1' } })
+  })
+
+  it('vide la recherche avec la croix du champ, en gardant les filtres', async () => {
+    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&type=series' })
+
+    const input = wrapper.get('[data-testid="search-input"]')
+    expect(input.attributes('placeholder')).toBe('Un titre, un auteur, un éditeur')
+    await wrapper.get('[data-testid="search-clear"]').trigger('click')
+
+    await vi.waitFor(() => expect(useRoute().query).toEqual({ type: 'series' }))
+  })
+
+  it('propose « + » à un visiteur sur chaque œuvre de la grille', async () => {
+    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit' })
+
+    expect(wrapper.findAll('[data-testid="search-result"] h3')).toHaveLength(2)
+    expect(wrapper.findAll('[data-testid="work-card-add"]')).toHaveLength(2)
+  })
+
+  it('ne propose pas « + » sur une œuvre déjà dans la liste du membre', async () => {
+    useState('auth').value = {
+      status: 'authenticated',
+      user: { id: 1, handle: 'lectrice', role: 'user' },
+    }
+    registerEndpoint('/api/v1/me/entries/listed', () => ({ workIds: [1] }))
+    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit' })
+
+    try {
+      const cards = wrapper.findAll('[data-testid="search-result"]')
+      expect(cards.map((card) => card.find('[data-testid="work-card-add"]').exists())).toEqual([
+        false,
+        true,
+      ])
+    } finally {
+      // A page left mounted reloads its data when the session changes.
+      wrapper.unmount()
+      useState('auth').value = { status: 'anonymous' }
+    }
   })
 
   it('rejoint la dernière page quand l’adresse en désigne une qui n’existe plus', async () => {
@@ -80,19 +133,6 @@ describe('page de résultats', () => {
     await mountSuspended(SearchPage, { route: '/search?q=tit&page=9' })
 
     await vi.waitFor(() => expect(useRoute().query).toEqual({ q: 'tit', page: '2' }))
-  })
-
-  it('affiche le titre de la liste montrée, pas celui de la dernière adresse saisie', async () => {
-    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit' })
-    expect(wrapper.get('[data-testid="search-count"]').text()).toBe('34 résultats pour « tit »')
-
-    await navigateTo({ path: '/search', query: { q: 'autre' } })
-
-    await vi.waitFor(() =>
-      expect(wrapper.get('[data-testid="search-count"]').text()).toBe(
-        '34 résultats pour « autre »',
-      ),
-    )
   })
 
   it('recharge la liste dans la nouvelle langue au changement de langue', async () => {
@@ -126,23 +166,27 @@ describe('page de résultats', () => {
     })
   })
 
-  it('centre la carte « aucun résultat » dans une page sans colonne de filtres', async () => {
+  it('ne montre ni menus ni « Filtres » quand il n’y a rien à filtrer', async () => {
     total = 0
     const wrapper = await mountSuspended(SearchPage, { route: '/search?q=xyzqw' })
 
-    expect(wrapper.find('.search-page__layout--single').exists()).toBe(true)
-    expect(wrapper.find('aside').exists()).toBe(false)
-    expect(wrapper.find('.search-page__filters-item').exists()).toBe(false)
+    expect(wrapper.find('.filter-bar').exists()).toBe(false)
+    expect(wrapper.find('.search-page__filters-button').exists()).toBe(false)
+    // Le tri reste.
+    expect(wrapper.find('[data-testid="search-sort"]').exists()).toBe(true)
   })
 
-  it('affiche le nombre de résultats, la liste, les filtres et la pagination', async () => {
+  it('affiche le nombre d’œuvres, la grille, les filtres et la pagination', async () => {
     const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&type=series&page=2' })
 
-    expect(wrapper.get('[data-testid="search-count"]').text()).toBe('34 résultats pour « tit »')
+    expect(wrapper.get('[data-testid="search-count"]').text()).toBe('34 œuvres')
     expect(wrapper.findAll('[data-testid="search-result"]')).toHaveLength(2)
-    expect(wrapper.get('[data-testid="filter-type-series"]').element).toMatchObject({
+    expect(wrapper.get('[data-testid="menu-type-series"]').element).toMatchObject({
       checked: true,
     })
+    expect(wrapper.get('[data-testid="filter-type-series"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
     expect(wrapper.get('[aria-current="page"]').text()).toBe('2')
     // Liste : page et langue ; compteurs : recherche et filtres seulement.
     expect(requests).toEqual(
@@ -159,7 +203,15 @@ describe('page de résultats', () => {
   it('met à jour l’adresse quand on coche un filtre, et revient à la page 1', async () => {
     const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&page=3' })
 
-    await wrapper.get('[data-testid="filter-format-webtoon"]').trigger('change')
+    await wrapper.get('[data-testid="menu-format-webtoon"]').setValue(true)
+
+    await vi.waitFor(() => expect(useRoute().query).toEqual({ q: 'tit', format: 'webtoon' }))
+  })
+
+  it('coche un filtre depuis un bouton de la feuille', async () => {
+    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&page=3' })
+
+    await wrapper.get('[data-testid="filter-format-webtoon"]').trigger('click')
 
     await vi.waitFor(() => expect(useRoute().query).toEqual({ q: 'tit', format: 'webtoon' }))
   })
@@ -205,7 +257,7 @@ describe('page de résultats', () => {
     await vi.waitFor(() => expect(wrapper.find('.search-page__query-chip').exists()).toBe(false))
   })
 
-  it('propose les trois tris, envoie le choix à la liste et revient à la page 1', async () => {
+  it('propose les tris, envoie le choix à la liste et revient à la page 1', async () => {
     const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&page=3&sort=title' })
 
     const trigger = wrapper.get('[data-testid="search-sort"]')
@@ -214,8 +266,10 @@ describe('page de résultats', () => {
     const menu = wrapper.get('.search-page__toolbar [role="listbox"]')
     expect(menu.findAll('[role="option"]').map((option) => option.text())).toEqual([
       'Pertinence',
-      'Titre (A → Z)',
       'Ajoutées récemment',
+      'Les plus suivies',
+      'Les mieux notées',
+      'Titre (A → Z)',
     ])
     expect(requests).toContainEqual({
       path: '/works',
@@ -253,53 +307,40 @@ describe('page de résultats', () => {
     }
   })
 
-  it('met « Tout replier » dans l’en-tête de la feuille, avant la croix', async () => {
-    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit' })
-    const sheet = wrapper.get('dialog.modal--bottom')
-    const collapse = sheet.get('[data-testid="sheet-collapse"]')
+  it('compte les choix sur le bouton « Filtres » du mobile', async () => {
+    const wrapper = await mountSuspended(SearchPage, {
+      route: '/search?q=tit&type=series&status=ongoing',
+    })
 
-    expect(sheet.get('header').element.contains(collapse.element)).toBe(true)
-    expect(collapse.text()).toBe('Tout replier')
-
-    await collapse.trigger('click')
-
-    expect(collapse.text()).toBe('Tout déplier')
-    expect(
-      sheet
-        .findAll('.filter-group__title')
-        .every((title) => title.attributes('aria-expanded') === 'false'),
-    ).toBe(true)
+    const button = wrapper.get('.search-page__filters-button')
+    expect(button.text()).toBe('Filtres 2')
+    // Its name is what it shows: a label of its own would no longer contain the visible text.
+    expect(button.attributes('aria-label')).toBeUndefined()
   })
 
   it('range les filtres du mobile dans une feuille basse avec pied à deux boutons', async () => {
     const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&type=series' })
 
     const sheet = wrapper.get('dialog.modal--bottom')
-    expect(sheet.find('.filters__reset').exists()).toBe(false)
-    expect(sheet.get('[data-testid="sheet-reset"]').text()).toBe('Réinitialiser')
-    expect(sheet.get('[data-testid="sheet-apply"]').text()).toBe('Voir 34 résultats')
+    expect(sheet.get('[data-testid="sheet-reset"]').text()).toBe('Effacer')
+    expect(sheet.get('[data-testid="sheet-apply"]').text()).toBe('Voir 34 œuvres')
 
     await sheet.get('[data-testid="sheet-reset"]').trigger('click')
 
     await vi.waitFor(() => expect(useRoute().query).toEqual({ q: 'tit' }))
   })
 
-  it('sépare le titre de la liste par une frise, et montre la pastille du groupe', async () => {
-    const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&type=series' })
-
-    expect(wrapper.find('.search-page__head + .search-page__rule').exists()).toBe(true)
-    expect(wrapper.get('aside [data-testid="filter-badge"]').text()).toBe('1')
-  })
-
   it('affiche l’état sans résultat avec le bouton de proposition inactif', async () => {
     total = 0
     const wrapper = await mountSuspended(SearchPage, { route: '/search?q=xyzqw' })
 
-    expect(wrapper.get('[data-testid="search-count"]').text()).toBe('Aucun résultat pour « xyzqw »')
+    expect(wrapper.get('[data-testid="search-count"]').text()).toBe('0 œuvre')
     expect(wrapper.get('[data-testid="search-empty"]').text()).toContain(
       "Cette œuvre n'est pas encore dans Trame",
     )
-    expect(wrapper.get('[data-testid="search-propose"]').attributes('disabled')).toBeDefined()
+    const propose = wrapper.get('[data-testid="search-propose"]')
+    expect(propose.text()).toBe('Proposer une œuvre')
+    expect(propose.attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-testid="search-result"]').exists()).toBe(false)
   })
 
@@ -347,7 +388,7 @@ describe('page de résultats', () => {
       route: '/search?q=tit&type=series&status=ongoing',
     })
 
-    await wrapper.get('aside .filters__reset').trigger('click')
+    await wrapper.get('[data-testid="filters-clear"]').trigger('click')
 
     await vi.waitFor(() => expect(useRoute().query).toEqual({ q: 'tit' }))
   })

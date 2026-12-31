@@ -4,13 +4,12 @@
 </template>
 
 <style scoped lang="scss">
+@use '~/assets/styles/mixins' as *;
+
 .draft-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 7px;
+  @include state-label;
+
   background: var(--sunk);
   color: var(--ink-2);
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 </style>

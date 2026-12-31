@@ -56,6 +56,16 @@ describe('UiModal', () => {
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])
   })
 
+  it('montre une poignée sur la feuille basse seulement, hors lecture d’écran', async () => {
+    const centered = await mountModal(false)
+    const sheet = await mountSuspended(UiModal, {
+      props: { title: 'Ajouter', closeLabel: 'Fermer', placement: 'bottom' },
+    })
+
+    expect(centered.find('.modal__grip').exists()).toBe(false)
+    expect(sheet.get('.modal__grip').attributes('aria-hidden')).toBe('true')
+  })
+
   it('est centrée par défaut et peut devenir une feuille basse', async () => {
     const centered = await mountModal(false)
     expect(centered.classes()).toContain('modal--center')

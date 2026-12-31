@@ -19,12 +19,18 @@ import { LIBRARY_STATUSES, PROFILE_VISIBILITIES, USER_ROLES } from '../domain/us
 import { ERROR_CODES, type ErrorBody } from '../errors.js';
 import type { GenreRecord } from '../repositories/genre.repository.js';
 import type { LibraryEntry } from '../repositories/library.repository.js';
-import type { WorkFacets, WorkSummary } from '../repositories/work.repository.js';
+import type { PopularWork, WorkFacets, WorkSummary } from '../repositories/work.repository.js';
 import type { AuthStatus } from '../services/auth.service.js';
 import type { HealthStatus } from '../services/health.service.js';
 import type { LibraryPage } from '../services/library.service.js';
 import type { Profile } from '../services/profile.service.js';
-import type { FeaturedItem, TopRatedWork, WorkDetail, WorkPage } from '../services/work.service.js';
+import type {
+  FeaturedItem,
+  ListedWork,
+  TopRatedWork,
+  WorkDetail,
+  WorkPage,
+} from '../services/work.service.js';
 
 const workType = z.enum(WORK_TYPES);
 const workStatus = z.enum(WORK_STATUSES);
@@ -45,12 +51,23 @@ const workSummary = z.strictObject({
   status: workStatus,
   formats: z.array(z.string()).describe('Codes des formats, triés.'),
   coverPath: z.string().nullable(),
-  mainAuthor: z.string().nullable(),
+  authors: z
+    .array(z.string())
+    .describe('Noms des auteurs, du rôle principal au secondaire, une fois par personne.'),
 }) satisfies z.ZodType<WorkSummary>;
 
 /** A page of the catalogue list. */
 export const workPageSchema = z.strictObject({
-  items: z.array(workSummary),
+  items: z.array(
+    workSummary.extend({
+      ratingAverage: z
+        .number()
+        .optional()
+        .describe(
+          'Moyenne sur une décimale ; seulement avec `sort=rating`, à partir de 10 notes (RG-04).',
+        ),
+    }) satisfies z.ZodType<ListedWork>,
+  ),
   page: z.number().int(),
   pageSize: z.number().int(),
   total: z.number().int().describe('Nombre total d’œuvres correspondant à la recherche.'),
@@ -97,6 +114,22 @@ export const featuredListSchema = z
     ),
   })
   .describe('Jusqu’à 3 œuvres, la plus ajoutée à une liste récemment d’abord ; vide si aucune.');
+
+/** The home "popular" works. */
+export const popularListSchema = z
+  .strictObject({
+    isRecent: z
+      .boolean()
+      .describe(
+        'Vrai si le classement porte sur 30 jours ; faux s’il porte sur tous les ajouts, faute de 3 œuvres ajoutées sur la période.',
+      ),
+    items: z.array(
+      workSummary.extend({
+        additions: z.number().int().describe('Ajouts à une liste sur la période classée.'),
+      }) satisfies z.ZodType<PopularWork>,
+    ),
+  })
+  .describe('Jusqu’à 12 œuvres, la plus ajoutée à une liste d’abord ; vide si aucune.');
 
 /** The home "top rated" works. */
 export const topRatedListSchema = z

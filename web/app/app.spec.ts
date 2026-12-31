@@ -7,7 +7,7 @@ describe('application', () => {
     const wrapper = await mountSuspended(App, { route: '/' })
 
     expect(wrapper.find('header').exists()).toBe(true)
-    expect(wrapper.get('main#contenu').text()).toContain('coups de cœur')
+    expect(wrapper.get('main#contenu').text()).toContain('La création européenne')
   })
 
   it('écrit le thème forcé sur l’élément html', async () => {

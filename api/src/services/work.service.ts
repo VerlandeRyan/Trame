@@ -11,8 +11,10 @@ import { AppError } from '../errors.js';
 import { searchTerms } from '../search-terms.js';
 import type {
   FeaturedWork,
+  FoundWork,
   MatchMode,
   HomeRatedWork,
+  PopularWork,
   WorkFacets,
   WorkRecord,
   WorkRepository,
@@ -40,9 +42,15 @@ export interface ListWorksInput extends WorkFilterInput {
   pageSize: number;
 }
 
+/** A work of the catalogue list. */
+export interface ListedWork extends WorkSummary {
+  /** Average to one decimal, only when sorted by rating and from `MIN_RATINGS_FOR_AVERAGE`. */
+  ratingAverage?: number;
+}
+
 /** A page of the catalogue list. */
 export interface WorkPage {
-  items: WorkSummary[];
+  items: ListedWork[];
   page: number;
   pageSize: number;
   total: number;
@@ -77,6 +85,13 @@ export type WorkDetail = Omit<WorkRecord, 'credits' | 'personLinks' | 'ratingSum
 export const FEATURED_POPULAR_MIN_ADDITIONS = 3;
 export const FEATURED_WINDOW_DAYS = 7;
 export const FEATURED_LIMIT = 3;
+/**
+ * Home "popular": additions to a list over 30 days; under 3 works added in that time, every
+ * addition counts.
+ */
+export const POPULAR_WINDOW_DAYS = 30;
+export const POPULAR_MIN_WORKS = 3;
+export const POPULAR_LIMIT = 12;
 /** Home "top rated": enough to fill one row on a large screen. */
 export const HOME_TOP_RATED_LIMIT = 12;
 
@@ -84,6 +99,13 @@ export const HOME_TOP_RATED_LIMIT = 12;
 export interface FeaturedItem extends FeaturedWork {
   /** True from `FEATURED_POPULAR_MIN_ADDITIONS` recent additions. */
   isPopular: boolean;
+}
+
+/** The popular works and the period they are ranked on. */
+export interface PopularList {
+  /** True when ranked on the last `POPULAR_WINDOW_DAYS` days, false on every addition. */
+  isRecent: boolean;
+  items: PopularWork[];
 }
 
 /** A top-rated work with its average. */
@@ -97,9 +119,20 @@ export interface WorkService {
   list(input: ListWorksInput): Promise<WorkPage>;
   facets(input: WorkFilterInput): Promise<WorkFacets>;
   listFeaturedWorks(lang?: string): Promise<{ items: FeaturedItem[] }>;
+  listPopularWorks(lang?: string): Promise<PopularList>;
   listTopRatedWorks(lang?: string): Promise<{ items: TopRatedWork[] }>;
   /** Throws `NOT_FOUND` if the work does not exist or is archived. `lang` is the application language. */
   get(id: number, lang?: string): Promise<WorkDetail>;
+}
+
+/** Average of the ratings, to one decimal. */
+const averageRating = (sum: number, count: number): number => Math.round((sum / count) * 10) / 10;
+
+/** A found work as listed: its raw ratings, if any, become the average. */
+function toListedWork({ ratingSum, ratingCount, ...work }: FoundWork): ListedWork {
+  return ratingSum && ratingCount
+    ? { ...work, ratingAverage: averageRating(ratingSum, ratingCount) }
+    : work;
 }
 
 /** Display rank of a credit role (0 = first). */
@@ -152,6 +185,8 @@ export function createWorkService(repository: WorkRepository): WorkService {
         ...normalizeFilters(filters),
         lang,
         sort,
+        popularSinceDays: POPULAR_WINDOW_DAYS,
+        minRatings: MIN_RATINGS_FOR_AVERAGE,
         limit: pageSize,
         offset: (page - 1) * pageSize,
       };
@@ -162,7 +197,8 @@ export function createWorkService(repository: WorkRepository): WorkService {
         result = await repository.search({ ...criteria, match: 'any' });
         approximate = result.total > 0;
       }
-      return { items: result.items, page, pageSize, total: result.total, approximate };
+      const items = result.items.map(toListedWork);
+      return { items, page, pageSize, total: result.total, approximate };
     },
 
     facets(input) {
@@ -183,6 +219,17 @@ export function createWorkService(repository: WorkRepository): WorkService {
       };
     },
 
+    async listPopularWorks(lang) {
+      const recent = await repository.findPopularWorks({
+        lang,
+        sinceDays: POPULAR_WINDOW_DAYS,
+        limit: POPULAR_LIMIT,
+      });
+      if (recent.length >= POPULAR_MIN_WORKS) return { isRecent: true, items: recent };
+      const items = await repository.findPopularWorks({ lang, limit: POPULAR_LIMIT });
+      return { isRecent: false, items };
+    },
+
     async listTopRatedWorks(lang) {
       const rated = await repository.findTopRatedWorks({
         lang,
@@ -192,7 +239,7 @@ export function createWorkService(repository: WorkRepository): WorkService {
       return {
         items: rated.map(({ ratingSum, ...work }) => ({
           ...work,
-          ratingAverage: Math.round((ratingSum / work.ratingCount) * 10) / 10,
+          ratingAverage: averageRating(ratingSum, work.ratingCount),
         })),
       };
     },
@@ -203,7 +250,7 @@ export function createWorkService(repository: WorkRepository): WorkService {
       const { ratingSum, personLinks, ...rest } = record;
       const ratingAverage =
         record.ratingCount >= MIN_RATINGS_FOR_AVERAGE
-          ? Math.round((ratingSum / record.ratingCount) * 10) / 10
+          ? averageRating(ratingSum, record.ratingCount)
           : null;
       return { ...rest, credits: groupCredits(record.credits, personLinks), ratingAverage };
     },

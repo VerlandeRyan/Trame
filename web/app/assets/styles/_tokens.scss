@@ -26,10 +26,15 @@
   --crimson: #a3174f;
   --danger: #b3263e;
   --badge: #ffd23f;
+  --on-badge: #2a2000;
   --pulse: #157a50;
   --star: #e8a10c;
   --focus: #2f45e0;
   --frame: #ffffff;
+  // Text and icon of a badge or button placed on a cover, on `--frame`: dark in both themes.
+  --on-frame: #1a1e21;
+  // Behind the covers of the visitor home's wall, dark in both themes.
+  --wall: #1a1e21;
   // Reading statuses (keys are the library entry status codes): dots, bars, and pills at 15 %.
   --status-reading: #2c8460;
   --status-completed: #3f63b8;
@@ -44,11 +49,15 @@
   --toast-shadow: 0 14px 34px rgb(var(--shadow-ink) / 30%);
   // Shape: radii by role, 1 px outlines.
   --radius-panel: 16px;
+  // A panel that states a situation: empty list, error, page not found.
+  --radius-state: 22px;
   --radius-control: 12px;
   --radius-choice: 10px;
   --radius-tag: 8px;
   --outline: inset 0 0 0 1px var(--line);
   --gutter: 16px;
+  // Widest content of a page.
+  --content-max: 1240px;
   // Height of the sticky logo bar, and room the floating tab bar takes at the bottom of the screen;
   // both disappear with the side menu (1024 px).
   --top-bar-height: 56px;
@@ -59,6 +68,13 @@
     'Sofia Sans Variable', system-ui, -apple-system, 'Segoe UI', roboto, arial, sans-serif;
   --font-display: 'Big Shoulders Display', 'Arial Narrow', var(--font-sans);
   --weight-title: 700;
+  // Sizes of the display titles, by role: page, shelf or home section, settings panel, window or
+  // collapsible section, state panel or framed step.
+  --title-page: 2.25rem;
+  --title-section: 1.6rem;
+  --title-panel: 1.4rem;
+  --title-sheet: 1.5rem;
+  --title-state: 1.75rem;
   // Brand mark: its tile contrasts with the page, dark here and light in the dark theme.
   --logo-mark: url('~/assets/images/logo-mark.svg');
   // Spacing (4 px scale)
@@ -73,6 +89,7 @@
 
   @media (min-width: 768px) {
     --gutter: 24px;
+    --title-page: 3rem;
   }
 
   @media (min-width: 1024px) {

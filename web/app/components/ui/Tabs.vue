@@ -193,20 +193,12 @@ function registerButton(element: unknown, index: number) {
   overflow-x: auto;
 }
 
-// Boxed tab: a filter button drawn at 40 px (44 px to the finger); the current one anthracite.
 .tabs__tab {
-  @include finger-reach(2px);
-
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-height: 40px;
   padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-choice);
-  background: var(--surface);
-  box-shadow: var(--outline);
-  color: var(--ink);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -230,10 +222,15 @@ function registerButton(element: unknown, index: number) {
   }
 }
 
+// Boxed tab: a filter button drawn at 40 px (44 px to the finger); the current one anthracite.
+// `:where` adds no weight, so the current tab's rule below still wins.
+:where(.tabs:not(.tabs--underline)) .tabs__tab {
+  @include filter-button;
+  @include finger-reach(2px);
+}
+
 .tabs__tab--active {
-  background: var(--accent);
-  box-shadow: none;
-  color: var(--on-accent);
+  @include filter-button-selected;
 
   .tabs__count {
     background: var(--on-accent);
@@ -252,13 +249,7 @@ function registerButton(element: unknown, index: number) {
     // Le trait de l'onglet actif couvre l'onglet entier, pas seulement son texte.
     min-height: var(--touch);
     padding: 0 var(--space-3);
-    box-shadow: none;
     font-weight: 650;
-
-    // Drawn at the full 44 px: no reach beyond the tab.
-    &::after {
-      content: none;
-    }
 
     @include underline-tab('tabs__tab--active');
 

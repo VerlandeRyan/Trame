@@ -40,12 +40,19 @@ for (const path of ['/', '/search?q=basalte']) {
 
     const serverContext = await browser.newContext({ baseURL, viewport, javaScriptEnabled: false })
     const serverPage = await serverContext.newPage()
-    await serverPage.goto(path)
+    const response = await serverPage.goto(path)
+    const html = await response!.text()
     const beforeHydration = await measureLayout(serverPage)
     await serverContext.close()
 
     const clientContext = await browser.newContext({ baseURL, viewport })
     const clientPage = await clientContext.newPage()
+    // The same render for both measures: other specs add works and list entries meanwhile, so
+    // asking for the page again could change it without any hydration at fault.
+    await clientPage.route(
+      (url) => url.pathname + url.search === path,
+      (route) => route.fulfill({ body: html, contentType: 'text/html; charset=utf-8' }),
+    )
     await clientPage.goto(path)
     await waitForHydration(clientPage)
     const afterHydration = await measureLayout(clientPage)

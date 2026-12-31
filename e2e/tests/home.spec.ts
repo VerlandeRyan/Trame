@@ -20,16 +20,15 @@ test("accueil en français, sans préfixe d'URL", async ({ page }) => {
   await expect(page.getByTestId('home-title')).toHaveText(
     'La création européenne, à suivre en un seul endroit',
   )
-  await expect(page.locator('.home__highlight')).toHaveText('en un seul endroit')
-  await expect(page.getByTestId('home-intro')).toHaveText(
-    'Retrouve tes coups de cœur ou déniche ta prochaine claque.',
+  await expect(page.getByTestId('home-intro')).toContainText(
+    'Manga, BD, webtoons et webcomics : note où tu en es',
   )
 })
 
 test('accueil en anglais sous /en', async ({ page }) => {
   await page.goto('/en')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-GB')
-  await expect(page.getByTestId('home-intro')).toContainText('favourites')
+  await expect(page.getByTestId('home-intro')).toContainText('track where you are')
 })
 
 test('le sélecteur de langue bascule vers /en', async ({ page }) => {
@@ -41,7 +40,7 @@ test('le sélecteur de langue bascule vers /en', async ({ page }) => {
   await page.getByRole('button', { name: "Langue de l'interface" }).click()
   await page.getByRole('link', { name: /English/ }).click()
   await expect(page).toHaveURL(/\/en\/?$/)
-  await expect(page.getByTestId('home-intro')).toContainText('favourites')
+  await expect(page.getByTestId('home-intro')).toContainText('track where you are')
 })
 
 test('les blocs de données et le bouton inactif sont présents, sans bloc Explorer', async ({
@@ -49,7 +48,7 @@ test('les blocs de données et le bouton inactif sont présents, sans bloc Explo
 }) => {
   await page.goto('/')
 
-  for (const id of ['home-pitch', 'home-featured', 'home-recent', 'home-top-rated']) {
+  for (const id of ['home-featured', 'home-recent', 'home-top-rated', 'home-missing']) {
     await expect(page.getByTestId(id)).toBeVisible()
   }
   await expect(page.getByTestId('home-explore')).toHaveCount(0)
@@ -57,49 +56,34 @@ test('les blocs de données et le bouton inactif sont présents, sans bloc Explo
   await expect(page.getByTestId('home-create-list')).toBeEnabled()
 })
 
-test('hero : le panneau « Pourquoi Trame ? » est à droite du titre au bureau, sous la recherche au mobile', async ({
+test('plaque d’accueil : recherche et bouton côte à côte au bureau, l’un sous l’autre au mobile', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
-  const title = (await page.getByTestId('home-title').boundingBox())!
-  const pitch = (await page.getByTestId('home-pitch').boundingBox())!
-  expect(pitch.x).toBeGreaterThan(title.x + title.width)
-  await expect(page.getByTestId('home-pitch').getByRole('heading', { level: 3 })).toHaveCount(3)
+  const search = page.getByRole('main').getByRole('combobox')
+  const create = page.getByTestId('home-create-list')
+  const wideSearch = (await search.boundingBox())!
+  expect((await create.boundingBox())!.x).toBeGreaterThan(wideSearch.x + wideSearch.width)
 
   await page.setViewportSize({ width: 390, height: 844 })
-  const search = (await page.getByRole('main').getByRole('combobox').boundingBox())!
-  const mobilePitch = (await page.getByTestId('home-pitch').boundingBox())!
-  expect(mobilePitch.y).toBeGreaterThan(search.y + search.height)
+  const narrowSearch = (await search.boundingBox())!
+  expect((await create.boundingBox())!.y).toBeGreaterThan(narrowSearch.y + narrowSearch.height)
 })
 
-test('hero mobile : titre, sous-titre, tampons sur une ligne, puis recherche', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+test('visiteur : « + » sur une couverture demande la connexion', async ({ page }) => {
   await page.goto('/')
+  await waitForHydration(page)
 
-  const top = (locator: ReturnType<typeof page.locator>) =>
-    locator.boundingBox().then((box) => box!.y)
-  const stamps = page.getByTestId('home-stamps')
-  const orderedTops = [
-    await top(page.getByTestId('home-title')),
-    await top(page.getByTestId('home-intro')),
-    await top(stamps),
-    await top(page.getByRole('main').getByRole('combobox')),
-  ]
-  expect(orderedTops).toEqual([...orderedTops].sort((a, b) => a - b))
-  const stampTops = await stamps
-    .locator('li')
-    .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)))
-  // Une seule ligne : les inclinaisons décalent chaque tampon de quelques pixels au plus.
-  expect(Math.max(...stampTops) - Math.min(...stampTops)).toBeLessThan(8)
+  await page.getByTestId('home-recent').getByTestId('work-card-add').first().click()
+
+  await expect(page.getByRole('dialog')).toBeVisible()
 })
 
-test('hero : les tampons et le panneau tiennent à 360 px, sans défilement horizontal', async ({
-  page,
-}) => {
+test('l’accueil tient à 360 px, sans défilement horizontal de la page', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 })
   await page.goto('/')
-  await expect(page.getByTestId('home-stamps')).toBeVisible()
+  await expect(page.getByTestId('home-recent')).toBeVisible()
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -129,11 +113,28 @@ test('le titre est en Big Shoulders Display auto-hébergée, sans appel à un CD
   expect(outside).toEqual([])
 })
 
-test('le hero est sur le fond creux, le reste de la page sur le fond de page', async ({ page }) => {
-  await page.goto('/')
+test('les deux polices sont préchargées par le HTML du serveur, et téléchargées une fois', async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/')).text()
+  const preloaded = [...html.matchAll(/<link[^>]*rel="preload"[^>]*>/g)]
+    .map(([link]) => link)
+    .filter((link) => link.includes('as="font"'))
+  expect(preloaded).toHaveLength(2)
+  for (const link of preloaded) expect(link).toContain('crossorigin')
 
-  await expect(page.locator('.home__hero')).toHaveCSS('background-color', 'rgb(225, 228, 231)')
-  await expect(page.getByTestId('home-featured')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const fonts: string[] = []
+  page.on('request', (sent) => {
+    if (sent.resourceType() === 'font') fonts.push(new URL(sent.url()).pathname)
+  })
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+
+  // The preloaded files are the ones the style sheet uses: no second download.
+  const expected = preloaded.map((link) => /href="([^"]+)"/.exec(link)![1]!)
+  const byName = (first: string, second: string) => first.localeCompare(second)
+  expect(fonts.toSorted(byName)).toEqual(expected.toSorted(byName))
 })
 
 test('le badge « Populaire cette semaine » est jaune doré', async ({ page }) => {
@@ -152,46 +153,57 @@ test("l'accueil ne propose aucun lien vers la galerie, même activée", async ({
   await expect(page.locator('a[href="/components"]')).toHaveCount(0)
 })
 
-test('les titres de bloc sont à l’encre, seuls le titre et les œuvres sont en anthracite', async ({
-  page,
-}) => {
+test('les titres de l’accueil et des rayons sont à l’encre', async ({ page }) => {
   await page.goto('/')
 
   const ink = 'rgb(26, 30, 33)'
-  const accent = 'rgb(47, 53, 57)'
+  await expect(page.getByTestId('home-title')).toHaveCSS('color', ink)
   await expect(page.getByRole('heading', { level: 2, name: 'À la une' })).toHaveCSS('color', ink)
   await expect(page.getByRole('heading', { level: 2, name: 'Mieux notées' })).toHaveCSS(
     'color',
     ink,
   )
-  await expect(page.getByTestId('home-title')).toHaveCSS('color', accent)
-  await expect(page.getByTestId('featured-title')).toHaveCSS('color', accent)
 })
 
-test('les rangées occupent toute la largeur : les œuvres se partagent la ligne', async ({
-  page,
-}) => {
+test('au bureau, les flèches d’un rayon qui déborde le font défiler', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
+  await waitForHydration(page)
+  const row = page.getByTestId('home-recent')
+  const offset = () => row.locator('ul').evaluate((list) => list.scrollLeft)
+  // « Tout voir » précède les flèches.
+  const seeAll = (await row.getByRole('link', { name: /Tout voir/ }).boundingBox())!
+  const previous = row.getByRole('button', { name: 'Précédent : Ajoutées au catalogue' })
+  expect(seeAll.x + seeAll.width).toBeLessThan((await previous.boundingBox())!.x)
 
-  const shelf = page.getByTestId('home-recent')
-  const row = await shelf.boundingBox()
-  const boxes = await shelf.getByTestId('shelf-work').evaluateAll((items) =>
-    items.map((item) => {
-      const { x, width, height } = item.getBoundingClientRect()
-      return { right: x + width, height }
-    }),
-  )
-  // Les œuvres de la ligne se partagent toute la largeur ; celles qui ne tiennent pas sont masquées.
-  const shown = boxes.filter((box) => box.height > 0)
-  expect(shown.length).toBeGreaterThanOrEqual(6)
-  expect(shown.length).toBeLessThan(boxes.length)
-  expect(Math.abs(shown.at(-1)!.right - (row!.x + row!.width))).toBeLessThan(2)
+  // Au début du rayon, rien avant : « Précédent » est grisée.
+  const next = row.getByRole('button', { name: 'Suivant : Ajoutées au catalogue' })
+  await expect(previous).toBeDisabled()
+  await next.click()
+  await expect.poll(offset).toBeGreaterThan(0)
+  await expect(previous).toBeEnabled()
+
+  await previous.click()
+  await expect.poll(offset).toBe(0)
+
+  // Au bout, « Suivant » l'est à son tour, et garde le focus du clavier.
+  await next.focus()
+  await row.locator('ul').evaluate((list) => (list.scrollLeft = list.scrollWidth))
+  await expect(next).toBeDisabled()
+  await expect(next).toBeFocused()
+
+  // Trois œuvres tiennent dans la rangée : flèches grisées, et « Tout voir » au même endroit.
+  const short = page.getByTestId('home-top-rated')
+  await expect(short.getByRole('button', { name: 'Suivant : Les mieux notées' })).toBeDisabled()
+  const shortSeeAll = (await short.getByRole('link', { name: /Tout voir/ }).boundingBox())!
+  expect(shortSeeAll.x).toBeCloseTo(seeAll.x, 0)
 })
 
 test('« À la une » : les œuvres populaires de la semaine, avec précédent et suivant', async ({
   page,
 }) => {
+  // Les flèches n'existent qu'à partir de 1024 px ; au-dessous, on glisse.
+  await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
   await waitForHydration(page)
   const title = page.getByTestId('featured-title')
@@ -210,6 +222,7 @@ test('« À la une » : les œuvres populaires de la semaine, avec précédent e
 test('« À la une » : le changement d’œuvre est animé, sans mouvement si l’animation est réduite', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
   await waitForHydration(page)
   const next = page.getByTestId('featured-next')
@@ -253,7 +266,10 @@ test('les commandes de « À la une » reçoivent leurs propres clics', async ({
     const stolen = await page.evaluate(() => {
       const selector =
         '[data-testid="featured-dot"], [data-testid="featured-prev"], [data-testid="featured-next"]'
-      return [...document.querySelectorAll(selector)].flatMap((target) => {
+      const shown = [...document.querySelectorAll(selector)].filter(
+        (target) => target.getClientRects().length > 0,
+      )
+      return shown.flatMap((target) => {
         target.scrollIntoView({ block: 'center' })
         const box = target.getBoundingClientRect()
         const middle = box.top + box.height / 2
@@ -310,7 +326,7 @@ test('à la souris, la zone de clic d’une pastille ne déborde pas loin du ron
   expect(dot!.height).toBe(hasTouch ? 44 : 28)
 })
 
-test('le bouton « Se connecter pour proposer » est visiblement inactif', async ({ page }) => {
+test('le bouton « Proposer une œuvre » est visiblement inactif', async ({ page }) => {
   await page.goto('/')
   const propose = page.getByTestId('home-propose')
 
@@ -354,30 +370,80 @@ test('survol à la souris : la pastille sélectionnée du carrousel reste anthra
   await page.goto('/')
   await waitForHydration(page)
   const dots = page.getByTestId('featured-dot')
-  const circle = (index: number) =>
-    dots.nth(index).evaluate((dot) => getComputedStyle(dot, '::before').backgroundColor)
+  const line = (index: number, part: '::before' | '::after') =>
+    dots.nth(index).evaluate((dot, pseudo) => getComputedStyle(dot, pseudo).backgroundColor, part)
 
   await dots.nth(0).hover()
-  await expect.poll(() => circle(0)).toBe('rgb(47, 53, 57)')
+  await expect.poll(() => line(0, '::after')).toBe('rgb(47, 53, 57)')
   await dots.nth(1).hover()
-  await expect.poll(() => circle(1)).toBe('rgb(225, 228, 231)')
+  await expect.poll(() => line(1, '::before')).toBe('rgb(131, 137, 143)')
 })
 
-test('survol à la souris : « Tout voir » épaissit son trait, « Voir tout le catalogue » ne bouge pas', async ({
+test('« À la une » défile tout seul, et le bouton pause l’arrête', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await waitForHydration(page)
+  const title = page.getByTestId('featured-title')
+  const filling = () =>
+    page
+      .getByTestId('featured-dot')
+      .and(page.locator('[aria-current="true"]'))
+      .evaluate((dot) => getComputedStyle(dot, '::after').animationName)
+
+  // 6 s per work.
+  await expect(title).toHaveText(SECOND_FEATURED, { timeout: 10_000 })
+  await page.getByTestId('featured-pause').click()
+  await expect.poll(filling).toBe('none')
+})
+
+test('survol à la souris : seule la carte retient « À la une », pas son titre', async ({
   page,
   hasTouch,
 }) => {
   test.skip(hasTouch, 'Pas de survol sur écran tactile')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  await waitForHydration(page)
+  const filling = () =>
+    page
+      .getByTestId('featured-dot')
+      .and(page.locator('[aria-current="true"]'))
+      .evaluate((dot) => getComputedStyle(dot, '::after').animationPlayState)
+
+  await page.getByRole('heading', { name: 'À la une' }).hover()
+  await expect.poll(filling).toBe('running')
+  await page.getByTestId('featured-slide').hover()
+  await expect.poll(filling).toBe('paused')
+})
+
+test('« À la une » reste immobile quand l’animation est réduite', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await waitForHydration(page)
 
-  const seeAll = page.locator('.shelf__all').first()
-  await expect(seeAll).toHaveCSS('text-decoration-thickness', 'auto')
+  await expect(page.getByTestId('featured-pause')).toBeHidden()
+  const name = await page
+    .getByTestId('featured-dot')
+    .first()
+    .evaluate((dot) => getComputedStyle(dot, '::after').animationName)
+  expect(name).toBe('none')
+})
+
+test('survol à la souris : « Tout voir » se souligne', async ({ page, hasTouch }) => {
+  test.skip(hasTouch, 'Pas de survol sur écran tactile')
+  await page.goto('/')
+  await waitForHydration(page)
+
+  const seeAll = page.getByTestId('home-recent').getByRole('link', { name: /Tout voir/ })
+  await expect(seeAll).toHaveCSS('text-decoration-line', 'none')
   await seeAll.hover()
-  await expect(seeAll).toHaveCSS('text-decoration-thickness', '3px')
+  await expect(seeAll).toHaveCSS('text-decoration-line', 'underline')
 })
 
 test('écran tactile : aucun état de survol ne reste collé après un toucher', async ({ page }) => {
+  // Une tablette large : tactile, et les flèches y sont.
+  await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   await waitForHydration(page)
   const hoverNone = await page.evaluate(() => matchMedia('(hover: none)').matches)
@@ -416,27 +482,118 @@ test('« Mieux notées » : seulement les œuvres de 10 notes ou plus, avec la m
     'Basalte – Le Recueil des Braises',
     'Marée creuse',
   ])
-  await expect(shelf).toContainText('9,0 · 12 notes')
+  const first = shelf.getByTestId('shelf-work').first()
+  await expect(first).toContainText('9,0/10')
+  await expect(first).not.toContainText('notes')
 })
 
-test('« Récemment ajoutées » mène à la recherche triée, Explorer à la recherche filtrée', async ({
-  page,
-}) => {
-  // Explorer : bloc de la galerie `/components` (voir plus haut).
+test('un clic sur la note posée sur la couverture ouvre la fiche', async ({ page }) => {
   await page.goto('/')
   await waitForHydration(page)
+  const score = page.getByTestId('home-top-rated').locator('.work-card__score').first()
+  await score.scrollIntoViewIfNeeded()
+  const box = (await score.boundingBox())!
 
-  await page
-    .getByTestId('home-recent')
-    .getByRole('link', { name: /Tout voir/ })
-    .click()
-  await expect(page).toHaveURL(/\/search\?sort=recent$/)
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 
+  await expect(page).toHaveURL(/\/work\/\d+-[a-z-]+$/)
+})
+
+test('« À la une » ne commence à tourner qu’une fois la page active', async ({ request }) => {
+  // A fill already running in the server's HTML could end before anything listens to its end.
+  const html = await (await request.get('/')).text()
+
+  expect(html).not.toMatch(/class="[^"]*featured--playing/)
+})
+
+test('« À la une » : au clavier, le bouton pause relance le défilement', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, 'Parcours au clavier')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await waitForHydration(page)
+  await page.getByTestId('featured-dot').first().focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByTestId('featured-pause')).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+
+  await expect
+    .poll(() =>
+      page
+        .getByTestId('featured-dot')
+        .and(page.locator('[aria-current="true"]'))
+        .evaluate((dot) => getComputedStyle(dot, '::after').animationPlayState),
+    )
+    .toBe('running')
+})
+
+test('« Populaire en ce moment » : les plus ajoutées depuis 30 jours, avec leur rang', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  const shelf = page.getByTestId('home-popular')
+  await expect(shelf.getByRole('heading', { level: 2 })).toHaveText('Populaire en ce moment')
+  const first = shelf.getByTestId('shelf-work').first()
+  await expect(first.locator('h3')).toHaveText('Marée creuse')
+  await expect(first).toContainText('+12 ce mois-ci')
+  await expect(first.getByText('1', { exact: true })).toBeVisible()
+  // Added by 12 readers, but 30 days ago.
+  await expect(shelf.getByText('Étoile Vagabonde', { exact: true })).toHaveCount(0)
+})
+
+for (const { rayon, row, sort, label, first } of [
+  {
+    rayon: 'Ajoutées au catalogue',
+    row: 'home-recent',
+    sort: 'recent',
+    label: 'Ajoutées récemment',
+    // Les autres specs créent des œuvres : n'importe quel titre.
+    first: /\S/,
+  },
+  {
+    rayon: 'Populaire',
+    row: 'home-popular',
+    sort: 'popular',
+    label: 'Les plus suivies',
+    first: 'Marée creuse',
+  },
+  {
+    rayon: 'Les mieux notées',
+    row: 'home-top-rated',
+    sort: 'rating',
+    label: 'Les mieux notées',
+    first: 'Étoile Vagabonde',
+  },
+]) {
+  test(`« Tout voir » du rayon « ${rayon} » mène au catalogue trié « ${label} »`, async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await waitForHydration(page)
+
+    await page
+      .getByTestId(row)
+      .getByRole('link', { name: /Tout voir/ })
+      .click()
+
+    await expect(page).toHaveURL(new RegExp(`/search\\?sort=${sort}$`))
+    await expect(page.getByTestId('search-sort')).toHaveText(label)
+    await expect(page.getByTestId('search-result').locator('h3').first()).toContainText(first)
+  })
+}
+
+test('Explorer mène à la recherche filtrée', async ({ page }) => {
+  // Explorer : bloc de la galerie `/components` (voir plus haut).
   await page.goto('/components')
   await waitForHydration(page)
   await page.getByTestId('explore-format-manga').click()
   await expect(page).toHaveURL(/\/search\?format=manga$/)
-  await expect(page.getByTestId('filter-format-manga').first()).toBeChecked()
+  await expect(page.locator('.search-page__chip')).toHaveText('Manga')
 })
 
 test('la recherche de l’accueil mène aux résultats', async ({ page }) => {
@@ -445,10 +602,10 @@ test('la recherche de l’accueil mène aux résultats', async ({ page }) => {
   await waitForHydration(page)
 
   await page.getByTestId('search-input').fill('basalte')
-  await page.getByTestId('home-search-submit').click()
+  await page.getByTestId('search-input').press('Enter')
 
   await expect(page).toHaveURL(/\/search\?q=basalte$/)
-  await expect(page.getByTestId('search-count')).toHaveText('3 résultats pour « basalte »')
+  await expect(page.getByTestId('search-count')).toHaveText('3 œuvres')
 })
 
 test("pas de champ de recherche dans la coque de l'accueil, seul celui de la page", async ({
@@ -461,14 +618,17 @@ test("pas de champ de recherche dans la coque de l'accueil, seul celui de la pag
   await expect(page.getByRole('main').getByRole('combobox')).toHaveCount(1)
 })
 
-test('mobile : trois œuvres par rangée, sans défilement horizontal', async ({ page }) => {
+test('mobile : un rayon se fait défiler, sans flèches ni défilement de la page', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
+  await waitForHydration(page)
+  const row = page.getByTestId('home-recent')
 
-  await expect(
-    page.getByTestId('home-recent').getByTestId('shelf-work').locator('visible=true'),
-  ).toHaveCount(3)
-  await expect(page.getByTestId('home-search-submit')).toBeHidden()
+  const hidden = await row.locator('ul').evaluate((list) => list.scrollWidth - list.clientWidth)
+  expect(hidden).toBeGreaterThan(0)
+  await expect(row.getByRole('button', { name: /Suivant/ })).toBeHidden()
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
@@ -486,7 +646,30 @@ test('« À la une » : œuvre populaire, pastille et nombre de lecteurs de la s
   )
 })
 
-test('« À la une » au bureau : en-tête en haut, synopsis au milieu, bouton aligné en bas de la couverture', async ({
+test('survol à la souris : la couverture d’un rayon grossit dans son cadre, aussi sur le « + »', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, 'Survol à la souris seulement.')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await waitForHydration(page)
+
+  const card = page.getByTestId('home-recent').locator('.work-card').first()
+  const picture = card.locator('.cover__pad')
+  await expect(picture).toHaveCSS('scale', '1')
+
+  await card.locator('.work-card__visual a').hover()
+  await expect(picture).toHaveCSS('scale', '1.07')
+
+  await card.getByTestId('work-card-add').hover()
+  await expect(picture).toHaveCSS('scale', '1.07')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(picture).toHaveCSS('scale', '1')
+})
+
+test('« À la une » au bureau : couverture à gauche, texte en haut et bouton en bas', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -499,12 +682,13 @@ test('« À la une » au bureau : en-tête en haut, synopsis au milieu, bouton a
   const synopsis = (await slide.locator('.featured__synopsis').boundingBox())!
   const open = (await page.getByTestId('featured-open').boundingBox())!
 
-  expect(cover.width).toBe(210)
+  expect(cover.width).toBe(180)
   expect(Math.abs(badge.y - cover.y)).toBeLessThanOrEqual(2)
+  expect(badge.x).toBeGreaterThan(cover.x + cover.width)
   expect(synopsis.y).toBeGreaterThan(meta.y + meta.height)
   expect(open.y).toBeGreaterThan(synopsis.y + synopsis.height)
-  // Le bas du bouton (hors ombre) rejoint le bas de la couverture.
-  expect(Math.abs(open.y + open.height - (cover.y + cover.height))).toBeLessThanOrEqual(8)
+  expect(Math.abs(open.y + open.height - (cover.y + cover.height))).toBeLessThanOrEqual(1)
+  expect(Math.abs(open.x - badge.x)).toBeLessThanOrEqual(1)
 })
 
 test('« À la une » mobile : badge, titre et auteur à côté de la couverture, le reste dessous', async ({
@@ -536,28 +720,4 @@ test('« À la une » mobile : badge, titre et auteur à côté de la couverture
   const open = (await page.getByTestId('featured-open').boundingBox())!
   const card = (await slide.boundingBox())!
   expect(open.width).toBeLessThan(card.width / 2)
-})
-
-test('les icônes de « Pourquoi Trame ? » reprennent les couleurs de l’app', async ({ page }) => {
-  await page.goto('/')
-
-  const icons = page.getByTestId('home-pitch').locator('.pitch__icon')
-  await expect(icons.nth(0)).toHaveCSS('background-color', 'rgb(44, 132, 96)')
-  await expect(icons.nth(1)).toHaveCSS('background-color', 'rgb(115, 122, 128)')
-  await expect(icons.nth(2)).toHaveCSS('background-color', 'rgb(255, 210, 63)')
-})
-
-test('hero large : le panneau garde une marge à droite, le titre reste sur deux lignes', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1920, height: 900 })
-  await page.goto('/')
-
-  const pitch = (await page.getByTestId('home-pitch').boundingBox())!
-  expect(1920 - (pitch.x + pitch.width)).toBeGreaterThanOrEqual(200)
-  const title = (await page.getByTestId('home-title').boundingBox())!
-  const lineHeight = await page
-    .getByTestId('home-title')
-    .evaluate((element) => parseFloat(getComputedStyle(element).lineHeight))
-  expect(Math.round(title.height / lineHeight)).toBe(2)
 })

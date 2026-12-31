@@ -67,10 +67,12 @@ describe.each(bothThemes)('jetons du thème %s', (theme) => {
     ['on-ink', 'ink'],
     ['on-ink', 'crimson'],
     ['on-ink', 'danger'],
+    ['on-frame', 'frame'],
     ['crimson', 'surface'],
     ['crimson', 'bg'],
     ['danger', 'surface'],
     ['pulse', 'bg'],
+    ['pulse', 'surface'],
   ])('texte %s lisible sur %s', (text, background) => {
     expect(contrastRatio(color(text), color(background))).toBeGreaterThanOrEqual(4.5)
   })
@@ -112,6 +114,16 @@ describe.each(bothThemes)('jetons du thème %s', (theme) => {
     const hover = mixColors(color('status-reading'), color('ink'), 0.82)
     expect(contrastRatio(color('on-ink'), color('status-reading'))).toBeGreaterThanOrEqual(4.5)
     expect(contrastRatio(color('on-ink'), hover)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  // The rank and "popular" badges keep a dark text in both themes: their yellow does not change.
+  it('texte lisible sur le jaune des badges', () => {
+    expect(contrastRatio(color('on-badge'), color('badge'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  // Icons and the large "+1" / "−1" drawn on a status colour: graphics and large text, 3:1.
+  it.each(statuses)('contenu lisible sur le statut %s plein', (status) => {
+    expect(contrastRatio(color('on-ink'), color(`status-${status}`))).toBeGreaterThanOrEqual(3)
   })
 
   it("pastille d'erreur (crimson à 12 % sur la surface) lisible", () => {

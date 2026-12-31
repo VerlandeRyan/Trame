@@ -25,7 +25,7 @@ function listed(id: number, entry: Partial<LibraryEntry> = {}, chapters: number 
       status: 'ongoing',
       formats: ['webtoon'],
       coverPath: null,
-      mainAuthor: 'Autrice Inventée',
+      authors: ['Autrice Inventée'],
       chapters,
       volumes: null,
     },
@@ -46,10 +46,10 @@ describe('HomeContinueReading en chargement', () => {
       props: { entries: [listed(1), listed(2)], isLoading: true },
     })
 
-    expect(wrapper.findAll('.continue-reading__item .skeleton--cover')).toHaveLength(2)
+    expect(wrapper.findAll('.continue-reading__skeleton .skeleton--cover')).toHaveLength(2)
     expect(wrapper.find('[data-testid="continue-reading-work"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="continue-reading-add-one"]').exists()).toBe(false)
-    expect(wrapper.get('.continue-reading__title').text()).toBe('Reprendre la lecture')
+    expect(wrapper.get('h2').text()).toBe('Reprendre')
     expect(wrapper.get('[data-testid="home-continue-reading"]').attributes('aria-busy')).toBe(
       'true',
     )
@@ -88,7 +88,7 @@ describe('HomeContinueReading', () => {
     }
   })
 
-  it('affiche chaque œuvre avec sa progression, son statut et un +1 nommé', async () => {
+  it('affiche chaque œuvre avec sa progression et un +1 nommé', async () => {
     const wrapper = await mountContinueReading([
       listed(1),
       listed(2, { chaptersRead: 0, volumesRead: 2 }),
@@ -96,16 +96,11 @@ describe('HomeContinueReading', () => {
 
     const works = wrapper.findAll('[data-testid="continue-reading-work"]')
     expect(works).toHaveLength(2)
-    expect(works[0]!.get('[data-testid="continue-reading-progress"]').text()).toBe(
-      'Webtoon · Chapitre 12',
-    )
-    expect(works[0]!.text()).toContain('En cours')
+    expect(works[0]!.get('[data-testid="continue-reading-progress"]').text()).toBe('12 chapitres')
     expect(works[0]!.get('[data-testid="continue-reading-add-one"]').attributes('aria-label')).toBe(
       '+1 : ajouter un chapitre à Œuvre fictive 1',
     )
-    expect(works[1]!.get('[data-testid="continue-reading-progress"]').text()).toBe(
-      'Webtoon · Tome 2',
-    )
+    expect(works[1]!.get('[data-testid="continue-reading-progress"]').text()).toBe('2 tomes')
     expect(works[1]!.get('[data-testid="continue-reading-add-one"]').attributes('aria-label')).toBe(
       '+1 : ajouter un tome à Œuvre fictive 2',
     )
@@ -119,9 +114,7 @@ describe('HomeContinueReading', () => {
 
     await wrapper.get('[data-testid="continue-reading-add-one"]').trigger('click')
 
-    expect(wrapper.get('[data-testid="continue-reading-progress"]').text()).toBe(
-      'Webtoon · Chapitre 13',
-    )
+    expect(wrapper.get('[data-testid="continue-reading-progress"]').text()).toBe('13 chapitres')
     await vi.waitFor(() => expect(saved).toEqual([{ status: 'reading', chaptersRead: 13 }]))
   })
 
@@ -181,8 +174,6 @@ describe('HomeContinueReading', () => {
     await vi.waitFor(() => expect(toasts.value).toHaveLength(1))
     expect(toasts.value[0]).toMatchObject({ tone: 'error', messageKey: 'writeError.generic' })
     expect(toasts.value[0]?.action?.kind).toBe('retry')
-    expect(wrapper.get('[data-testid="continue-reading-progress"]').text()).toBe(
-      'Webtoon · Chapitre 12',
-    )
+    expect(wrapper.get('[data-testid="continue-reading-progress"]').text()).toBe('12 chapitres')
   })
 })

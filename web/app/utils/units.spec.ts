@@ -13,4 +13,9 @@ describe('counterKey', () => {
     expect(counterKey('volumes', 'label')).toBe('counter.volumes.label')
     expect(counterKey('volumes', 'compact')).toBe('counter.volumes.compact')
   })
+
+  it('donne le mot qui suit un nombre lu, seul ou rapporté au total', () => {
+    expect(counterKey('chapters', 'count')).toBe('counter.chapters.count')
+    expect(counterKey('volumes', 'countOfTotal')).toBe('counter.volumes.countOfTotal')
+  })
 })

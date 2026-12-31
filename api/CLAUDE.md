@@ -19,12 +19,13 @@ Contrat complet : `docs/architecture.md`. À retenir en lisant le code :
 - Le **service** décide du repli : si aucune œuvre ne contient tous les mots (au moins deux), il relance en `any` et marque la réponse `approximate: true`. Les compteurs ne décident pas : le front passe `match=any` à `/works/facets` quand la liste est approchante.
 - **Filtres multi-valeurs** : `type`, `status`, `format`, `genre`, `originalLanguage` acceptent une liste séparée par des virgules (`commaSeparatedList` dans `schemas/common.ts`, 10 valeurs au plus, doublons ignorés). Valeurs d'un filtre : OU, **sauf `genre` : ET** (une condition par genre choisi) ; filtres entre eux : ET.
 - **Compteurs** (`facets` du dépôt) : un groupe applique la recherche et tous les autres filtres, pas le sien ; le groupe `genre` (ET) garde le sien, pour que le compteur d'une valeur soit ce que donnerait son ajout. Pas de `sort`, de `lang` ni de pagination.
-- **Tri** `sort` : `relevance` (défaut ; titre si pas de `q`), `title`, `recent` (`work.created_at`). Toujours terminé par le titre puis l'`id`, pour une pagination stable.
+- **Tri** `sort` : `relevance` (défaut ; titre si pas de `q`), `recent` (`work.created_at`), `popular` (ajouts sur `POPULAR_WINDOW_DAYS` jours, total, `created_at`), `rating` (moyenne dès `MIN_RATINGS_FOR_AVERAGE` notes, les autres après ; seul tri qui lit les notes et donne `ratingAverage`), `title`. Les clés d'ordre sont dans `sortKeys` (dépôt), partagées avec les rayons (`MOST_ADDED_ORDER`, `BEST_RATED_ORDER`) ; en repli, « Populaire » classe sur le total seul. Toujours terminé par le titre puis l'`id`, pour une pagination stable.
 - Ne jamais interpoler une valeur de la requête dans le SQL : paramètres Kysely (`sql.join`), seul `sql.ref` reçoit des constantes écrites dans le code.
 
-## Accueil (`GET /works/featured`, `GET /works/top-rated`)
+## Accueil (`GET /works/featured`, `GET /works/popular`, `GET /works/top-rated`)
 - « À la une » : pas de seuil de sélection (jointure gauche, ajouts sur 7 jours puis nouveauté) ; le service ajoute `isPopular` (≥ `FEATURED_POPULAR_MIN_ADDITIONS`), qui pilote la pastille du front.
-- Seuils et tailles dans `services/work.service.ts` (`FEATURED_*`, `HOME_TOP_RATED_LIMIT`, `MIN_RATINGS_FOR_AVERAGE`), passés au dépôt en paramètres : le dépôt ne connaît pas les règles. Le dépôt joint un sous-ensemble agrégé de `library_entry` (ajouts récents, notes) à `work` ; la moyenne est calculée dans le service.
+- « Populaire » : au moins un ajout (jointure interne) sur 30 jours ; le service relit sur tous les ajouts sous `POPULAR_MIN_WORKS` œuvres et le dit par `isRecent`.
+- Seuils et tailles dans `services/work.service.ts` (`FEATURED_*`, `POPULAR_*`, `HOME_TOP_RATED_LIMIT`, `MIN_RATINGS_FOR_AVERAGE`), passés au dépôt en paramètres : le dépôt ne connaît pas les règles. Le dépôt joint un sous-ensemble agrégé de `library_entry` (ajouts récents, notes) à `work` ; la moyenne est calculée dans le service.
 - `library_entry.created_at` (migration `…_library_entry_created_at`) date l'ajout ; `updated_at` bouge à chaque progression. Le jeu de démo (`db/demo-data.sql`) pose des ajouts relatifs à `now()` pour que « 7 jours » reste vrai à chaque rechargement ; les tests de ces routes en dépendent.
 
 ## Liste de lecture (`/works/:id/entry`, `/me/entries`)

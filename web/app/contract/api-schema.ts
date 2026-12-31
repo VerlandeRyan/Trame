@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/works/popular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Œuvres les plus ajoutées à une liste */
+        get: operations["getPopularWorks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/works/top-rated": {
         parameters: {
             query?: never;
@@ -908,13 +925,36 @@ export interface components {
                 /** @description Codes des formats, triés. */
                 formats: string[];
                 coverPath: string | null;
-                mainAuthor: string | null;
+                /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                authors: string[];
                 /** @description Synopsis dans la langue demandée, sinon dans la langue originale. */
                 synopsis: string | null;
                 /** @description Ajouts à une liste depuis 7 jours (0 si aucun), pour « N lecteurs l’ont ajoutée ». */
                 recentAdditions: number;
                 /** @description Vrai à partir de 3 ajouts récents : pastille « Populaire cette semaine ». */
                 isPopular: boolean;
+            }[];
+        };
+        /** @description Jusqu’à 12 œuvres, la plus ajoutée à une liste d’abord ; vide si aucune. */
+        PopularList: {
+            /** @description Vrai si le classement porte sur 30 jours ; faux s’il porte sur tous les ajouts, faute de 3 œuvres ajoutées sur la période. */
+            isRecent: boolean;
+            items: {
+                id: number;
+                /** @description Titre dans la langue demandée, sinon titre original. */
+                title: string;
+                originalTitle: string;
+                /** @description Code ISO 639. */
+                originalLanguage: string;
+                type: components["schemas"]["WorkType"];
+                status: components["schemas"]["WorkStatus"];
+                /** @description Codes des formats, triés. */
+                formats: string[];
+                coverPath: string | null;
+                /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                authors: string[];
+                /** @description Ajouts à une liste sur la période classée. */
+                additions: number;
             }[];
         };
         /** @description Jusqu’à 12 œuvres ayant au moins 10 notes, les mieux notées d’abord ; vide si aucune. */
@@ -931,7 +971,8 @@ export interface components {
                 /** @description Codes des formats, triés. */
                 formats: string[];
                 coverPath: string | null;
-                mainAuthor: string | null;
+                /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                authors: string[];
                 ratingCount: number;
                 /** @description Moyenne sur une décimale. */
                 ratingAverage: number;
@@ -980,7 +1021,8 @@ export interface components {
                     /** @description Codes des formats, triés. */
                     formats: string[];
                     coverPath: string | null;
-                    mainAuthor: string | null;
+                    /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                    authors: string[];
                     /** @description Chapitres publiés, `null` si inconnu. */
                     chapters: number | null;
                     /** @description Tomes publiés, `null` si inconnu. */
@@ -1055,7 +1097,8 @@ export interface components {
                         /** @description Codes des formats, triés. */
                         formats: string[];
                         coverPath: string | null;
-                        mainAuthor: string | null;
+                        /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                        authors: string[];
                     };
                     entry: {
                         status: components["schemas"]["LibraryStatus"];
@@ -1087,7 +1130,8 @@ export interface components {
                         /** @description Codes des formats, triés. */
                         formats: string[];
                         coverPath: string | null;
-                        mainAuthor: string | null;
+                        /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                        authors: string[];
                     };
                     rating: number;
                 }[];
@@ -1199,7 +1243,10 @@ export interface components {
                 /** @description Codes des formats, triés. */
                 formats: string[];
                 coverPath: string | null;
-                mainAuthor: string | null;
+                /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
+                authors: string[];
+                /** @description Moyenne sur une décimale ; seulement avec `sort=rating`, à partir de 10 notes (RG-04). */
+                ratingAverage?: number;
             }[];
             page: number;
             pageSize: number;
@@ -1269,8 +1316,8 @@ export interface operations {
                 originalLanguage?: string;
                 /** @description Langue de l’application ; absente, titres et synopsis sont dans la langue originale. */
                 lang?: "fr" | "en";
-                /** @description Ordre : pertinence (titre sans `q`), titre A→Z, dernières ajoutées au catalogue. */
-                sort?: "relevance" | "title" | "recent";
+                /** @description Ordre : pertinence (titre sans `q`), dernières ajoutées au catalogue, plus ajoutées à une liste (30 jours puis total), mieux notées (moyenne à partir de 10 notes, les autres ensuite par titre), titre A→Z. */
+                sort?: "relevance" | "recent" | "popular" | "rating" | "title";
                 /** @description Numéro de page. */
                 page?: number;
                 /** @description Œuvres par page. */
@@ -1382,6 +1429,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeaturedList"];
+                };
+            };
+            /** @description Paramètres invalides. Code : `VALIDATION_ERROR`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Erreur inattendue, sans détail. Code : `INTERNAL_ERROR`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPopularWorks: {
+        parameters: {
+            query?: {
+                /** @description Langue de l’application ; absente, titres et synopsis sont dans la langue originale. */
+                lang?: "fr" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Au plus 12 œuvres ayant au moins un ajout. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopularList"];
                 };
             };
             /** @description Paramètres invalides. Code : `VALIDATION_ERROR`. */
@@ -4400,9 +4488,10 @@ type ReadonlyArray<T> = [
     unknown[]
 ] ? Readonly<Exclude<T, undefined>> : Readonly<Exclude<T, undefined>[]>;
 export const pathsApiV1WorksGetParametersQueryLangValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works"]["get"]["parameters"]["query"]["lang"]> = ["fr", "en"];
-export const pathsApiV1WorksGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works"]["get"]["parameters"]["query"]["sort"]> = ["relevance", "title", "recent"];
+export const pathsApiV1WorksGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works"]["get"]["parameters"]["query"]["sort"]> = ["relevance", "recent", "popular", "rating", "title"];
 export const pathsApiV1WorksFacetsGetParametersQueryMatchValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works/facets"]["get"]["parameters"]["query"]["match"]> = ["all", "any"];
 export const pathsApiV1WorksFeaturedGetParametersQueryLangValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works/featured"]["get"]["parameters"]["query"]["lang"]> = ["fr", "en"];
+export const pathsApiV1WorksPopularGetParametersQueryLangValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works/popular"]["get"]["parameters"]["query"]["lang"]> = ["fr", "en"];
 export const pathsApiV1WorksTopRatedGetParametersQueryLangValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works/top-rated"]["get"]["parameters"]["query"]["lang"]> = ["fr", "en"];
 export const pathsApiV1WorksIdGetParametersQueryLangValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works/{id}"]["get"]["parameters"]["query"]["lang"]> = ["fr", "en"];
 export const pathsApiV1MeEntriesGetParametersQueryLangValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/me/entries"]["get"]["parameters"]["query"]["lang"]> = ["fr", "en"];

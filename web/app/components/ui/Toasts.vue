@@ -3,13 +3,14 @@
  * Stack of announcements fixed at the bottom of the screen (see `useToasts`). Its live region is
  * always in the page, so a toast added to it is read out (an inserted live region may not be).
  */
-const { toasts, dismiss, dismissActionable, runAction } = useToasts()
+const { toasts, dismiss, dismissPageToasts, runAction } = useToasts()
 
-// A "Retry" or "Undo" acts on the page that showed it: it must not outlive that page. A router
-// hook, not a watch on the reactive route: that one updates after `navigateTo` resolves, which
-// would close a toast shown right after leaving the page (an archiving made on the form).
+// A "Retry" or "Undo", or a sign-in notice, is about the page that showed it: it must not outlive
+// that page. A router hook, not a watch on the reactive route: that one updates after `navigateTo`
+// resolves, which would close a toast shown right after leaving the page (an archiving made on the
+// form).
 const removeGuard = useRouter().afterEach((to, from) => {
-  if (to.path !== from.path) dismissActionable()
+  if (to.path !== from.path) dismissPageToasts()
 })
 onBeforeUnmount(removeGuard)
 </script>

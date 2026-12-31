@@ -44,6 +44,16 @@ test("aucune violation d'accessibilité : menu de tri ouvert", async ({ page }) 
   await expectNoViolation(page)
 })
 
+test("aucune violation d'accessibilité : menu de filtre ouvert", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/search?q=basalte&type=series')
+  await waitForHydration(page)
+  await page.getByTestId('menu-type').click()
+  await expect(page.getByTestId('menu-type-series')).toBeVisible()
+
+  await expectNoViolation(page)
+})
+
 test("aucune violation d'accessibilité : feuille de filtres mobile ouverte", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/search?q=basalte&type=series')
@@ -72,6 +82,14 @@ test.describe('en sombre', () => {
 
   test("aucune violation d'accessibilité : fiche œuvre et son en-tête", async ({ page }) => {
     await page.goto('/work/1-les-lanternes-de-brume')
+    await waitForHydration(page)
+
+    await expectNoViolation(page)
+  })
+
+  // The gallery holds every shared control: its colour mixes are checked as the browser draws them.
+  test("aucune violation d'accessibilité : galerie de composants", async ({ page }) => {
+    await page.goto('/components')
     await waitForHydration(page)
 
     await expectNoViolation(page)

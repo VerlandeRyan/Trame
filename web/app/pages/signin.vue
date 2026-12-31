@@ -100,7 +100,7 @@ useSeoMeta({ title: () => t('auth.signIn.title'), robots: 'noindex' })
 }
 
 .signin__title {
-  font-size: 2.25rem;
+  font-size: var(--title-page);
 }
 
 .signin__intro {

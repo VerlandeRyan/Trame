@@ -28,6 +28,7 @@ enableAutoUnmount(afterEach)
 describe('useListCount', () => {
   beforeEach(() => {
     useState('auth').value = { status: 'anonymous' }
+    useState('list-count').value = null
     useRuntimeConfig().apiBase = ''
     reading = 2
     requests = 0

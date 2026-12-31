@@ -42,7 +42,7 @@ describe('safeReturnTo', () => {
     expect(safeReturnTo(['/search', '/autre'])).toBe('/search')
   })
 
-  it('retire le motif de retour de Google, pour que le bandeau ne revienne pas après la connexion', () => {
+  it('retire le motif de retour de Google, pour que l’avis ne revienne pas après la connexion', () => {
     expect(safeReturnTo('/?auth_error=signup_cancelled')).toBe('/')
     expect(safeReturnTo('/search?q=aube&auth_error=cancelled#haut')).toBe('/search?q=aube#haut')
     expect(safeReturnTo('/en/?auth_error=AUTH_UNAVAILABLE&x=1')).toBe('/en/?x=1')

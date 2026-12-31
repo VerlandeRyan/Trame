@@ -26,8 +26,8 @@ Comportement côté front (Nuxt) de la connexion Google, de l'inscription (choix
 - Un échec de déconnexion ou d'abandon est annoncé, jamais silencieux.
 - Depuis une fiche d'administration modifiée, c'est le départ vers les Paramètres qui demande « Quitter sans enregistrer ? » ([administration.md](administration.md)).
 
-## Avis (`auth/Notice`)
-- Affiché dans le layout par défaut : avis de `/?auth_error=` (`cancelled` ou code d'erreur) puis nettoyage de l'URL.
-- Il affiche aussi l'avis posé par le code (`useAuthNotice()` : « Tu es déconnecté » en vert après une déconnexion, « Déconnexion impossible… » en rouge si elle échoue), qui disparaît à la navigation suivante (sauf `keepOnce`, posé avant une redirection : il survit à ce changement d'adresse seulement, `auth/Notice` ne l'efface qu'au suivant).
-- Le bandeau lui-même est `auth/NoticeBar` : il se ferme seul (5 s, 10 s pour une erreur, comme les annonces), avec une barre de décompte, en pause tant que la souris le survole ou que le focus y est ; la croix a le même survol que celle des annonces (mixins `countdown-bar` et `dismiss-button`, composable `useAutoDismiss`, partagés avec `ui/ToastItem`). `auth/Notice` suit l'adresse : sans `auth_error`, plus d'avis de ce type. `safeReturnTo` retire ce paramètre du `returnTo`, sinon l'avis revenait après une connexion faite depuis la page qui l'affichait.
-- Teintes : jaune = information (annulations), vert = réussite, rouge = erreur (codes d'erreur de l'API, échecs).
+## Avis de connexion (`useAuthAnnouncements`)
+- Un avis est une annonce de la pile commune ([annonces](annonces.md)), sans bouton, qui se ferme aussi à la page suivante.
+- Retour de Google : `useSignInReturnAnnouncement()` (layout par défaut) lit `/?auth_error=` (`cancelled`, `signup_cancelled` ou code d'erreur), l'annonce dans le navigateur puis retire le paramètre de l'adresse. `safeReturnTo` le retire aussi du `returnTo`.
+- Déconnexion : `auth/SignOutRow` annonce « Tu es déconnecté » une fois la redirection faite, ou « Déconnexion impossible… » si elle échoue.
+- Teintes : information (annulations), réussite (déconnexion), erreur (codes d'erreur de l'API, échecs).

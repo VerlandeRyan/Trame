@@ -7,6 +7,8 @@ import {
   groupRelations,
   isSafeLink,
   linkNetwork,
+  authorLine,
+  matchesText,
   metaDescription,
   parseWorkId,
   serializeJsonLd,
@@ -259,5 +261,45 @@ describe('buildJsonLd', () => {
       sameAs: ['https://lire.test/42'],
       aggregateRating: { ratingValue: 7.5, ratingCount: 12 },
     })
+  })
+})
+
+describe('matchesText', () => {
+  it('trouve un texte sans tenir compte des accents, de la casse ni des espaces autour', () => {
+    expect(matchesText('Série', ' SERIE ')).toBe(true)
+    expect(matchesText('Série', 'one')).toBe(false)
+    expect(matchesText('Série', '')).toBe(true)
+  })
+})
+
+describe('authorLine', () => {
+  it('donne le nom seul, puis les deux noms d’un duo', () => {
+    expect(authorLine(['Autrice A'], 'Collectif')).toBe('Autrice A')
+    expect(authorLine(['Autrice A', 'Auteur B'], 'Collectif')).toBe('Autrice A, Auteur B')
+  })
+
+  it('dit « Collectif » à partir de trois auteurs', () => {
+    expect(authorLine(['A', 'B', 'C'], 'Collectif')).toBe('Collectif')
+  })
+
+  it('parmi trois auteurs ou plus, nomme ceux qui sont cherchés', () => {
+    const authors = ['Autrice A', 'Auteur B', 'Coloriste C']
+    const isSearched =
+      (...names: string[]) =>
+      (name: string) =>
+        names.includes(name)
+
+    expect(authorLine(authors, 'Collectif', isSearched('Coloriste C'))).toBe('Coloriste C')
+    expect(authorLine(authors, 'Collectif', isSearched('Auteur B', 'Coloriste C'))).toBe(
+      'Auteur B, Coloriste C',
+    )
+    expect(authorLine(authors, 'Collectif', isSearched(...authors))).toBe('Collectif')
+    expect(authorLine(['Autrice A', 'Auteur B'], 'Collectif', isSearched('Auteur B'))).toBe(
+      'Autrice A, Auteur B',
+    )
+  })
+
+  it('ne donne rien sans auteur', () => {
+    expect(authorLine([], 'Collectif')).toBeNull()
   })
 })

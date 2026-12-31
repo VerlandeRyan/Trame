@@ -12,6 +12,13 @@ import { searchTerms } from '../search-terms.js';
 /** `all`: every search word must match; `any`: one is enough. */
 export type MatchMode = 'all' | 'any';
 
+/**
+ * `relevance`: closeness to `q`; `recent`: latest added first; `popular`: most added to a list;
+ * `rating`: best average first; `title`: A→Z.
+ */
+export const WORK_SORTS = ['relevance', 'recent', 'popular', 'rating', 'title'] as const;
+export type WorkSort = (typeof WORK_SORTS)[number];
+
 /** Works the public can see: neither archived nor draft. Every public query on works goes through here. */
 export function visibleWork(eb: ExpressionBuilder<Database, 'work'>): Expression<SqlBool> {
   return eb.and([eb('work.deleted_at', 'is', null), eb('work.published_at', 'is not', null)]);
@@ -51,12 +58,12 @@ const ROLE_RANK_SQL = sql<number>`CASE wc.role ${sql.join(
   sql` `,
 )} END`;
 
-/** Author shown for a work: the most important role, then alphabetical order. */
-const MAIN_AUTHOR = sql<string | null>`(
-  SELECT p.name FROM work_credit wc JOIN person p ON p.id = wc.person_id
+/** Every author of a work, once each: by their most important role, then alphabetical order. */
+const AUTHORS = sql<string[]>`ARRAY(
+  SELECT p.name::text FROM work_credit wc JOIN person p ON p.id = wc.person_id
   WHERE wc.work_id = work.id AND p.deleted_at IS NULL
-  ORDER BY ${ROLE_RANK_SQL}, p.name
-  LIMIT 1
+  GROUP BY p.id, p.name
+  ORDER BY MIN(${ROLE_RANK_SQL}), p.name
 )`;
 
 /** Ignores case and accents; `<%` tolerates a slight typo (trigram index). */
@@ -117,6 +124,6 @@ export function workSummaryColumns(shownTitle: RawBuilder<string>) {
     'work.status',
     FORMATS.as('formats'),
     COVER_PATH.as('coverPath'),
-    MAIN_AUTHOR.as('mainAuthor'),
+    AUTHORS.as('authors'),
   ] as const;
 }

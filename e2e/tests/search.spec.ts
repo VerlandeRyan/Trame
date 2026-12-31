@@ -19,11 +19,25 @@ test.describe('suggestions', () => {
     await expect(menu).toBeVisible()
     await expect(menu.getByRole('option').first()).toContainText('Les Lanternes de Brume')
     await expect(menu.getByRole('option').first()).toContainText(
-      'Série · Manhwa · Webtoon · Mélodie Vasseur',
+      'Manhwa · Webtoon · Mélodie Vasseur',
     )
 
     await menu.getByRole('option').first().click()
     await expect(page).toHaveURL(/\/work\/1-les-lanternes-de-brume$/)
+  })
+
+  test('mettent en gras les mots saisis et disent quand rien ne correspond', async ({ page }) => {
+    await page.goto('/')
+    await waitForHydration(page)
+    const input = page.getByTestId('search-input').first()
+    const menu = page.getByTestId('search-suggestions').first()
+
+    await input.fill('lanternes')
+    await expect(menu.getByRole('option').first().locator('strong')).toHaveText('Lanternes')
+
+    await input.fill('zzzz')
+    await expect(menu).toHaveText('Aucune œuvre ne correspond à « zzzz ».')
+    await expect(menu.getByRole('option')).toHaveCount(0)
   })
 
   test('se rouvrent au clic dans le champ', async ({ page }) => {
@@ -71,7 +85,7 @@ test.describe('suggestions', () => {
 
     await input.press('Enter')
     await expect(page).toHaveURL(/\/search\?q=basalte$/)
-    await expect(page.getByTestId('search-count')).toHaveText('3 résultats pour « basalte »')
+    await expect(page.getByTestId('search-count')).toHaveText('3 œuvres')
   })
 })
 
@@ -99,7 +113,16 @@ test.describe('page de résultats', () => {
     await expect(page).toHaveURL(/\/search\?type=series$/)
     await expect(page.locator('.search-page__query-chip')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Retirer le filtre Série' })).toBeVisible()
-    await expect(page.getByTestId('search-count')).not.toContainText('basalte')
+  })
+
+  test('la croix du champ retire aussi la recherche et garde les filtres', async ({ page }) => {
+    await page.goto('/search?q=basalte&type=series')
+    await waitForHydration(page)
+
+    await page.getByTestId('search-clear').first().click()
+
+    await expect(page).toHaveURL(/\/search\?type=series$/)
+    await expect(page.getByTestId('search-input').first()).toHaveValue('')
   })
 
   test('liste les résultats, filtre par type et retire le filtre', async ({ page }) => {
@@ -108,13 +131,14 @@ test.describe('page de résultats', () => {
     await waitForHydration(page)
     await expect(page.getByTestId('search-result')).toHaveCount(3)
 
-    await page.getByTestId('filter-type-oneshot').first().check()
+    await page.getByTestId('menu-type').click()
+    await page.getByTestId('menu-type-oneshot').check()
     await expect(page).toHaveURL(/type=oneshot/)
     await expect(page.getByTestId('search-result')).toHaveCount(1)
     await expect(page.getByTestId('search-result')).toContainText('Basalte – Histoires de Cendre')
-    await expect(page.getByTestId('filter-type-series').first()).toBeVisible()
+    await expect(page.getByTestId('menu-type-series')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Réinitialiser' }).first().click()
+    await page.getByTestId('filters-clear').click()
     await expect(page.getByTestId('search-result')).toHaveCount(3)
     await expect(page).not.toHaveURL(/type=/)
   })
@@ -126,9 +150,11 @@ test.describe('page de résultats', () => {
     await page.goto('/search?q=basalte')
     await waitForHydration(page)
 
-    await page.getByTestId('filter-type-series').first().check()
+    await page.getByTestId('menu-type').click()
+    await page.getByTestId('menu-type-series').check()
     await expect(page).toHaveURL(/type=series/)
-    await page.getByTestId('filter-format-manga').first().check()
+    await page.getByTestId('menu-format').click()
+    await page.getByTestId('menu-format-manga').check()
     await expect(page).toHaveURL(/format=manga/)
 
     await page.goBack()
@@ -162,18 +188,58 @@ test.describe('page de résultats', () => {
     await expect(titles).toHaveCount(3)
   })
 
-  test('« Tout replier » masque les valeurs, la pastille compte le choix', async ({ page }) => {
-    await page.goto('/search?q=basalte&type=series')
+  test('au mobile, le bouton de tri montre le tri choisi à la place de « Trier par »', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto('/search?sort=recent&type=series')
     await waitForHydration(page)
-    const aside = page.locator('aside')
 
-    await expect(aside.getByTestId('filter-badge')).toHaveText('1')
-    await expect(aside.getByTestId('filter-type-series')).toBeVisible()
+    const sort = page.getByTestId('search-sort')
+    await expect(sort).toHaveText('Ajoutées récemment')
+    // Une valeur masquée pour l'œil garde une boîte d'un pixel : on mesure sa largeur.
+    const value = await sort.locator('.select__value').boundingBox()
+    expect(value!.width).toBeGreaterThan(100)
+    await expect(page.locator('.search-page__sort .select__prefix')).toBeHidden()
+    // Le nom le plus long tient à côté de « Filtres » sur l'écran le plus étroit.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0)
+  })
 
-    await aside.getByRole('button', { name: 'Tout déplier' }).click()
-    await aside.getByRole('button', { name: 'Tout replier' }).click()
-    await expect(aside.getByTestId('filter-type-series')).toBeHidden()
-    await expect(aside.getByRole('button', { name: 'Tout déplier' })).toBeVisible()
+  test('la moyenne n’apparaît qu’avec le tri « Les mieux notées », les œuvres notées en tête', async ({
+    page,
+  }) => {
+    await page.goto('/search?sort=rating')
+    await waitForHydration(page)
+    const results = page.getByTestId('search-result')
+    const scores = results.locator('.work-card__score')
+
+    await expect(results.nth(0)).toContainText('Étoile Vagabonde')
+    await expect(results.nth(1)).toContainText('Basalte – Le Recueil des Braises')
+    await expect(results.nth(2)).toContainText('Marée creuse')
+    // Les seules œuvres de démo à 10 notes.
+    await expect(scores).toHaveText([/9,0\/10/, /8,0\/10/, /7,0\/10/])
+
+    await page.getByTestId('search-sort').click()
+    await page.getByRole('option', { name: 'Les plus suivies' }).click()
+
+    await expect(page).toHaveURL(/sort=popular/)
+    // Hollow Tide (12 ajouts) garde la tête quoi que fassent les autres specs.
+    await expect(results.nth(0)).toContainText('Marée creuse')
+    await expect(scores).toHaveCount(0)
+  })
+
+  test('le menu d’un filtre n’a pas la bordure par défaut du navigateur', async ({ page }) => {
+    await page.goto('/search?q=basalte')
+    await waitForHydration(page)
+
+    await page.getByTestId('menu-type').click()
+    await expect(page.getByTestId('menu-type-series')).toBeVisible()
+
+    await expect(page.locator('.multi-select__panel:visible')).toHaveCSS('border-top-width', '0px')
   })
 
   test('plusieurs valeurs par catégorie : elles s’additionnent', async ({ page }) => {
@@ -181,13 +247,22 @@ test.describe('page de résultats', () => {
     await waitForHydration(page)
     await expect(page.getByTestId('search-result')).toHaveCount(1)
 
-    await page.getByTestId('filter-type-oneshot').first().check()
+    await page.getByTestId('menu-type').click()
+    await page.getByTestId('menu-type-oneshot').check()
 
     await expect(page).toHaveURL(/type=series%2Coneshot|type=series,oneshot/)
     await expect(page.getByTestId('search-result')).toHaveCount(2)
-    await expect(page.getByTestId('filter-type-series').first()).toBeChecked()
-    await expect(page.getByTestId('filter-type-oneshot').first()).toBeChecked()
-    await expect(page.locator('aside').getByTestId('filter-badge')).toHaveText('2')
+    await expect(page.getByTestId('menu-type-series')).toBeChecked()
+    await expect(page.getByTestId('menu-type-oneshot')).toBeChecked()
+    await expect(page.getByTestId('menu-type')).toContainText('2')
+  })
+
+  test('la langue d’origine est signalée devant le titre quand elle diffère', async ({ page }) => {
+    await page.goto('/search?q=hollow')
+    await expect(page.getByTestId('search-result').locator('h3')).toContainText('EN : Marée creuse')
+
+    await page.goto('/en/search?q=hollow')
+    await expect(page.getByTestId('search-result').locator('h3')).toHaveText('Hollow Tide')
   })
 
   test('changer de langue garde la recherche et les filtres dans l’adresse', async ({ page }) => {
@@ -203,7 +278,7 @@ test.describe('page de résultats', () => {
     expect(url.searchParams.get('q')).toBe('basalte')
     expect(url.searchParams.get('type')).toBe('series,oneshot')
     expect(url.searchParams.get('sort')).toBe('title')
-    await expect(page.getByTestId('search-count')).toHaveText('2 results for “basalte”')
+    await expect(page.getByTestId('search-count')).toHaveText('2 works')
   })
 
   test('sans texte de recherche : le catalogue, du plus récemment ajouté', async ({ page }) => {
@@ -211,8 +286,9 @@ test.describe('page de résultats', () => {
     await waitForHydration(page)
 
     // Les 11 œuvres de démo, plus celles que les autres parcours (administration) créent en parallèle.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Catalogue')
     const count = page.getByTestId('search-count')
-    await expect(count).toHaveText(/^\d+ résultats$/)
+    await expect(count).toHaveText(/^\d+ œuvres$/)
     expect(Number.parseInt((await count.textContent()) ?? '', 10)).toBeGreaterThanOrEqual(11)
     await expect(page.getByTestId('search-result').first()).toBeVisible()
     await page.getByTestId('search-sort').click()
@@ -233,31 +309,8 @@ test.describe('page de résultats', () => {
     await input.press('Enter')
 
     await expect(page).toHaveURL(/q=basalte/)
-    await expect(page.getByTestId('search-count')).toHaveText('3 résultats pour « basalte »')
+    await expect(page.getByTestId('search-count')).toHaveText('3 œuvres')
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
-  })
-
-  test('le menu latéral reste en place, la colonne de filtres défile avec la page', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 400 })
-    await page.goto('/search?q=basalte')
-    await waitForHydration(page)
-    await page.evaluate(() => {
-      const spacer = document.createElement('div')
-      spacer.style.height = '1500px'
-      document.querySelector('.search-page__results')!.append(spacer)
-    })
-    const before = await page.locator('aside').boundingBox()
-    await page.evaluate(() => window.scrollTo(0, 300))
-
-    const header = await page.getByRole('banner').boundingBox()
-    const after = await page.locator('aside').boundingBox()
-    expect(header!.y).toBe(0)
-    expect(after!.y).toBeLessThan(before!.y)
-    const column = page.locator('aside')
-    expect(await column.evaluate((element) => getComputedStyle(element).position)).toBe('static')
-    expect(await column.evaluate((element) => getComputedStyle(element).overflowY)).toBe('visible')
   })
 
   test('lancer une recherche après un changement de langue met la liste à jour', async ({
@@ -280,10 +333,10 @@ test.describe('page de résultats', () => {
       await expect(page).toHaveURL(/\/en\/search\?q=basalte/, { timeout: 1500 })
     }).toPass()
 
-    await expect(page.getByTestId('search-count')).toHaveText('3 results for “basalte”')
+    await expect(page.getByTestId('search-count')).toHaveText('3 works')
   })
 
-  test('aucun résultat : carte centrée, sans colonne de filtres', async ({ page }) => {
+  test('aucun résultat : carte centrée, sans menus de filtres', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/search?q=xyzqw')
     await waitForHydration(page)
@@ -295,13 +348,13 @@ test.describe('page de résultats', () => {
     const center = card!.x + card!.width / 2
     expect(Math.abs(center - (main.x + main.width / 2))).toBeLessThan(40)
     expect(card!.width).toBeGreaterThan(400)
-    await expect(page.locator('aside')).toHaveCount(0)
+    await expect(page.getByTestId('menu-type')).toHaveCount(0)
   })
 
   test('sans résultat : message et bouton de proposition inactif', async ({ page }) => {
     await page.goto('/search?q=xyzqw')
 
-    await expect(page.getByTestId('search-count')).toHaveText('Aucun résultat pour « xyzqw »')
+    await expect(page.getByTestId('search-count')).toHaveText('0 œuvre')
     await expect(page.getByTestId('search-empty')).toContainText(
       "Cette œuvre n'est pas encore dans Trame",
     )
@@ -317,7 +370,13 @@ test.describe('page de résultats', () => {
     await page.goto('/search?q=basalte')
     await waitForHydration(page)
 
-    await page.getByRole('button', { name: /^Filtres/ }).click()
+    // Le bouton et le tri, côte à côte, ont la même hauteur.
+    const filtersButton = page.getByRole('button', { name: /^Filtres/ })
+    const buttonBox = (await filtersButton.boundingBox())!
+    const sortBox = (await page.locator('.search-page__sort').boundingBox())!
+    expect(Math.round(buttonBox.height)).toBe(Math.round(sortBox.height))
+
+    await filtersButton.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     const box = await dialog.boundingBox()
@@ -332,14 +391,162 @@ test.describe('page de résultats', () => {
       value: getComputedStyle(element).getPropertyValue('overscroll-behavior-y'),
     }))
     if (overscroll.supported) expect(overscroll.value).toBe('contain')
-    await dialog.getByTestId('filter-type-oneshot').check()
+    await dialog.getByRole('button', { name: 'Type' }).click()
+    await dialog.getByTestId('filter-type-oneshot').click()
+    await expect(dialog.getByTestId('filter-type-oneshot')).toHaveAttribute('aria-pressed', 'true')
+    await expect(dialog.getByTestId('sheet-apply')).toHaveText('Voir 1 œuvre')
     await dialog.getByTestId('sheet-apply').click()
 
     await expect(page.getByTestId('search-result')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Filtres 1' })).toBeVisible()
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     expect(overflow).toBeLessThanOrEqual(0)
+  })
+
+  test('mobile : une recherche vidée au clavier puis validée est retirée', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/search?q=basalte')
+    await waitForHydration(page)
+
+    const input = page.getByTestId('search-input').first()
+    await input.fill('')
+    await input.press('Enter')
+
+    await expect(page).toHaveURL(/\/search$/)
+  })
+
+  test('mobile : la feuille de filtres arrive avec l’animation des menus', async ({ page }) => {
+    // Les E2E réduisent les animations par défaut.
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/search?q=basalte')
+    await waitForHydration(page)
+
+    await page.getByRole('button', { name: /^Filtres/ }).click()
+
+    await expect(page.getByRole('dialog')).toHaveCSS('animation-duration', '0.12s')
+  })
+
+  test('les cartes nomment un duo et disent « Collectif » à partir de trois', async ({ page }) => {
+    await page.goto('/search?q=basalte')
+    await waitForHydration(page)
+    const anthology = page.getByTestId('search-result').filter({ hasText: 'Recueil des Braises' })
+    await expect(anthology).toContainText('Collectif')
+
+    await page.goto('/search?q=archipels')
+    await waitForHydration(page)
+    await expect(page.getByTestId('search-result').first()).toContainText('Inès Calvet, Yanis Roux')
+  })
+
+  test('une suggestion nomme l’auteur cherché à la place de « Collectif »', async ({ page }) => {
+    await page.goto('/')
+    await waitForHydration(page)
+    await page.getByTestId('search-input').first().fill('Ambre Duval')
+    const anthology = page.getByRole('option').filter({ hasText: 'Recueil des Braises' })
+    await expect(anthology).toContainText('Ambre Duval')
+    await expect(anthology).not.toContainText('Collectif')
+  })
+
+  test('mobile : un genre introuvable le dit dans la feuille de filtres', async ({ page }) => {
+    // Le jeu de démo n'a pas les sept genres qui font apparaître la recherche : ils sont simulés.
+    const genres = [
+      'fantasy',
+      'humor',
+      'science_fiction',
+      'adventure',
+      'romance',
+      'horror',
+      'sport',
+    ]
+    await page.route('**/api/v1/works/facets*', (route) =>
+      route.fulfill({
+        json: {
+          type: [],
+          format: [{ code: 'bd', count: 2 }],
+          genre: genres.map((code) => ({ code, count: 1 })),
+          status: [],
+          originalLanguage: [],
+        },
+      }),
+    )
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/search')
+    await waitForHydration(page)
+    await page.getByRole('button', { name: /^Filtres/ }).click()
+    const sheet = page.getByRole('dialog')
+    // Un choix relance les compteurs depuis le navigateur.
+    await sheet.getByTestId('filter-format-bd').click()
+    await sheet.getByRole('searchbox').fill('zzz')
+    await expect(sheet.getByRole('status')).toHaveText('Aucun genre trouvé')
+  })
+
+  test('une carte n’écrit pas deux fois le même titre', async ({ page }) => {
+    // La démo n’a pas d’œuvre étrangère sans titre traduit : la liste est simulée.
+    const item = {
+      originalLanguage: 'en',
+      type: 'oneshot',
+      status: 'completed',
+      formats: [],
+      coverPath: null,
+      authors: [],
+    }
+    const items = [
+      { ...item, id: 1, title: 'Paper Lantern', originalTitle: 'Paper Lantern' },
+      { ...item, id: 2, title: 'Marée basse', originalTitle: 'Low Tide' },
+    ]
+    await page.route(
+      (url) => url.pathname === '/api/v1/works',
+      (route) =>
+        route.fulfill({ json: { items, page: 1, pageSize: 20, total: 2, approximate: false } }),
+    )
+    // Parti de l’accueil, la page de résultats charge sa liste depuis le navigateur.
+    await page.goto('/')
+    await waitForHydration(page)
+    const input = page.getByTestId('search-input').first()
+    await input.fill('lantern')
+    await input.press('Enter')
+
+    const cards = page.getByTestId('search-result')
+    await expect(cards.nth(1).locator('.work-card__original')).toContainText('Low Tide')
+    await expect(cards.first().locator('.work-card__original')).toHaveCount(0)
+  })
+
+  test('le titre original d’une carte est écrit avec la vraie italique', async ({ page }) => {
+    await page.goto('/search?originalLanguage=en')
+    await waitForHydration(page)
+    const title = page.locator('.work-card__original [lang="en"]').first()
+    await expect(title).toHaveCSS('font-style', 'italic')
+
+    // La police italique est servie : sans elle, le navigateur penche les lettres droites.
+    const italicLoaded = () =>
+      page.evaluate(() =>
+        [...document.fonts].some(
+          (font) =>
+            font.family.includes('Sofia') && font.style === 'italic' && font.status === 'loaded',
+        ),
+      )
+    await expect.poll(italicLoaded).toBe(true)
+  })
+
+  test('mobile : les groupes de la feuille se replient, en disant ce qui est choisi', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/search?format=bd')
+    await waitForHydration(page)
+    await page.getByRole('button', { name: /^Filtres/ }).click()
+    const sheet = page.getByRole('dialog')
+    const format = sheet.getByRole('button', { name: /^Format/ })
+    await expect(format).toHaveAttribute('aria-expanded', 'true')
+
+    await page.getByTestId('sheet-collapse').click()
+
+    await expect(format).toHaveAttribute('aria-expanded', 'false')
+    await expect(format).toHaveText(/BD/)
+    await expect(sheet.getByTestId('filter-format-bd')).toBeHidden()
+    await expect(page.getByTestId('sheet-collapse')).toHaveText('Tout déplier')
   })
 
   test('la feuille de filtres se referme quand la fenêtre passe au format bureau', async ({
@@ -354,7 +561,7 @@ test.describe('page de résultats', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
 
     await expect(page.getByRole('dialog')).toBeHidden()
-    await expect(page.locator('aside')).toBeVisible()
+    await expect(page.getByTestId('menu-type')).toBeVisible()
   })
 })
 
@@ -378,7 +585,7 @@ test('pagination : les pages prennent le fond creux au survol, sans bouger, la p
         status: 'completed',
         formats: [],
         coverPath: null,
-        mainAuthor: null,
+        authors: [],
       }))
       await route.fulfill({ json: { items, page: 1, pageSize: 20, total: 45, approximate: false } })
     },

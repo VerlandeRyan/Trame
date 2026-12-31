@@ -6,7 +6,7 @@ import { useAutoDismiss } from './useAutoDismiss'
 
 enableAutoUnmount(afterEach)
 
-/** A bare element wired to the composable, as a toast or a banner is. */
+/** A bare element wired to the composable, as a toast is. */
 function mountHost(durationMs: number, dismiss: () => void) {
   return mountSuspended(
     defineComponent({

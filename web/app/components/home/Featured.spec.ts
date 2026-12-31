@@ -16,7 +16,7 @@ const work = (
   status: 'ongoing',
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: 'Autrice Inventée',
+  authors: ['Autrice Inventée'],
   synopsis,
   recentAdditions: id === 1 ? 1 : 5,
   isPopular: id !== 1,
@@ -25,12 +25,28 @@ const work = (
 const works = [work(1, 'Aube Fictive'), work(2, 'Brume Fictive'), work(3, 'Crépuscule Fictif')]
 
 describe('HomeFeatured', () => {
+  it('place la pause, puis les traits, avant la carte dans l’ordre de tabulation', async () => {
+    const wrapper = await mountSuspended(HomeFeatured, { props: { works } })
+
+    const stops = wrapper
+      .findAll('[data-testid="featured-pause"], [data-testid="featured-dot"], a')
+      .map((node) => node.attributes('data-testid'))
+
+    expect(stops).toEqual([
+      'featured-pause',
+      'featured-dot',
+      'featured-dot',
+      'featured-dot',
+      'featured-open',
+    ])
+  })
+
   it('présente la première œuvre : badge, titre, ligne descriptive, synopsis et lien vers la fiche', async () => {
     const wrapper = await mountSuspended(HomeFeatured, { props: { works } })
 
     expect(wrapper.get('[data-testid="featured-title"]').text()).toBe('Aube Fictive')
     expect(wrapper.text()).toContain('Autrice Inventée · Série · Manga · En cours')
-    expect(wrapper.get('.featured__synopsis').text()).toBe('Synopsis : Résumé fictif.')
+    expect(wrapper.get('.featured__synopsis').text()).toBe('Résumé fictif.')
     expect(wrapper.get('[data-testid="featured-open"]').attributes('href')).toBe(
       '/work/1-aube-fictive',
     )
@@ -83,16 +99,17 @@ describe('HomeFeatured', () => {
     const shift = () => wrapper.get('[data-testid="home-featured"]').attributes('style')
 
     await wrapper.get('[data-testid="featured-next"]').trigger('click')
-    expect(shift()).toContain('--slide-shift: 24px')
+    expect(shift()).toContain('--slide-shift: 40px')
+    expect(shift()).toContain('--slide-tilt: 9deg')
 
     await wrapper.get('[data-testid="featured-prev"]').trigger('click')
-    expect(shift()).toContain('--slide-shift: -24px')
+    expect(shift()).toContain('--slide-shift: -40px')
 
     const dots = wrapper.findAll('[data-testid="featured-dot"]')
     await dots[2]!.trigger('click')
-    expect(shift()).toContain('--slide-shift: 24px')
+    expect(shift()).toContain('--slide-shift: 40px')
     await dots[0]!.trigger('click')
-    expect(shift()).toContain('--slide-shift: -24px')
+    expect(shift()).toContain('--slide-shift: -40px')
   })
 
   it('change d’œuvre au glissement du doigt : à gauche la suite, à droite le retour', async () => {
@@ -107,13 +124,13 @@ describe('HomeFeatured', () => {
     await swipe(300, 150)
     await vi.waitFor(() => expect(title()).toBe('Brume Fictive'))
     expect(wrapper.get('[data-testid="home-featured"]').attributes('style')).toContain(
-      '--slide-shift: 24px',
+      '--slide-shift: 40px',
     )
 
     await swipe(100, 260)
     await vi.waitFor(() => expect(title()).toBe('Aube Fictive'))
     expect(wrapper.get('[data-testid="home-featured"]').attributes('style')).toContain(
-      '--slide-shift: -24px',
+      '--slide-shift: -40px',
     )
   })
 
@@ -150,6 +167,73 @@ describe('HomeFeatured', () => {
     expect(wrapper.find('[data-testid="featured-next"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="featured-dot"]').exists()).toBe(false)
     expect(wrapper.find('.featured__synopsis').exists()).toBe(false)
+  })
+
+  it('passe à la suivante quand le trait de l’œuvre affichée est rempli', async () => {
+    const wrapper = await mountSuspended(HomeFeatured, { props: { works } })
+    const dots = () => wrapper.findAll('[data-testid="featured-dot"]')
+
+    await dots()[0]!.trigger('animationend')
+    expect(wrapper.get('[data-testid="featured-title"]').text()).toBe('Brume Fictive')
+
+    // A late event of the previous line changes nothing.
+    await dots()[0]!.trigger('animationend')
+    expect(wrapper.get('[data-testid="featured-title"]').text()).toBe('Brume Fictive')
+  })
+
+  it('arrête le défilement avec le bouton pause, puis le reprend', async () => {
+    const wrapper = await mountSuspended(HomeFeatured, { props: { works } })
+    const section = wrapper.get('[data-testid="home-featured"]')
+    const pause = wrapper.get('[data-testid="featured-pause"]')
+
+    expect(section.classes()).toContain('featured--playing')
+    expect(pause.attributes('aria-label')).toBe('Arrêter le défilement')
+
+    await pause.trigger('click')
+    expect(section.classes()).not.toContain('featured--playing')
+    expect(pause.attributes('aria-label')).toBe('Reprendre le défilement')
+
+    await pause.trigger('click')
+    expect(section.classes()).toContain('featured--playing')
+  })
+
+  it('n’a ni défilement ni bouton pause pour une seule œuvre', async () => {
+    const wrapper = await mountSuspended(HomeFeatured, { props: { works: [works[0]!] } })
+
+    expect(wrapper.find('[data-testid="featured-pause"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="home-featured"]').classes()).not.toContain(
+      'featured--playing',
+    )
+  })
+
+  it('attend, sans perdre le remplissage, tant qu’il est hors de l’écran', async () => {
+    let report: (isIntersecting: boolean) => void = () => {}
+    const disconnect = vi.fn()
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          report = (isIntersecting) => callback([{ isIntersecting }])
+        }
+        observe() {}
+        disconnect = disconnect
+      },
+    )
+    const wrapper = await mountSuspended(HomeFeatured, { props: { works } })
+    const classes = () => wrapper.get('[data-testid="home-featured"]').classes()
+
+    report(false)
+    await nextTick()
+    expect(classes()).toContain('featured--offscreen')
+    expect(classes()).toContain('featured--playing')
+
+    report(true)
+    await nextTick()
+    expect(classes()).not.toContain('featured--offscreen')
+
+    wrapper.unmount()
+    expect(disconnect).toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 
   it('ne s’affiche pas sans œuvre', async () => {

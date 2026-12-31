@@ -100,7 +100,7 @@ const rows = computed(() => {
 // screentone.
 .info__title {
   color: var(--color-ink);
-  font-size: 1.5rem;
+  font-size: var(--title-sheet);
 }
 
 .info__title--static {

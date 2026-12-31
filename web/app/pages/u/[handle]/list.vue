@@ -263,12 +263,8 @@ const sentinel = useLoadMoreOnScroll(list)
   margin: 0;
   color: var(--color-blue);
   font-family: var(--font-display);
-  font-size: 2.25rem;
+  font-size: var(--title-page);
   overflow-wrap: anywhere;
-
-  @media (min-width: 768px) {
-    font-size: 3rem;
-  }
 }
 
 // Low status pills, like 'My list': no rule underneath, 44 px tall with a finger only.

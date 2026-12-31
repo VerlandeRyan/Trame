@@ -21,6 +21,80 @@
   @include press-background($background);
 }
 
+// Light filter button at rest: filter, boxed tab, page number, framed sort.
+@mixin filter-button {
+  border: 0;
+  border-radius: var(--radius-choice);
+  background: var(--surface);
+  box-shadow: var(--outline);
+  color: var(--ink);
+}
+
+// The same button when it holds the current choice.
+@mixin filter-button-selected {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+
+// A filter button at rest, then with its hover once it holds a choice.
+@mixin filter-toggle {
+  @include filter-button;
+  @include hover-background(var(--sunk));
+}
+
+@mixin filter-toggle-selected {
+  @include filter-button-selected;
+  @include hover-background(filled-hover(var(--accent)));
+}
+
+// Secondary text on a selected filter button: its name or its count.
+@mixin muted-on-accent {
+  color: color-mix(in srgb, var(--on-accent) 75%, transparent);
+}
+
+// Floating list of a choice menu; the caller places it and sets its width.
+@mixin choice-menu-panel {
+  position: absolute;
+  z-index: 20;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+}
+
+// Frame of a typed field: the outline is `--control` (3:1) and carries the focus ring.
+@mixin field-frame {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+
+  &:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+// Shape of the small label that says the state of a record (draft, published, archived).
+@mixin state-label {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+// Veil of the current text colour, over whatever background the control sits on.
+@function text-veil($weight) {
+  @return color-mix(in srgb, currentcolor #{$weight}, transparent);
+}
+
 // Former tilt, now `hover-background`; kept for the screens outside `ui/` (`$tier` is ignored).
 @mixin tilt-on-hover($hover-background: null, $tier: medium) {
   @if $hover-background != null {
@@ -165,7 +239,7 @@
   }
 }
 
-// Countdown bar along the bottom edge of a toast or banner that hides itself: it empties over
+// Countdown bar along the bottom edge of a toast that hides itself: it empties over
 // `--dismiss-duration` and stops while the element has the class `$paused-class`. The element is
 // `position: relative` with `overflow: hidden`, so the bar stays inside its rounded corners.
 @mixin countdown-bar($paused-class) {
@@ -197,7 +271,7 @@
   }
 }
 
-// Close cross of a toast or banner. The hover is a veil of the text colour: readable on every
+// Close cross of a toast or a window. The hover is a veil of the text colour: readable on every
 // tone, and nothing moves, so the cross stays aligned with the buttons next to it.
 @mixin dismiss-button($size: var(--touch)) {
   display: grid;
@@ -216,11 +290,11 @@
   }
 
   @include on-hover {
-    background: color-mix(in srgb, currentcolor 14%, transparent);
+    background: text-veil(14%);
   }
 
   &:active {
-    background: color-mix(in srgb, currentcolor 14%, transparent);
+    background: text-veil(14%);
   }
 }
 
@@ -259,15 +333,22 @@
 // Screentone: round dots fading out.
 // Include in a `::before` pseudo-element of a `position: relative` parent.
 // $angle: direction from which the screentone is densest (270deg = from the right).
-@mixin screentone($color, $size, $angle, $fade-end: 100%) {
+// $dot: radius of the dots; without it they grow with $size.
+@mixin screentone($color, $size, $angle, $fade-end: 100%, $fade-start: 0%, $dot: null) {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: radial-gradient(circle, $color 36%, transparent 42%);
+
+  @if $dot {
+    background-image: radial-gradient(circle, $color 0 $dot, transparent $dot + 0.4px);
+  } @else {
+    background-image: radial-gradient(circle, $color 36%, transparent 42%);
+  }
+
   background-size: #{$size} #{$size};
-  -webkit-mask-image: linear-gradient($angle, #000000, transparent $fade-end);
-  mask-image: linear-gradient($angle, #000000, transparent $fade-end);
+  -webkit-mask-image: linear-gradient($angle, #000000 $fade-start, transparent $fade-end);
+  mask-image: linear-gradient($angle, #000000 $fade-start, transparent $fade-end);
 }
 
 // Floating panel of an action menu: surface, 1 px rule and menu shadow, opening under the right
@@ -302,40 +383,69 @@
   }
 }
 
-// Box of a search result: `SearchResultItem` and its loading placeholder share it, so the page
-// does not move when the results arrive.
-@mixin result-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-
-  @media (min-width: 768px) {
-    gap: 14px;
-  }
-}
-
-// Footprint of the "Add" button of a result, and of the placeholder that holds its place.
-@mixin result-action-size {
-  width: 44px;
-  min-height: 36px;
-
-  @media (min-width: 768px) {
-    width: 92px;
-  }
-
-  @media (pointer: coarse) {
-    min-height: var(--touch);
-  }
-}
-
 // Frame of a cover (`WorkCover`) and of its loading placeholder.
-@mixin cover-frame {
+@mixin cover-frame($shadowed: true) {
   aspect-ratio: 2 / 3;
   border-radius: var(--radius-tag);
-  box-shadow:
-    0 1px 2px rgb(var(--shadow-ink) / 14%),
-    0 10px 20px -10px rgb(var(--shadow-ink) / 45%);
+
+  @if $shadowed {
+    box-shadow:
+      0 1px 2px rgb(var(--shadow-ink) / 14%),
+      0 10px 20px -10px rgb(var(--shadow-ink) / 45%);
+  }
+}
+
+// Columns of a home row of covers (`HomeRow`) and of its placeholder.
+@mixin home-row-tracks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 128px;
+  gap: 14px;
+
+  @media (min-width: 1024px) {
+    grid-auto-columns: 164px;
+    gap: 20px;
+  }
+}
+
+// Wider columns of the « Reprendre » row.
+@mixin home-resume-tracks {
+  grid-auto-columns: min(300px, 82vw);
+
+  @media (min-width: 1024px) {
+    grid-auto-columns: 360px;
+    gap: 18px;
+  }
+}
+
+// Screentone growing from the bottom right corner of a home card, under its content.
+@mixin card-screentone {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    @include screentone(var(--ink), 7px, 295deg, 55%, $fade-start: 5%, $dot: 1.1px);
+
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0.16;
+  }
+}
+
+// Box of a work in progress (`HomeResumeCard`) and of its placeholder.
+@mixin resume-card-box {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--outline);
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 96px minmax(0, 1fr);
+    padding: var(--space-4);
+  }
 }
 
 // Grid of a reading-list row (`ListRow`) and of its placeholder: a card on mobile, the columns of
@@ -440,28 +550,6 @@
 @mixin admin-rows-separator {
   & + & {
     border-top: 1px dashed var(--color-ink-soft);
-  }
-}
-
-// Single row of covers of a home shelf, and of its placeholders: as many as the width allows,
-// sharing it. The following ones wrap onto zero-height rows, so they are hidden, never cut in two.
-@mixin shelf-tracks {
-  --shelf-item: 104px;
-
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--shelf-item), 1fr));
-  grid-template-rows: auto;
-  grid-auto-rows: 0;
-  gap: 0 12px;
-  // Compensating margin: `overflow: hidden` must not clip the covers' shadow or lift.
-  margin: -4px -4px 0 0;
-  padding: 4px 4px 0 0;
-  overflow: hidden;
-
-  @media (min-width: 768px) {
-    --shelf-item: 136px;
-
-    gap: 0 16px;
   }
 }
 

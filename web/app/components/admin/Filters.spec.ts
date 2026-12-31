@@ -111,6 +111,15 @@ describe('AdminFilters', () => {
     expect(wrapper.get('[data-testid="filters-sheet-apply"]').text()).toContain('12')
   })
 
+  it('propose « Tout replier » tant qu’un groupe est ouvert, comme au catalogue', async () => {
+    const wrapper = await mountFilters(NO_FILTERS)
+    await wrapper.get('[data-testid="filters-open"]').trigger('click')
+
+    await wrapper.get('.filter-group__title').trigger('click')
+
+    expect(wrapper.get('[data-testid="filters-sheet-collapse"]').text()).toBe('Tout replier')
+  })
+
   it('décoche une valeur et replie les groupes depuis la feuille', async () => {
     const wrapper = await mountFilters({ ...NO_FILTERS, format: ['manga'] })
 

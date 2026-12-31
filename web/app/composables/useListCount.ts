@@ -3,8 +3,8 @@ import { countEntriesOfAllStatuses, type ListPage } from '~/utils/reading-list'
 
 /**
  * Number of works in the member's reading list, every status together; `null` for a visitor, on a
- * screen without the side menu, or when it cannot be read. Read in the browser only, again after
- * each page change and each write.
+ * screen without the side menu, or when it cannot be read. Read with the server page, so it is there
+ * from the first paint, then in the browser after each page change and each write.
  */
 export function useListCount() {
   const api = useApi()
@@ -12,7 +12,7 @@ export function useListCount() {
   const route = useRoute()
   const savedWrites = useSavedWrites()
   const isNarrow = useNarrowScreen(1023)
-  const count = ref<number | null>(null)
+  const count = useState<number | null>('list-count', () => null)
   let latestRead = 0
 
   /** Reads the count; a failure hides it rather than showing a stale figure. */
@@ -33,6 +33,7 @@ export function useListCount() {
     if (read === latestRead) count.value = answer
   }
 
+  onServerPrefetch(load)
   onMounted(() => {
     void load()
     watch([() => route.path, savedWrites, isNarrow, () => auth.value.status], () => void load())

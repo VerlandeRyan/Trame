@@ -14,7 +14,7 @@ const app = createApp({ db });
 interface Item {
   id: number;
   title: string;
-  mainAuthor: string | null;
+  authors: string[];
   coverPath: string | null;
 }
 
@@ -87,9 +87,24 @@ describe('GET /api/v1/works', () => {
     expect(byAuthor.body.items).toHaveLength(1);
     expect(byAuthor.body.items[0]).toMatchObject({
       title: 'Les Lanternes de Brume',
-      mainAuthor: 'Mélodie Vasseur',
+      authors: ['Mélodie Vasseur'],
     });
     expect(await titles('?q=marais%20bleu')).toHaveLength(6);
+  });
+
+  it('donne les auteurs par rôle puis par nom, une fois chacun, tous', async () => {
+    const res = await request(app).get('/api/v1/works?pageSize=50');
+    const authorsOf = (title: string) =>
+      (res.body.items as Item[]).find((item) => item.title === title)?.authors;
+
+    expect(authorsOf('Cap sur les Archipels')).toEqual(['Inès Calvet', 'Yanis Roux']);
+    expect(authorsOf('Basalte – Le Recueil des Braises')).toEqual([
+      'Théo Marchand',
+      'Ambre Duval',
+      'Collectif Étincelle',
+      'Noé Lambert',
+      'Yanis Roux',
+    ]);
   });
 
   it('cherche chaque mot séparément : titre, auteur, éditeur, format ou genre', async () => {
@@ -225,6 +240,87 @@ describe('GET /api/v1/works', () => {
       await titles('?sort=title&pageSize=2'),
     );
     expect((await titles('?sort=relevance&q=Etoile%20Vagabonde'))[0]).toBe('Étoile Vagabonde');
+  });
+
+  it('trie « les plus suivies » sur 30 jours, puis sur tous les ajouts, sans retirer d’œuvre', async () => {
+    const res = await request(app).get('/api/v1/works?sort=popular&pageSize=50');
+    expect(res.body.total).toBe(11);
+    // À égalité d'ajouts sur 30 jours et au total : par titre (ajoutées au catalogue ensemble).
+    expect((res.body.items as Item[]).map((i) => i.title).slice(0, 10)).toEqual([
+      'Hollow Tide',
+      'Étoile Vagabonde – Crépuscule',
+      'Étoile Vagabonde – Aube',
+      'Basalte – Histoires de Cendre',
+      'Chroniques de Basalte',
+      'Cap sur les Archipels',
+      'Carnet de Colportage',
+      'Les Lanternes de Brume',
+      // Aucun ajout depuis 30 jours : le total départage.
+      'Basalte – Le Recueil des Braises',
+      'Étoile Vagabonde',
+    ]);
+  });
+
+  it('départage les ex æquo sur 30 jours par le total, puis par l’ajout au catalogue', async () => {
+    await client.query(
+      `INSERT INTO library_entry (user_id, work_id, status, created_at, updated_at)
+       SELECT u.id, w.id, 'reading', now() - interval '60 days', now()
+       FROM app_user u, work w
+       WHERE u.handle = 'lecteur_01' AND w.title = 'Chroniques de Basalte'`,
+    );
+    await client.query(
+      `UPDATE work SET created_at = now() + interval '1 day' WHERE title = 'Les Lanternes de Brume'`,
+    );
+    try {
+      const found = await titles('?sort=popular&pageSize=50');
+      expect(found.slice(3, 6)).toEqual([
+        'Chroniques de Basalte',
+        'Basalte – Histoires de Cendre',
+        'Les Lanternes de Brume',
+      ]);
+      const home = await request(app).get('/api/v1/works/popular');
+      expect((home.body.items as Item[]).map((i) => i.title)).toEqual(found.slice(0, 8));
+    } finally {
+      await client.query(seed);
+    }
+  });
+
+  it('trie « les mieux notées » par moyenne dès 10 notes, puis les autres par titre', async () => {
+    const res = await request(app).get('/api/v1/works?sort=rating&pageSize=50');
+    expect(res.body.total).toBe(11);
+    const items = res.body.items as (Item & { ratingAverage?: number })[];
+    expect(items.slice(0, 3).map((i) => [i.title, i.ratingAverage])).toEqual([
+      ['Étoile Vagabonde', 9],
+      ['Basalte – Le Recueil des Braises', 8],
+      ['Hollow Tide', 7],
+    ]);
+    const rated = items.slice(0, 3).map((i) => i.title);
+    const byTitle = await titles('?sort=title&pageSize=50');
+    expect(items.slice(3).map((i) => i.title)).toEqual(
+      byTitle.filter((title) => !rated.includes(title)),
+    );
+    expect(items.slice(3).some((i) => 'ratingAverage' in i)).toBe(false);
+  });
+
+  it('départage deux moyennes égales par le nombre de notes', async () => {
+    // Crépuscule : 9 notes de moyenne 7 ; une dixième la fait entrer au classement.
+    await client.query(
+      `INSERT INTO library_entry (user_id, work_id, status, rating)
+       SELECT u.id, w.id, 'completed', 7
+       FROM app_user u, work w
+       WHERE u.handle = 'lecteur_10' AND w.title = 'Étoile Vagabonde – Crépuscule'`,
+    );
+    try {
+      const found = await titles('?sort=rating&pageSize=4');
+      expect(found.slice(2)).toEqual(['Hollow Tide', 'Étoile Vagabonde – Crépuscule']);
+    } finally {
+      await client.query(seed);
+    }
+  });
+
+  it('ne donne la moyenne qu’avec le tri « les mieux notées »', async () => {
+    const res = await request(app).get('/api/v1/works?sort=popular&pageSize=50');
+    expect((res.body.items as object[]).some((i) => 'ratingAverage' in i)).toBe(false);
   });
 
   it('refuse les paramètres invalides', async () => {
@@ -638,6 +734,55 @@ describe('GET /api/v1/works/featured', () => {
 
   it('refuse une langue inconnue', async () => {
     const res = await request(app).get('/api/v1/works/featured?lang=xx');
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+describe('GET /api/v1/works/popular', () => {
+  type Popular = Item & { additions: number };
+
+  it('classe les œuvres ajoutées depuis 30 jours, la plus ajoutée en tête', async () => {
+    const res = await request(app).get('/api/v1/works/popular');
+    expect(res.status).toBe(200);
+    expect(res.body.isRecent).toBe(true);
+    const items = res.body.items as Popular[];
+    expect(items.slice(0, 3).map((i) => [i.title, i.additions])).toEqual([
+      ['Hollow Tide', 12],
+      ['Étoile Vagabonde – Crépuscule', 9],
+      ['Étoile Vagabonde – Aube', 5],
+    ]);
+    // Ajoutée par 12 lecteurs, mais il y a 30 jours : hors de la période.
+    expect(items.map((i) => i.title)).not.toContain('Étoile Vagabonde');
+    expect(items.every((i) => i.additions > 0)).toBe(true);
+  });
+
+  it('donne le titre dans la langue demandée', async () => {
+    const res = await request(app).get('/api/v1/works/popular?lang=fr');
+    expect(res.body.items[0]).toMatchObject({ title: 'Marée creuse' });
+  });
+
+  it('se rabat sur tous les ajouts quand moins de 3 œuvres en ont sur 30 jours', async () => {
+    await client.query(
+      `UPDATE library_entry SET created_at = created_at - interval '60 days'
+       WHERE work_id NOT IN
+         (SELECT id FROM work WHERE title IN ('Hollow Tide', 'Étoile Vagabonde – Crépuscule'))`,
+    );
+    try {
+      const res = await request(app).get('/api/v1/works/popular');
+      expect(res.body.isRecent).toBe(false);
+      const items = res.body.items as Popular[];
+      expect(items.map((i) => i.title)).toContain('Étoile Vagabonde');
+      expect(items.map((i) => i.additions)).toEqual(
+        items.map((i) => i.additions).sort((a, b) => b - a),
+      );
+    } finally {
+      await client.query(seed);
+    }
+  });
+
+  it('refuse une langue inconnue', async () => {
+    const res = await request(app).get('/api/v1/works/popular?lang=xx');
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });

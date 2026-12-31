@@ -125,12 +125,12 @@ const { isPaused, pauseListeners } = useAutoDismiss(durationMs, () => emit('dism
 // A veil of the text colour on the toast's own background, never a light button.
 .toast__action {
   min-height: 40px;
-  background: color-mix(in srgb, currentcolor 14%, transparent);
+  background: text-veil(14%);
   box-shadow: none;
   color: inherit;
   font-weight: 700;
 
-  @include hover-background(color-mix(in srgb, currentcolor 24%, transparent));
+  @include hover-background(text-veil(24%));
   @include finger-reach(2px);
 }
 

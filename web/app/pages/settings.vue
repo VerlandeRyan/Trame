@@ -105,11 +105,7 @@ useSeoMeta({ title: () => t('nav.settings'), robots: 'noindex' })
 }
 
 .settings__title {
-  font-size: 2.25rem;
-
-  @media (min-width: 768px) {
-    font-size: 3rem;
-  }
+  font-size: var(--title-page);
 }
 
 .settings__intro {
@@ -118,7 +114,7 @@ useSeoMeta({ title: () => t('nav.settings'), robots: 'noindex' })
 
 .settings__heading {
   margin-bottom: 8px;
-  font-size: 1.4rem;
+  font-size: var(--title-panel);
 }
 
 // `.panel` is added to win over its padding.

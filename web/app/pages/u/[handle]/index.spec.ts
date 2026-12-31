@@ -15,7 +15,7 @@ const WORK: WorkSummary = {
   status: 'ongoing',
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: null,
+  authors: [],
 }
 
 const publicProfile = (overrides: Partial<Profile> = {}): Profile => ({

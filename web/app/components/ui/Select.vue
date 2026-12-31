@@ -133,11 +133,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="select"
-    :class="{ 'select--boxed': boxed, 'select--labelled': prefixText }"
-  >
+  <div ref="root" class="select" :class="{ 'select--boxed': boxed }">
     <span v-if="prefixText" class="select__prefix" aria-hidden="true">{{ prefixText }}</span>
     <button
       ref="trigger"
@@ -204,9 +200,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 .select--boxed {
   min-height: 40px;
   padding-left: var(--space-3);
-  border-radius: var(--radius-choice);
-  background: var(--surface);
-  box-shadow: var(--outline);
+
+  @include filter-button;
 
   // At least the frame's width, anchored to its right edge: a long label widens the menu
   // to the left instead of scrolling horizontally.
@@ -249,15 +244,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
     }
   }
 
-  // On mobile, a framed sort shrinks to 'Sort by ▾': the value is still read, not displayed.
+  // On mobile, a framed choice shows its value alone: the button's name still says what it is.
   @media (max-width: 767px) {
-    &.select--labelled .select__value {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+    .select__prefix {
+      display: none;
     }
   }
 
@@ -295,17 +285,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 }
 
 .select__menu {
-  position: absolute;
+  @include choice-menu-panel;
+
   inset: calc(100% - 4px) 0 auto auto;
-  z-index: 20;
   min-width: 180px;
   max-height: 18rem;
-  margin: 0;
-  padding: 6px;
-  overflow-y: auto;
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  box-shadow: var(--menu-shadow);
 
   @include menu-open-animation;
 }

@@ -14,6 +14,7 @@ export function createWorkRouter(service: WorkService): Router {
   // Before `/:id`, otherwise "facets" would be read as an identifier.
   router.get('/facets', validate('query', facetsQuery), controller.facets);
   router.get('/featured', validate('query', workQuery), controller.listFeaturedWorks);
+  router.get('/popular', validate('query', workQuery), controller.listPopularWorks);
   router.get('/top-rated', validate('query', workQuery), controller.listTopRatedWorks);
   router.get('/:id', validate('params', idParams), validate('query', workQuery), controller.get);
   return router;

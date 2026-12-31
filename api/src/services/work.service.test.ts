@@ -3,6 +3,8 @@ import { AppError } from '../errors.js';
 import type {
   FeaturedCriteria,
   FeaturedWork,
+  PopularCriteria,
+  PopularWork,
   RatedCriteria,
   WorkFacetCriteria,
   WorkFacets,
@@ -57,11 +59,12 @@ const summary: WorkSummary = {
   status: 'ongoing',
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: 'Autrice Inventée',
+  authors: ['Autrice Inventée'],
 };
 
 const NO_HOME_WORKS = {
   findFeaturedWorks: () => Promise.resolve([]),
+  findPopularWorks: () => Promise.resolve([]),
   findTopRatedWorks: () => Promise.resolve([]),
 };
 
@@ -120,6 +123,39 @@ describe('WorkService.list et facets', () => {
       offset: 20,
     });
     expect(page).toEqual({ items: [], page: 3, pageSize: 10, total: 0, approximate: false });
+  });
+
+  it('donne au dépôt la fenêtre des ajouts et le seuil de notes des tris', async () => {
+    const { calls, service } = recordingRepository();
+
+    await service.list({ sort: 'popular', page: 1, pageSize: 20 });
+
+    expect(calls.search).toMatchObject({
+      sort: 'popular',
+      popularSinceDays: 30,
+      minRatings: MIN_RATINGS_FOR_AVERAGE,
+    });
+  });
+
+  it('fait la moyenne des œuvres classées par note, les autres n’en ont pas', async () => {
+    const service = createWorkService({
+      ...NO_REPOSITORY,
+      search: () =>
+        Promise.resolve({
+          items: [
+            { ...summary, ratingCount: 12, ratingSum: 85 },
+            { ...summary, id: 2, ratingCount: null, ratingSum: null },
+          ],
+          total: 2,
+        }),
+    });
+
+    const page = await service.list({ sort: 'rating', page: 1, pageSize: 20 });
+
+    expect(page.items).toEqual([
+      { ...summary, ratingAverage: 7.1 },
+      { ...summary, id: 2 },
+    ]);
   });
 
   it('propose des résultats approchants quand aucun résultat ne contient tous les mots', async () => {
@@ -265,5 +301,45 @@ describe('WorkService.listFeaturedWorks et listTopRatedWorks', () => {
 
     expect(calls).toEqual([{ lang: undefined, minRatings: MIN_RATINGS_FOR_AVERAGE, limit: 12 }]);
     expect(result.items).toEqual([{ ...summary, ratingCount: 12, ratingAverage: 7.1 }]);
+  });
+});
+
+describe('WorkService.listPopularWorks', () => {
+  /** A repository that answers `monthCount` works over 30 days and 4 over all time. */
+  function popularRepository(monthCount: number) {
+    const calls: PopularCriteria[] = [];
+    const popular = (count: number): PopularWork[] =>
+      Array.from({ length: count }, (_, index) => ({ ...summary, additions: count - index }));
+    const service = createWorkService({
+      ...NO_REPOSITORY,
+      findPopularWorks: (criteria) => {
+        calls.push(criteria);
+        return Promise.resolve(popular(criteria.sinceDays === undefined ? 4 : monthCount));
+      },
+    });
+    return { service, calls };
+  }
+
+  it('classe sur 30 jours dès 3 œuvres ajoutées sur la période', async () => {
+    const { service, calls } = popularRepository(3);
+
+    const result = await service.listPopularWorks('en');
+
+    expect(result.isRecent).toBe(true);
+    expect(result.items).toHaveLength(3);
+    expect(calls).toEqual([{ lang: 'en', sinceDays: 30, limit: 12 }]);
+  });
+
+  it('se rabat sur tous les ajouts sous 3 œuvres sur 30 jours', async () => {
+    const { service, calls } = popularRepository(2);
+
+    const result = await service.listPopularWorks();
+
+    expect(result.isRecent).toBe(false);
+    expect(result.items).toHaveLength(4);
+    expect(calls).toEqual([
+      { lang: undefined, sinceDays: 30, limit: 12 },
+      { lang: undefined, limit: 12 },
+    ]);
   });
 });

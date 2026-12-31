@@ -40,15 +40,14 @@ test('accueil : logo et « Tout voir » ont une zone de 44 px', async ({ page })
   await page.goto('/')
   await waitForHydration(page)
   expect(await stolenZones(page, '.layout-top-bar .layout-logo')).toEqual([])
-  expect(await stolenZones(page, '.shelf__all')).toEqual([])
+  expect(await stolenZones(page, '.section-head__link')).toEqual([])
 })
 
-test('recherche : titres, « Filtres » et « + » ont une zone de 44 px', async ({ page }) => {
+test('recherche : « Filtres » et « + » ont une zone de 44 px', async ({ page }) => {
   await page.goto('/search?q=basalte')
   await waitForHydration(page)
-  expect(await stolenZones(page, '.result__link')).toEqual([])
   expect(await heightOf(page, '.search-page__filters-button')).toBeGreaterThanOrEqual(TOUCH)
-  expect(await heightOf(page, '.result__add')).toBeGreaterThanOrEqual(TOUCH)
+  expect(await stolenZones(page, '.work-card__add')).toEqual([])
 })
 
 test('administration : « ‹ Catalogue » a une zone de 44 px', async ({ context, page }) => {

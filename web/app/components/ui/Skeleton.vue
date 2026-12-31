@@ -52,9 +52,7 @@ const sizeStyle = computed(() => {
   &--cover {
     flex: none;
 
-    @include cover-frame;
-
-    box-shadow: none;
+    @include cover-frame($shadowed: false);
   }
 
   &--button {

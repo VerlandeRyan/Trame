@@ -34,11 +34,11 @@ describe('useToasts', () => {
   })
 
   it('ferme les annonces à « Réessayer » et garde les autres', () => {
-    const { toasts, show, dismissActionable } = useToasts()
+    const { toasts, show, dismissPageToasts } = useToasts()
     show({ tone: 'error', messageKey: 'a', action: { kind: 'retry', run: vi.fn() } })
     const plain = show({ tone: 'error', messageKey: 'b' })
 
-    dismissActionable()
+    dismissPageToasts()
 
     expect(toasts.value.map((each) => each.id)).toEqual([plain])
   })
@@ -60,11 +60,11 @@ describe('useToasts', () => {
   })
 
   it('ferme aussi une annonce à « Annuler » quand la page change, et garde une réussite simple', () => {
-    const { toasts, show, dismissActionable } = useToasts()
+    const { toasts, show, dismissPageToasts } = useToasts()
     show({ tone: 'success', messageKey: 'a', action: { kind: 'undo', run: vi.fn() } })
     const plain = show({ tone: 'success', messageKey: 'b' })
 
-    dismissActionable()
+    dismissPageToasts()
 
     expect(toasts.value.map((each) => each.id)).toEqual([plain])
   })

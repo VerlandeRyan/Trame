@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * State panel: empty list, no result, loading error, private profile. `tone="error"` announces
- * the panel as an alert. A single size, for every screen.
+ * the panel as an alert. A single size, for every screen. `headingLevel` is 1 when the panel is
+ * the whole page.
  */
 const props = withDefaults(
   defineProps<{
@@ -9,8 +10,9 @@ const props = withDefaults(
     text?: string
     tone?: 'empty' | 'error'
     icon?: string
+    headingLevel?: 1 | 2
   }>(),
-  { tone: 'empty', text: undefined, icon: undefined },
+  { tone: 'empty', text: undefined, icon: undefined, headingLevel: 2 },
 )
 
 const isError = computed(() => props.tone === 'error')
@@ -30,7 +32,7 @@ const iconName = computed(
       <span class="state-panel__badge">
         <Icon :name="iconName" size="28" aria-hidden="true" />
       </span>
-      <h2 class="state-panel__title">{{ title }}</h2>
+      <component :is="`h${headingLevel}`" class="state-panel__title">{{ title }}</component>
       <p v-if="text" class="state-panel__text">{{ text }}</p>
       <slot />
     </div>
@@ -42,7 +44,7 @@ const iconName = computed(
 .state-panel {
   display: grid;
   align-content: center;
-  border-radius: 22px;
+  border-radius: var(--radius-state);
 }
 
 .state-panel__body {
@@ -71,7 +73,7 @@ const iconName = computed(
 
 .state-panel__title {
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: var(--title-state);
   line-height: 1.05;
 }
 

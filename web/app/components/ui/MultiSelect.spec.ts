@@ -68,6 +68,115 @@ describe('UiMultiSelect', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([[['series', 'oneshot']], [['oneshot']]])
   })
 
+  it('écrit le nombre d’œuvres à côté d’une valeur qui en porte un', async () => {
+    const wrapper = await mountSuspended(MultiSelect, {
+      props: {
+        modelValue: [],
+        options: [{ value: 'bd', label: 'BD', count: 31 }],
+        label: 'Format',
+        emptyLabel: null,
+      },
+    })
+
+    expect(wrapper.get('.multi-select__option-count').text()).toBe('31')
+  })
+
+  it('cherche une valeur sans tenir compte des accents ni de la casse', async () => {
+    const wrapper = await mountSuspended(MultiSelect, {
+      props: {
+        modelValue: [],
+        options: OPTIONS,
+        label: 'Type',
+        emptyLabel: null,
+        searchLabel: 'Chercher un type',
+      },
+    })
+
+    await wrapper.get('input[type="search"]').setValue('SERIE')
+
+    expect(wrapper.findAll('.multi-select__option').map((option) => option.text())).toEqual([
+      'Série',
+    ])
+  })
+
+  it('dit ce que l’appelant donne quand la recherche ne trouve rien', async () => {
+    const wrapper = await mountSuspended(MultiSelect, {
+      props: {
+        modelValue: [],
+        options: OPTIONS,
+        label: 'Type',
+        emptyLabel: null,
+        searchLabel: 'Chercher un type',
+      },
+      slots: { empty: 'Aucun type' },
+    })
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+
+    await wrapper.get('input[type="search"]').setValue('zzz')
+
+    expect(wrapper.get('[role="status"]').text()).toBe('Aucun type')
+  })
+
+  it('ne filtre plus quand le champ de recherche disparaît', async () => {
+    const wrapper = await mountSuspended(MultiSelect, {
+      props: {
+        modelValue: [],
+        options: OPTIONS,
+        label: 'Type',
+        emptyLabel: null,
+        searchLabel: 'Chercher un type',
+      },
+    })
+    await wrapper.get('input[type="search"]').setValue('serie')
+
+    await wrapper.setProps({ searchLabel: undefined })
+
+    expect(wrapper.findAll('.multi-select__option')).toHaveLength(3)
+  })
+
+  it('ne laisse pas cocher une valeur désactivée', async () => {
+    const wrapper = await mountSuspended(MultiSelect, {
+      props: {
+        modelValue: [],
+        options: [
+          { value: 'series', label: 'Série' },
+          { value: 'oneshot', label: 'One-shot', disabled: true },
+        ],
+        label: 'Type',
+        emptyLabel: null,
+        triggerTestId: 'type',
+      },
+    })
+
+    expect(wrapper.get('[data-testid="type-oneshot"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="type-series"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('sans texte pour « rien », le bouton garde son nom et compte les choix', async () => {
+    const empty = await mountSuspended(MultiSelect, {
+      props: {
+        modelValue: [],
+        options: OPTIONS,
+        label: 'Type',
+        emptyLabel: null,
+        triggerTestId: 'type',
+      },
+    })
+    const chosen = await mountSuspended(MultiSelect, {
+      props: {
+        modelValue: ['series', 'oneshot'],
+        options: OPTIONS,
+        label: 'Type',
+        emptyLabel: null,
+        triggerTestId: 'type',
+      },
+    })
+
+    expect(empty.get('[data-testid="type"]').text()).toBe('Type')
+    expect(chosen.get('[data-testid="type"]').text()).toBe('Type2')
+    expect(empty.find('.multi-select__clear').exists()).toBe(false)
+  })
+
   it('efface tout, sauf quand il n’y a rien à effacer', async () => {
     const empty = await mountSelect()
     expect(empty.get('.multi-select__clear').attributes('disabled')).toBeDefined()

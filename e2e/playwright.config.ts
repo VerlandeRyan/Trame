@@ -35,6 +35,8 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
+    // Mouvement réduit : rien ne défile tout seul ; les tests d'animation le rétablissent.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   webServer: [
     {

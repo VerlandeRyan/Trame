@@ -3,6 +3,13 @@
 import { COVER_SIZES, type CoverSize } from '~/utils/cover'
 import type { LibraryStatus } from '~/utils/library'
 import type { ListUnit, ListView } from '~/utils/reading-list'
+import {
+  parseSearchQuery,
+  resetFilters,
+  SEARCH_SORTS,
+  setFilterValues,
+  toggleFilter,
+} from '~/utils/search'
 import { RETRY_HINT_KEY } from '~/utils/write-errors'
 
 definePageMeta({ middleware: 'component-gallery' })
@@ -14,18 +21,12 @@ const coverSizes = Object.keys(COVER_SIZES) as CoverSize[]
 
 const readingStatuses = ['reading', 'completed', 'plan_to_read', 'on_hold', 'dropped'] as const
 
-const sampleWorks = [
-  { id: 1, title: 'Œuvre fictive A', type: 'series' as const },
-  { id: 2, title: 'Œuvre fictive B', type: 'oneshot' as const },
-  { id: 3, title: 'Œuvre fictive C', type: 'anthology' as const },
-]
-
 const sampleSummary = {
   originalLanguage: 'fr',
   status: 'ongoing' as const,
   formats: ['manga'],
   coverPath: null,
-  mainAuthor: 'Autrice Inventée',
+  authors: ['Autrice Inventée'],
 }
 const sampleFeatured = [1, 2].map((id) => ({
   ...sampleSummary,
@@ -46,6 +47,25 @@ const sampleRated = [1, 2, 3].map((id) => ({
   ratingAverage: 9.1 - id / 10,
   ratingCount: 100 + id,
 }))
+const sampleReading = {
+  work: {
+    ...sampleSummary,
+    id: 1,
+    title: 'Œuvre fictive 1',
+    originalTitle: 'Œuvre fictive 1',
+    type: 'series' as const,
+    chapters: 48,
+    volumes: null,
+  },
+  entry: {
+    status: 'reading' as const,
+    chaptersRead: 12,
+    volumesRead: 0,
+    rating: null,
+    startedOn: null,
+    finishedOn: null,
+  },
+}
 const sampleGenres = [
   { code: 'manga', category: 'format' as const },
   { code: 'webtoon', category: 'format' as const },
@@ -77,11 +97,6 @@ function showSuccessToast() {
 /** Shows an information toast, as losing the connection would. */
 function showInfoToast() {
   showToast({ tone: 'info', messageKey: 'toast.offline' })
-}
-const authNotice = useAuthNotice()
-/** Shows the sign-in banner, as a sign-out would. */
-function showNotice() {
-  authNotice.value = { key: 'auth.signedOut', tone: 'success' }
 }
 const sampleHandle = ref('lecteur')
 const sampleNamesakeName = ref('Maison Éclair')
@@ -121,15 +136,32 @@ const unitOptions = computed(() => [
 const sampleStatus = ref<LibraryStatus>('reading')
 const sampleSort = ref('recent')
 const sortOptions = computed(() =>
-  (['relevance', 'recent', 'title'] as const).map((value) => ({
+  SEARCH_SORTS.map((value) => ({
     value,
     label: t(`search.sort.${value}`),
   })),
 )
 const sampleTypes = ref<string[]>(['series'])
 const typeOptions = computed(() =>
-  sampleWorks.map(({ type }) => ({ value: type, label: t(`workType.${type}`) })),
+  (['series', 'oneshot', 'anthology'] as const).map((type) => ({
+    value: type,
+    label: t(`workType.${type}`),
+  })),
 )
+const sampleFacets = {
+  format: [
+    { code: 'manga', count: 7 },
+    { code: 'webtoon', count: 3 },
+  ],
+  genre: [{ code: 'fantasy', count: 4 }],
+  status: [{ code: 'ongoing', count: 6 }],
+  originalLanguage: [{ code: 'fr', count: 9 }],
+  type: [
+    { code: 'series', count: 8 },
+    { code: 'oneshot', count: 2 },
+  ],
+}
+const sampleSearch = ref(parseSearchQuery({ type: 'series' }))
 const activeTab = ref('all')
 const tabs = computed(() => [
   { id: 'all', label: t('gallery.tabAll'), count: 53 },
@@ -171,6 +203,7 @@ const tabs = computed(() => [
         <UiButton variant="primary" disabled>{{ t('admin.save') }}</UiButton>
         <UiChip>{{ t('workType.series') }}</UiChip>
         <UiChip>{{ t('workType.oneshot') }}</UiChip>
+        <p data-testid="gallery-language-tag"><WorkLanguageTag language="en" />Hollow Tide</p>
         <LayoutThemeButton />
       </div>
     </section>
@@ -193,6 +226,19 @@ const tabs = computed(() => [
         />
       </div>
       <UiPagination :page="3" :pages="12" :link-for="() => '#'" />
+      <SearchFilterBar
+        :facets="sampleFacets"
+        :filters="sampleSearch.filters"
+        @change="(key, values) => (sampleSearch = setFilterValues(sampleSearch, key, values))"
+        @clear="sampleSearch = resetFilters(sampleSearch)"
+      />
+      <UiPanel>
+        <SearchFilters
+          :facets="sampleFacets"
+          :filters="sampleSearch.filters"
+          @toggle="(key, code) => (sampleSearch = toggleFilter(sampleSearch, key, code))"
+        />
+      </UiPanel>
     </section>
 
     <section class="gallery__section">
@@ -244,25 +290,36 @@ const tabs = computed(() => [
     </section>
 
     <section class="gallery__section">
-      <h2>{{ t('gallery.relatedWorks') }}</h2>
-      <UiRule />
-      <ul class="gallery__grid">
-        <li v-for="work in sampleWorks" :key="work.id">
-          <WorkCard :title="work.title" :type="work.type" />
-        </li>
-      </ul>
-    </section>
-
-    <section class="gallery__section">
       <h2>{{ t('gallery.home') }}</h2>
+      <HomeVisitorHero :cover-urls="[]" />
+      <HomeSectionHead
+        :title="t('home.recent.title')"
+        heading-id="gallery-section-head"
+        :link="{ to: '/search', label: t('home.seeAll') }"
+        :arrows="{
+          previous: t('home.row.previous', { section: t('home.recent.title') }),
+          next: t('home.row.next', { section: t('home.recent.title') }),
+        }"
+      />
       <HomeFeatured :works="sampleFeatured" />
       <HomeExplore :genres="sampleGenres" />
-      <HomeShelf
-        test-id="gallery-shelf"
+      <HomeRow
+        data-testid="gallery-row"
         :title="t('home.topRated.title')"
-        :works="sampleRated"
-        see-all-to="/search"
-      />
+        :link="{ to: '/search', label: t('home.seeAll') }"
+      >
+        <li v-for="(work, index) in sampleRated" :key="work.id">
+          <WorkCard
+            :work="work"
+            :popularity="index === 0 ? { rank: 1, additions: 12, isRecent: true } : undefined"
+            can-add
+          />
+        </li>
+      </HomeRow>
+      <HomeRow :title="t('home.continueReading.title')" kind="resume">
+        <li><HomeResumeCard :item="sampleReading" /></li>
+      </HomeRow>
+      <HomeMissingWork />
     </section>
 
     <section class="gallery__section" data-testid="gallery-auth">
@@ -299,11 +356,7 @@ const tabs = computed(() => [
         <UiButton variant="secondary" @click="showInfoToast">
           {{ t('gallery.showInfoToast') }}
         </UiButton>
-        <UiButton variant="secondary" @click="showNotice">
-          {{ t('gallery.showNotice') }}
-        </UiButton>
       </div>
-      <AuthNotice />
     </section>
 
     <section class="gallery__section" data-testid="gallery-namesakes">
@@ -319,13 +372,18 @@ const tabs = computed(() => [
 
     <section class="gallery__section" data-testid="gallery-skeletons">
       <h2>{{ t('gallery.skeletons') }}</h2>
-      <UiPanel><SearchResultSkeleton /></UiPanel>
+      <UiPanel><WorkCardSkeleton /></UiPanel>
       <UiPanel class="gallery__skeleton-rows"><ListRowSkeleton /></UiPanel>
       <div class="gallery__skeleton-grid">
         <ListGridItemSkeleton v-for="slot in 3" :key="slot" />
       </div>
       <AdminRowsSkeleton kind="people" />
-      <HomeBodySkeleton :featured-count="1" :recent-count="8" :top-rated-count="3" />
+      <HomeBodySkeleton
+        :featured-count="1"
+        :popular-count="6"
+        :recent-count="8"
+        :top-rated-count="3"
+      />
     </section>
 
     <UiStatePanel :title="t('gallery.emptyTitle')" :text="t('gallery.emptyText')" />
@@ -392,15 +450,6 @@ const tabs = computed(() => [
   min-height: 15rem;
 }
 
-.gallery__grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .gallery__skeleton-rows {
   @include list-table-columns;
 }
@@ -409,11 +458,5 @@ const tabs = computed(() => [
   @include list-grid-tracks;
 
   max-width: 480px;
-}
-
-@media (min-width: 768px) {
-  .gallery__grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
 }
 </style>

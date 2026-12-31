@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
  * Collapsible group of checkboxes of the mobile filter sheet. Deliberately distinct from
- * `search/FilterGroup` (facets, counts per value, search, "See the N others"): this one receives
- * ready-made options. The open/closed state belongs to the parent (`v-model:open`), for "Collapse all".
+ * `search/FilterGroup` (facets, counts per value, search): this one receives ready-made options. The open/closed state belongs to the parent (`v-model:open`), for "Collapse all".
  */
 const props = defineProps<{
   /** Name of the group, reused in the checkboxes' test ids. */
