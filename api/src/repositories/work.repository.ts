@@ -4,6 +4,7 @@ import {
   type Expression,
   type ExpressionBuilder,
   type RawBuilder,
+  type SelectQueryBuilder,
   type SqlBool,
 } from 'kysely';
 import {
@@ -28,12 +29,13 @@ import {
   visibleWorkSql,
   workSummaryColumns,
   type MatchMode,
+  type WorkSort,
 } from './work-sql.js';
 
-export type { MatchMode } from './work-sql.js';
+export type { MatchMode, WorkSort } from './work-sql.js';
 
-/** Search text, filters, language, sort and page of a catalogue search. */
-export interface WorkSearchCriteria {
+/** Search text and filters of the catalogue, shared by a search and its counts. */
+export interface WorkFacetCriteria {
   /** Text already trimmed and at least 2 characters long. */
   q?: string;
   /** `all` (default): every word must match; `any`: one is enough. */
@@ -47,19 +49,21 @@ export interface WorkSearchCriteria {
   genre?: string[];
   /** Original languages (ISO 639 codes, e.g. `ja`). */
   originalLanguage?: string[];
+}
+
+/** A catalogue search: what to find, in which language, order and page. */
+export interface WorkSearchCriteria extends WorkFacetCriteria {
   /** Application language: selects the displayed title (falls back to the original title). */
   lang?: string;
   /** List order; without `q`, `relevance` falls back to the title. */
   sort?: WorkSort;
+  /** Window of the `popular` sort, in days. */
+  popularSinceDays: number;
+  /** Ratings a work needs to be ranked by the `rating` sort. */
+  minRatings: number;
   limit: number;
   offset: number;
 }
-
-/** `relevance`: closeness to `q`; `title`: A→Z; `recent`: latest added first. */
-export type WorkSort = 'relevance' | 'title' | 'recent';
-
-/** Filters only: the counts ignore the page, the sort and the language. */
-export type WorkFacetCriteria = Omit<WorkSearchCriteria, 'lang' | 'sort' | 'limit' | 'offset'>;
 
 /** A work as shown on a list card. */
 export interface WorkSummary {
@@ -76,9 +80,16 @@ export interface WorkSummary {
   authors: string[];
 }
 
+/** A work of a search page; its raw ratings are only read by the `rating` sort. */
+export interface FoundWork extends WorkSummary {
+  /** `null` for a work under the number of ratings asked. */
+  ratingCount?: number | null;
+  ratingSum?: number | null;
+}
+
 /** One page of search results with the total number of matches. */
 export interface WorkSearchResult {
-  items: WorkSummary[];
+  items: FoundWork[];
   total: number;
 }
 
@@ -211,14 +222,72 @@ function preferredSynopsis(lang = ''): RawBuilder<string | null> {
   )`;
 }
 
-/** Additions to a reading list per work: over the last `sinceDays` days, or ever without it. */
+/** Start of a window of the last `days` days. */
+function daysAgo(days: number): RawBuilder<Date> {
+  return sql<Date>`now() - make_interval(days => ${days})`;
+}
+
+/**
+ * Additions to a reading list per work: ever (`total`) and over the last `sinceDays` days
+ * (`recent`, the same as `total` without it).
+ */
 function additionsPerWork(db: Db, sinceDays?: number) {
-  const perWork = db
+  const recent =
+    sinceDays === undefined
+      ? sql<number>`count(*)`
+      : sql<number>`count(*) FILTER (WHERE created_at >= ${daysAgo(sinceDays)})`;
+  return db
     .selectFrom('library_entry')
-    .select(['work_id', (eb) => eb.fn.countAll<number>().as('additions')])
+    .select(['work_id', recent.as('recent'), (eb) => eb.fn.countAll<number>().as('total')])
     .groupBy('work_id');
-  if (sinceDays === undefined) return perWork;
-  return perWork.where('created_at', '>=', sql<Date>`now() - make_interval(days => ${sinceDays})`);
+}
+
+/** Number and sum of the ratings of each work that has at least `minRatings` of them. */
+function ratingsPerWork(db: Db, minRatings: number) {
+  return db
+    .selectFrom('library_entry')
+    .select([
+      'work_id',
+      (eb) => eb.fn.count<number>('rating').as('ratingCount'),
+      sql<number>`SUM(rating)::bigint`.as('ratingSum'),
+    ])
+    .where('rating', 'is not', null)
+    .groupBy('work_id')
+    .having((eb) => eb.fn.count('rating'), '>=', minRatings);
+}
+
+/** Order keys of the most added works, on the `added` join; all descending. */
+const MOST_ADDED_ORDER = [
+  sql`COALESCE(added.recent, 0)`,
+  sql`COALESCE(added.total, 0)`,
+  sql`work.created_at`,
+];
+
+/** Order keys of the best rated works, on the `rated` join; all descending, unrated works last. */
+const BEST_RATED_ORDER = [
+  sql`COALESCE(rated."ratingSum"::numeric / rated."ratingCount", 0)`,
+  sql`COALESCE(rated."ratingCount", 0)`,
+];
+
+/** The keys a sort orders by before the title and the id, all descending. */
+function sortKeys(sort: WorkSort, q: string | undefined): RawBuilder<unknown>[] {
+  const keys: Record<WorkSort, RawBuilder<unknown>[]> = {
+    relevance:
+      q === undefined
+        ? []
+        : [sql`word_similarity(immutable_unaccent(${q}), immutable_unaccent(work.title))`],
+    recent: [sql`work.created_at`],
+    popular: MOST_ADDED_ORDER,
+    rating: BEST_RATED_ORDER,
+    title: [],
+  };
+  return keys[sort];
+}
+
+/** Orders a query by each key in turn, highest first. */
+function descendingBy(keys: RawBuilder<unknown>[]) {
+  return <DB, TB extends keyof DB, O>(query: SelectQueryBuilder<DB, TB, O>) =>
+    keys.reduce((ordered, key) => ordered.orderBy(key, 'desc'), query);
 }
 
 /** Visibility, filters and search of the criteria combined into one condition. */
@@ -245,19 +314,29 @@ export function createWorkRepository(db: Db): WorkRepository {
   return {
     async search(criteria) {
       const shownTitle = displayTitle('work', criteria.lang);
-      let listQuery = db
+      const sort = criteria.sort ?? 'relevance';
+      const listQuery = db
         .selectFrom('work')
         .select(workSummaryColumns(shownTitle))
-        .where(filters(criteria));
-      const sort = criteria.sort ?? 'relevance';
-      if (sort === 'recent') {
-        listQuery = listQuery.orderBy('work.created_at', 'desc');
-      } else if (sort === 'relevance' && criteria.q !== undefined) {
-        listQuery = listQuery.orderBy(
-          sql`word_similarity(immutable_unaccent(${criteria.q}), immutable_unaccent(work.title))`,
-          'desc',
-        );
-      }
+        .where(filters(criteria))
+        // The joins the order keys read.
+        .$if(sort === 'popular', (query) =>
+          query.leftJoin(
+            additionsPerWork(db, criteria.popularSinceDays).as('added'),
+            'added.work_id',
+            'work.id',
+          ),
+        )
+        .$if(sort === 'rating', (query) =>
+          query
+            .leftJoin(
+              ratingsPerWork(db, criteria.minRatings).as('rated'),
+              'rated.work_id',
+              'work.id',
+            )
+            .select(['rated.ratingCount', 'rated.ratingSum']),
+        )
+        .$call(descendingBy(sortKeys(sort, criteria.q)));
 
       const [items, count] = await Promise.all([
         listQuery
@@ -333,14 +412,19 @@ export function createWorkRepository(db: Db): WorkRepository {
       const shownTitle = displayTitle('work', lang);
       const rows = await db
         .selectFrom('work')
-        .leftJoin(additionsPerWork(db, sinceDays).as('recent'), 'recent.work_id', 'work.id')
+        .leftJoin(
+          // Only the window is read here, through the index on the date of the addition.
+          additionsPerWork(db, sinceDays).where('created_at', '>=', daysAgo(sinceDays)).as('added'),
+          'added.work_id',
+          'work.id',
+        )
         .select([
           ...workSummaryColumns(shownTitle),
           preferredSynopsis(lang).as('synopsis'),
-          sql<number>`COALESCE(recent.additions, 0)::int`.as('additions'),
+          sql<number>`COALESCE(added.recent, 0)::int`.as('additions'),
         ])
         .where(visibleWork)
-        .orderBy(sql`COALESCE(recent.additions, 0)`, 'desc')
+        .orderBy(sql`COALESCE(added.recent, 0)`, 'desc')
         .orderBy('work.created_at', 'desc')
         .orderBy(shownTitle)
         .orderBy('work.id')
@@ -354,13 +438,10 @@ export function createWorkRepository(db: Db): WorkRepository {
       return db
         .selectFrom('work')
         .innerJoin(additionsPerWork(db, sinceDays).as('added'), 'added.work_id', 'work.id')
-        .select([
-          ...workSummaryColumns(shownTitle),
-          sql<number>`added.additions::int`.as('additions'),
-        ])
+        .select([...workSummaryColumns(shownTitle), sql<number>`added.recent::int`.as('additions')])
         .where(visibleWork)
-        .orderBy('added.additions', 'desc')
-        .orderBy('work.created_at', 'desc')
+        .where('added.recent', '>', 0)
+        .$call(descendingBy(MOST_ADDED_ORDER))
         .orderBy(shownTitle)
         .orderBy('work.id')
         .limit(limit)
@@ -369,24 +450,12 @@ export function createWorkRepository(db: Db): WorkRepository {
 
     async findTopRatedWorks({ lang, minRatings, limit }) {
       const shownTitle = displayTitle('work', lang);
-      const rated = db
-        .selectFrom('library_entry')
-        .select([
-          'work_id',
-          (eb) => eb.fn.count<number>('rating').as('ratingCount'),
-          sql<number>`SUM(rating)::bigint`.as('ratingSum'),
-        ])
-        .where('rating', 'is not', null)
-        .groupBy('work_id')
-        .having((eb) => eb.fn.count('rating'), '>=', minRatings)
-        .as('rated');
       return db
         .selectFrom('work')
-        .innerJoin(rated, 'rated.work_id', 'work.id')
+        .innerJoin(ratingsPerWork(db, minRatings).as('rated'), 'rated.work_id', 'work.id')
         .select([...workSummaryColumns(shownTitle), 'rated.ratingCount', 'rated.ratingSum'])
         .where(visibleWork)
-        .orderBy(sql`rated."ratingSum"::numeric / rated."ratingCount"`, 'desc')
-        .orderBy('rated.ratingCount', 'desc')
+        .$call(descendingBy(BEST_RATED_ORDER))
         .orderBy(shownTitle)
         .orderBy('work.id')
         .limit(limit)

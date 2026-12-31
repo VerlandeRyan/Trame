@@ -24,7 +24,13 @@ import type { AuthStatus } from '../services/auth.service.js';
 import type { HealthStatus } from '../services/health.service.js';
 import type { LibraryPage } from '../services/library.service.js';
 import type { Profile } from '../services/profile.service.js';
-import type { FeaturedItem, TopRatedWork, WorkDetail, WorkPage } from '../services/work.service.js';
+import type {
+  FeaturedItem,
+  ListedWork,
+  TopRatedWork,
+  WorkDetail,
+  WorkPage,
+} from '../services/work.service.js';
 
 const workType = z.enum(WORK_TYPES);
 const workStatus = z.enum(WORK_STATUSES);
@@ -52,7 +58,16 @@ const workSummary = z.strictObject({
 
 /** A page of the catalogue list. */
 export const workPageSchema = z.strictObject({
-  items: z.array(workSummary),
+  items: z.array(
+    workSummary.extend({
+      ratingAverage: z
+        .number()
+        .optional()
+        .describe(
+          'Moyenne sur une décimale ; seulement avec `sort=rating`, à partir de 10 notes (RG-04).',
+        ),
+    }) satisfies z.ZodType<ListedWork>,
+  ),
   page: z.number().int(),
   pageSize: z.number().int(),
   total: z.number().int().describe('Nombre total d’œuvres correspondant à la recherche.'),

@@ -1245,6 +1245,8 @@ export interface components {
                 coverPath: string | null;
                 /** @description Noms des auteurs, du rôle principal au secondaire, une fois par personne. */
                 authors: string[];
+                /** @description Moyenne sur une décimale ; seulement avec `sort=rating`, à partir de 10 notes (RG-04). */
+                ratingAverage?: number;
             }[];
             page: number;
             pageSize: number;
@@ -1314,8 +1316,8 @@ export interface operations {
                 originalLanguage?: string;
                 /** @description Langue de l’application ; absente, titres et synopsis sont dans la langue originale. */
                 lang?: "fr" | "en";
-                /** @description Ordre : pertinence (titre sans `q`), titre A→Z, dernières ajoutées au catalogue. */
-                sort?: "relevance" | "title" | "recent";
+                /** @description Ordre : pertinence (titre sans `q`), dernières ajoutées au catalogue, plus ajoutées à une liste (30 jours puis total), mieux notées (moyenne à partir de 10 notes, les autres ensuite par titre), titre A→Z. */
+                sort?: "relevance" | "recent" | "popular" | "rating" | "title";
                 /** @description Numéro de page. */
                 page?: number;
                 /** @description Œuvres par page. */
@@ -4486,7 +4488,7 @@ type ReadonlyArray<T> = [
     unknown[]
 ] ? Readonly<Exclude<T, undefined>> : Readonly<Exclude<T, undefined>[]>;
 export const pathsApiV1WorksGetParametersQueryLangValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works"]["get"]["parameters"]["query"]["lang"]> = ["fr", "en"];
-export const pathsApiV1WorksGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works"]["get"]["parameters"]["query"]["sort"]> = ["relevance", "title", "recent"];
+export const pathsApiV1WorksGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works"]["get"]["parameters"]["query"]["sort"]> = ["relevance", "recent", "popular", "rating", "title"];
 export const pathsApiV1WorksFacetsGetParametersQueryMatchValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works/facets"]["get"]["parameters"]["query"]["match"]> = ["all", "any"];
 export const pathsApiV1WorksFeaturedGetParametersQueryLangValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works/featured"]["get"]["parameters"]["query"]["lang"]> = ["fr", "en"];
 export const pathsApiV1WorksPopularGetParametersQueryLangValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/works/popular"]["get"]["parameters"]["query"]["lang"]> = ["fr", "en"];

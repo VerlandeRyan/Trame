@@ -57,8 +57,10 @@
     "sortLabel": "Trier par",
     "sort": {
       "relevance": "Pertinence",
-      "title": "Titre (A → Z)",
-      "recent": "Ajoutées récemment"
+      "recent": "Ajoutées récemment",
+      "popular": "Les plus suivies",
+      "rating": "Les mieux notées",
+      "title": "Titre (A → Z)"
     },
     "collapseAll": "Tout replier",
     "expandAll": "Tout déplier",
@@ -453,7 +455,7 @@
     "searchPlaceholderShort": "Rechercher…",
     "sortLabel": "Trier par",
     "sort": {
-      "updated": "Dernière mise à jour",
+      "updated": "Mise à jour",
       "title": "Titre (A → Z)",
       "rating": "Note"
     },

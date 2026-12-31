@@ -152,14 +152,27 @@ describe("page d'accueil", () => {
     expect(wrapper.find('[data-testid="home-missing"]').exists()).toBe(true)
   })
 
-  it('range « Populaire en ce moment » avant les nouveautés, sans lien « Tout voir »', async () => {
+  it('mène de chaque rayon au catalogue trié de la même façon', async () => {
+    const wrapper = await mountSuspended(HomePage)
+
+    const links = ['home-popular', 'home-recent', 'home-top-rated'].map((id) => {
+      const link = wrapper.get(`[data-testid="${id}"] .section-head__link`)
+      return [link.text(), link.attributes('href'), link.attributes('aria-label')]
+    })
+    expect(links).toEqual([
+      ['Tout voir', '/search?sort=popular', 'Tout voir : Populaire en ce moment'],
+      ['Tout voir', '/search?sort=recent', 'Tout voir : Ajoutées au catalogue'],
+      ['Tout voir', '/search?sort=rating', 'Tout voir : Les mieux notées'],
+    ])
+  })
+
+  it('range « Populaire en ce moment » avant les nouveautés', async () => {
     const wrapper = await mountSuspended(HomePage)
 
     const popular = wrapper.get('[data-testid="home-popular"]')
     expect(popular.get('h2').text()).toBe('Populaire en ce moment')
     expect(popular.get('.work-card__rank').text()).toBe('1')
     expect(popular.get('.work-card__additions').text()).toBe('+7 ce mois-ci')
-    expect(popular.find('.section-head__link').exists()).toBe(false)
     const order = wrapper
       .findAll('[data-testid="home-popular"], [data-testid="home-recent"]')
       .map((row) => row.attributes('data-testid'))

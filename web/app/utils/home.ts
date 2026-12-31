@@ -32,6 +32,10 @@ export interface SectionArrows {
   previous: string
   next: string
   testId?: string
+  /** Nothing before what is shown: the previous arrow is greyed out. */
+  isAtStart?: boolean
+  /** Nothing after what is shown: the next arrow is greyed out. */
+  isAtEnd?: boolean
 }
 
 /** Every work of the three rows, in page order; a work in several rows comes several times. */

@@ -3,7 +3,13 @@
 import { COVER_SIZES, type CoverSize } from '~/utils/cover'
 import type { LibraryStatus } from '~/utils/library'
 import type { ListUnit, ListView } from '~/utils/reading-list'
-import { parseSearchQuery, resetFilters, setFilterValues, toggleFilter } from '~/utils/search'
+import {
+  parseSearchQuery,
+  resetFilters,
+  SEARCH_SORTS,
+  setFilterValues,
+  toggleFilter,
+} from '~/utils/search'
 import { RETRY_HINT_KEY } from '~/utils/write-errors'
 
 definePageMeta({ middleware: 'component-gallery' })
@@ -130,7 +136,7 @@ const unitOptions = computed(() => [
 const sampleStatus = ref<LibraryStatus>('reading')
 const sampleSort = ref('recent')
 const sortOptions = computed(() =>
-  (['relevance', 'recent', 'title'] as const).map((value) => ({
+  SEARCH_SORTS.map((value) => ({
     value,
     label: t(`search.sort.${value}`),
   })),

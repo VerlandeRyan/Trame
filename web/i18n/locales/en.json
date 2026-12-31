@@ -57,8 +57,10 @@
     "sortLabel": "Sort by",
     "sort": {
       "relevance": "Relevance",
-      "title": "Title (A → Z)",
-      "recent": "Recently added"
+      "recent": "Recently added",
+      "popular": "Most followed",
+      "rating": "Top rated",
+      "title": "Title (A → Z)"
     },
     "collapseAll": "Collapse all",
     "expandAll": "Expand all",

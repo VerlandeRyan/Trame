@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Titled row of the home page whose items scroll sideways: a swipe on touch screens, two arrows on
- * wide screens when the items do not all fit.
+ * wide screens, each greyed out when there is nothing left on its side.
  */
 import type { SectionLink } from '~/utils/home'
 
@@ -19,12 +19,16 @@ const { t } = useI18n()
 const headingId = `${useId()}-heading`
 const list = ref<HTMLElement | null>(null)
 /** `null` until the browser has measured the row. */
-const isScrollable = ref<boolean | null>(null)
+const isAtStart = ref<boolean | null>(null)
+const isAtEnd = ref(false)
 
-/** Whether the items overflow the row. */
+/** Whether the row is scrolled to its start, to its end, or both when the items all fit. */
 function measure() {
   const element = list.value
-  isScrollable.value = element !== null && element.scrollWidth > element.clientWidth
+  if (!element) return
+  // A scrolled position may stop a fraction of a pixel short of the end.
+  isAtStart.value = element.scrollLeft < 1
+  isAtEnd.value = element.scrollWidth - element.clientWidth - element.scrollLeft < 1
 }
 
 /** Scrolls towards the previous (-1) or next (1) items. */
@@ -48,18 +52,25 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
       :heading-id="headingId"
       :link="link"
       :arrows="
-        isScrollable
-          ? {
+        isAtStart === null
+          ? undefined
+          : {
               previous: t('home.row.previous', { section: title }),
               next: t('home.row.next', { section: title }),
+              isAtStart,
+              isAtEnd,
             }
-          : undefined
       "
-      :are-arrows-pending="isScrollable === null"
+      :are-arrows-pending="isAtStart === null"
       @previous="scroll(-1)"
       @next="scroll(1)"
     />
-    <ul ref="list" class="home-row__list" :class="{ 'home-row__list--resume': kind === 'resume' }">
+    <ul
+      ref="list"
+      class="home-row__list"
+      :class="{ 'home-row__list--resume': kind === 'resume' }"
+      @scroll.passive="measure"
+    >
       <slot />
     </ul>
   </section>

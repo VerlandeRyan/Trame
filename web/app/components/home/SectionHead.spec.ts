@@ -24,13 +24,24 @@ describe('HomeSectionHead', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
-  it('place les flèches avant le lien, qui reste au bord qu’il y en ait ou non', async () => {
+  it('grise la flèche qui ne mène nulle part, sans la retirer du clavier', async () => {
+    const wrapper = await mountHead({
+      arrows: { previous: 'Précédent', next: 'Suivant', isAtStart: true },
+    })
+
+    const [previous, next] = wrapper.findAll('button')
+    expect(previous!.attributes('aria-disabled')).toBe('true')
+    expect(previous!.attributes('disabled')).toBeUndefined()
+    expect(next!.attributes('aria-disabled')).toBeUndefined()
+  })
+
+  it('place le lien avant les flèches, qui sont au bord', async () => {
     const wrapper = await mountHead({
       link: { to: '/search', label: 'Tout voir', name: 'Tout voir : Ajoutées' },
       arrows: { previous: 'Précédent', next: 'Suivant' },
     })
 
-    expect(wrapper.element.lastElementChild!.tagName).toBe('A')
+    expect(wrapper.element.lastElementChild!.className).toBe('section-head__arrows')
   })
 
   it('montre le lien de la section avec son nom complet', async () => {

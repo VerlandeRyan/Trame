@@ -11,7 +11,7 @@ import { authorLine, coverUrl, workSlug } from '~/utils/work'
 
 const props = withDefaults(
   defineProps<{
-    work: WorkSummary & { ratingAverage?: number }
+    work: WorkSummary
     canAdd?: boolean
     /** Place and additions, for a work of the popular row. */
     popularity?: Popularity

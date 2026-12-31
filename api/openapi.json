@@ -123,14 +123,16 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "Ordre : pertinence (titre sans `q`), titre A→Z, dernières ajoutées au catalogue.",
+            "description": "Ordre : pertinence (titre sans `q`), dernières ajoutées au catalogue, plus ajoutées à une liste (30 jours puis total), mieux notées (moyenne à partir de 10 notes, les autres ensuite par titre), titre A→Z.",
             "schema": {
               "default": "relevance",
               "type": "string",
               "enum": [
                 "relevance",
-                "title",
-                "recent"
+                "recent",
+                "popular",
+                "rating",
+                "title"
               ]
             }
           },
@@ -7637,6 +7639,10 @@
                     "type": "string"
                   },
                   "description": "Noms des auteurs, du rôle principal au secondaire, une fois par personne."
+                },
+                "ratingAverage": {
+                  "description": "Moyenne sur une décimale ; seulement avec `sort=rating`, à partir de 10 notes (RG-04).",
+                  "type": "number"
                 }
               },
               "required": [

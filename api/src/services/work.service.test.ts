@@ -125,6 +125,39 @@ describe('WorkService.list et facets', () => {
     expect(page).toEqual({ items: [], page: 3, pageSize: 10, total: 0, approximate: false });
   });
 
+  it('donne au dépôt la fenêtre des ajouts et le seuil de notes des tris', async () => {
+    const { calls, service } = recordingRepository();
+
+    await service.list({ sort: 'popular', page: 1, pageSize: 20 });
+
+    expect(calls.search).toMatchObject({
+      sort: 'popular',
+      popularSinceDays: 30,
+      minRatings: MIN_RATINGS_FOR_AVERAGE,
+    });
+  });
+
+  it('fait la moyenne des œuvres classées par note, les autres n’en ont pas', async () => {
+    const service = createWorkService({
+      ...NO_REPOSITORY,
+      search: () =>
+        Promise.resolve({
+          items: [
+            { ...summary, ratingCount: 12, ratingSum: 85 },
+            { ...summary, id: 2, ratingCount: null, ratingSum: null },
+          ],
+          total: 2,
+        }),
+    });
+
+    const page = await service.list({ sort: 'rating', page: 1, pageSize: 20 });
+
+    expect(page.items).toEqual([
+      { ...summary, ratingAverage: 7.1 },
+      { ...summary, id: 2 },
+    ]);
+  });
+
   it('propose des résultats approchants quand aucun résultat ne contient tous les mots', async () => {
     const searches: (string | undefined)[] = [];
     const service = createWorkService({

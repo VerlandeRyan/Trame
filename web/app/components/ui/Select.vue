@@ -133,11 +133,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="select"
-    :class="{ 'select--boxed': boxed, 'select--labelled': prefixText }"
-  >
+  <div ref="root" class="select" :class="{ 'select--boxed': boxed }">
     <span v-if="prefixText" class="select__prefix" aria-hidden="true">{{ prefixText }}</span>
     <button
       ref="trigger"
@@ -248,15 +244,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
     }
   }
 
-  // On mobile, a framed sort shrinks to 'Sort by ▾': the value is still read, not displayed.
+  // On mobile, a framed choice shows its value alone: the button's name still says what it is.
   @media (max-width: 767px) {
-    &.select--labelled .select__value {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+    .select__prefix {
+      display: none;
     }
   }
 

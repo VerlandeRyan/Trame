@@ -1,6 +1,7 @@
 /** Input schemas of the public catalogue routes. */
 import { z } from 'zod';
 import { WORK_STATUSES, WORK_TYPES } from '../domain/catalogue-enums.js';
+import { WORK_SORTS } from '../repositories/work-sql.js';
 import type { ListWorksInput, WorkFilterInput } from '../services/work.service.js';
 import { commaSeparatedList, genreCode, lang, MULTI_VALUE, pageQuery } from './common.js';
 
@@ -34,8 +35,10 @@ const filtersQuery = z.object({
 export const listWorksQuery = filtersQuery.extend({
   lang: lang.optional(),
   sort: z
-    .enum(['relevance', 'title', 'recent'])
-    .describe('Ordre : pertinence (titre sans `q`), titre A→Z, dernières ajoutées au catalogue.')
+    .enum(WORK_SORTS)
+    .describe(
+      'Ordre : pertinence (titre sans `q`), dernières ajoutées au catalogue, plus ajoutées à une liste (30 jours puis total), mieux notées (moyenne à partir de 10 notes, les autres ensuite par titre), titre A→Z.',
+    )
     .default('relevance'),
   ...pageQuery('Œuvres'),
 }) satisfies z.ZodType<ListWorksInput>;

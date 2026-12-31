@@ -171,12 +171,32 @@ test('au bureau, les flèches d’un rayon qui déborde le font défiler', async
   await waitForHydration(page)
   const row = page.getByTestId('home-recent')
   const offset = () => row.locator('ul').evaluate((list) => list.scrollLeft)
+  // « Tout voir » précède les flèches.
+  const seeAll = (await row.getByRole('link', { name: /Tout voir/ }).boundingBox())!
+  const previous = row.getByRole('button', { name: 'Précédent : Ajoutées au catalogue' })
+  expect(seeAll.x + seeAll.width).toBeLessThan((await previous.boundingBox())!.x)
 
-  await row.getByRole('button', { name: 'Suivant : Ajoutées au catalogue' }).click()
+  // Au début du rayon, rien avant : « Précédent » est grisée.
+  const next = row.getByRole('button', { name: 'Suivant : Ajoutées au catalogue' })
+  await expect(previous).toBeDisabled()
+  await next.click()
   await expect.poll(offset).toBeGreaterThan(0)
+  await expect(previous).toBeEnabled()
 
-  await row.getByRole('button', { name: 'Précédent : Ajoutées au catalogue' }).click()
+  await previous.click()
   await expect.poll(offset).toBe(0)
+
+  // Au bout, « Suivant » l'est à son tour, et garde le focus du clavier.
+  await next.focus()
+  await row.locator('ul').evaluate((list) => (list.scrollLeft = list.scrollWidth))
+  await expect(next).toBeDisabled()
+  await expect(next).toBeFocused()
+
+  // Trois œuvres tiennent dans la rangée : flèches grisées, et « Tout voir » au même endroit.
+  const short = page.getByTestId('home-top-rated')
+  await expect(short.getByRole('button', { name: 'Suivant : Les mieux notées' })).toBeDisabled()
+  const shortSeeAll = (await short.getByRole('link', { name: /Tout voir/ }).boundingBox())!
+  expect(shortSeeAll.x).toBeCloseTo(seeAll.x, 0)
 })
 
 test('« À la une » : les œuvres populaires de la semaine, avec précédent et suivant', async ({
@@ -526,19 +546,49 @@ test('« Populaire en ce moment » : les plus ajoutées depuis 30 jours, avec le
   await expect(shelf.getByText('Étoile Vagabonde', { exact: true })).toHaveCount(0)
 })
 
-test('« Ajoutées au catalogue » mène à la recherche triée, Explorer à la recherche filtrée', async ({
-  page,
-}) => {
+for (const { rayon, row, sort, label, first } of [
+  {
+    rayon: 'Ajoutées au catalogue',
+    row: 'home-recent',
+    sort: 'recent',
+    label: 'Ajoutées récemment',
+    // Les autres specs créent des œuvres : n'importe quel titre.
+    first: /\S/,
+  },
+  {
+    rayon: 'Populaire',
+    row: 'home-popular',
+    sort: 'popular',
+    label: 'Les plus suivies',
+    first: 'Marée creuse',
+  },
+  {
+    rayon: 'Les mieux notées',
+    row: 'home-top-rated',
+    sort: 'rating',
+    label: 'Les mieux notées',
+    first: 'Étoile Vagabonde',
+  },
+]) {
+  test(`« Tout voir » du rayon « ${rayon} » mène au catalogue trié « ${label} »`, async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await waitForHydration(page)
+
+    await page
+      .getByTestId(row)
+      .getByRole('link', { name: /Tout voir/ })
+      .click()
+
+    await expect(page).toHaveURL(new RegExp(`/search\\?sort=${sort}$`))
+    await expect(page.getByTestId('search-sort')).toHaveText(label)
+    await expect(page.getByTestId('search-result').locator('h3').first()).toContainText(first)
+  })
+}
+
+test('Explorer mène à la recherche filtrée', async ({ page }) => {
   // Explorer : bloc de la galerie `/components` (voir plus haut).
-  await page.goto('/')
-  await waitForHydration(page)
-
-  await page
-    .getByTestId('home-recent')
-    .getByRole('link', { name: /Tout voir/ })
-    .click()
-  await expect(page).toHaveURL(/\/search\?sort=recent$/)
-
   await page.goto('/components')
   await waitForHydration(page)
   await page.getByTestId('explore-format-manga').click()

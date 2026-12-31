@@ -101,6 +101,8 @@ test('liste les œuvres, compte chapitres et tomes séparément, filtre, cherche
   await page.getByTestId('list-search').fill('')
   await expect(rows(page)).toHaveCount(3)
 
+  // Libellé court : le bouton le montre aussi au mobile, à côté du champ de recherche.
+  await expect(page.getByTestId('list-sort')).toHaveText('Mise à jour')
   await page.getByTestId('list-sort').click()
   await page.getByRole('option', { name: 'Titre (A → Z)' }).click()
   await expect(page).toHaveURL(/sort=title/)

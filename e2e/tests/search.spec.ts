@@ -188,6 +188,50 @@ test.describe('page de résultats', () => {
     await expect(titles).toHaveCount(3)
   })
 
+  test('au mobile, le bouton de tri montre le tri choisi à la place de « Trier par »', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto('/search?sort=recent&type=series')
+    await waitForHydration(page)
+
+    const sort = page.getByTestId('search-sort')
+    await expect(sort).toHaveText('Ajoutées récemment')
+    // Une valeur masquée pour l'œil garde une boîte d'un pixel : on mesure sa largeur.
+    const value = await sort.locator('.select__value').boundingBox()
+    expect(value!.width).toBeGreaterThan(100)
+    await expect(page.locator('.search-page__sort .select__prefix')).toBeHidden()
+    // Le nom le plus long tient à côté de « Filtres » sur l'écran le plus étroit.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0)
+  })
+
+  test('la moyenne n’apparaît qu’avec le tri « Les mieux notées », les œuvres notées en tête', async ({
+    page,
+  }) => {
+    await page.goto('/search?sort=rating')
+    await waitForHydration(page)
+    const results = page.getByTestId('search-result')
+    const scores = results.locator('.work-card__score')
+
+    await expect(results.nth(0)).toContainText('Étoile Vagabonde')
+    await expect(results.nth(1)).toContainText('Basalte – Le Recueil des Braises')
+    await expect(results.nth(2)).toContainText('Marée creuse')
+    // Les seules œuvres de démo à 10 notes.
+    await expect(scores).toHaveText([/9,0\/10/, /8,0\/10/, /7,0\/10/])
+
+    await page.getByTestId('search-sort').click()
+    await page.getByRole('option', { name: 'Les plus suivies' }).click()
+
+    await expect(page).toHaveURL(/sort=popular/)
+    // Hollow Tide (12 ajouts) garde la tête quoi que fassent les autres specs.
+    await expect(results.nth(0)).toContainText('Marée creuse')
+    await expect(scores).toHaveCount(0)
+  })
+
   test('le menu d’un filtre n’a pas la bordure par défaut du navigateur', async ({ page }) => {
     await page.goto('/search?q=basalte')
     await waitForHydration(page)

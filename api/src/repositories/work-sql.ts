@@ -12,6 +12,13 @@ import { searchTerms } from '../search-terms.js';
 /** `all`: every search word must match; `any`: one is enough. */
 export type MatchMode = 'all' | 'any';
 
+/**
+ * `relevance`: closeness to `q`; `recent`: latest added first; `popular`: most added to a list;
+ * `rating`: best average first; `title`: A→Z.
+ */
+export const WORK_SORTS = ['relevance', 'recent', 'popular', 'rating', 'title'] as const;
+export type WorkSort = (typeof WORK_SORTS)[number];
+
 /** Works the public can see: neither archived nor draft. Every public query on works goes through here. */
 export function visibleWork(eb: ExpressionBuilder<Database, 'work'>): Expression<SqlBool> {
   return eb.and([eb('work.deleted_at', 'is', null), eb('work.published_at', 'is not', null)]);

@@ -74,7 +74,12 @@ describe('page de résultats', () => {
     const labels = wrapper
       .findAll('.search-page__toolbar [role="option"]')
       .map((option) => option.text())
-    expect(labels).toEqual(['Titre (A → Z)', 'Ajoutées récemment'])
+    expect(labels).toEqual([
+      'Ajoutées récemment',
+      'Les plus suivies',
+      'Les mieux notées',
+      'Titre (A → Z)',
+    ])
   })
 
   it('a pour titre « Catalogue », sans décompte du catalogue entier', async () => {
@@ -252,7 +257,7 @@ describe('page de résultats', () => {
     await vi.waitFor(() => expect(wrapper.find('.search-page__query-chip').exists()).toBe(false))
   })
 
-  it('propose les trois tris, envoie le choix à la liste et revient à la page 1', async () => {
+  it('propose les tris, envoie le choix à la liste et revient à la page 1', async () => {
     const wrapper = await mountSuspended(SearchPage, { route: '/search?q=tit&page=3&sort=title' })
 
     const trigger = wrapper.get('[data-testid="search-sort"]')
@@ -261,8 +266,10 @@ describe('page de résultats', () => {
     const menu = wrapper.get('.search-page__toolbar [role="listbox"]')
     expect(menu.findAll('[role="option"]').map((option) => option.text())).toEqual([
       'Pertinence',
-      'Titre (A → Z)',
       'Ajoutées récemment',
+      'Les plus suivies',
+      'Les mieux notées',
+      'Titre (A → Z)',
     ])
     expect(requests).toContainEqual({
       path: '/works',

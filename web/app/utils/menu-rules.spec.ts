@@ -87,10 +87,11 @@ describe("survol des lignes des menus d'actions", () => {
 // Garde-fou de #200 : le tri encadré a une seule forme au mobile, portée par `UiSelect` ; aucune page
 // ne masque ou ne réaffiche sa valeur de son côté.
 describe('tri encadré au mobile', () => {
-  it('masque la valeur sous 768 px dans UiSelect boxed', () => {
+  it('sous 768 px, masque le préfixe et laisse voir la valeur dans UiSelect boxed', () => {
     const boxed = ruleBody(readSource('components/ui/Select.vue'), 'select--boxed')
     expect(boxed).toContain('@media (max-width: 767px)')
-    expect(boxed).toContain('.select__value')
+    expect(boxed).toContain('.select__prefix')
+    expect(boxed).not.toContain('.select__value')
   })
 
   it('ouvre le menu au clic sur toute la surface du cadre', () => {

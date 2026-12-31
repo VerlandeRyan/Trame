@@ -11,6 +11,7 @@ import { AppError } from '../errors.js';
 import { searchTerms } from '../search-terms.js';
 import type {
   FeaturedWork,
+  FoundWork,
   MatchMode,
   HomeRatedWork,
   PopularWork,
@@ -41,9 +42,15 @@ export interface ListWorksInput extends WorkFilterInput {
   pageSize: number;
 }
 
+/** A work of the catalogue list. */
+export interface ListedWork extends WorkSummary {
+  /** Average to one decimal, only when sorted by rating and from `MIN_RATINGS_FOR_AVERAGE`. */
+  ratingAverage?: number;
+}
+
 /** A page of the catalogue list. */
 export interface WorkPage {
-  items: WorkSummary[];
+  items: ListedWork[];
   page: number;
   pageSize: number;
   total: number;
@@ -118,6 +125,16 @@ export interface WorkService {
   get(id: number, lang?: string): Promise<WorkDetail>;
 }
 
+/** Average of the ratings, to one decimal. */
+const averageRating = (sum: number, count: number): number => Math.round((sum / count) * 10) / 10;
+
+/** A found work as listed: its raw ratings, if any, become the average. */
+function toListedWork({ ratingSum, ratingCount, ...work }: FoundWork): ListedWork {
+  return ratingSum && ratingCount
+    ? { ...work, ratingAverage: averageRating(ratingSum, ratingCount) }
+    : work;
+}
+
 /** Display rank of a credit role (0 = first). */
 const roleRank = (role: CreditRole): number => CREDIT_ROLE_RANK[role];
 
@@ -168,6 +185,8 @@ export function createWorkService(repository: WorkRepository): WorkService {
         ...normalizeFilters(filters),
         lang,
         sort,
+        popularSinceDays: POPULAR_WINDOW_DAYS,
+        minRatings: MIN_RATINGS_FOR_AVERAGE,
         limit: pageSize,
         offset: (page - 1) * pageSize,
       };
@@ -178,7 +197,8 @@ export function createWorkService(repository: WorkRepository): WorkService {
         result = await repository.search({ ...criteria, match: 'any' });
         approximate = result.total > 0;
       }
-      return { items: result.items, page, pageSize, total: result.total, approximate };
+      const items = result.items.map(toListedWork);
+      return { items, page, pageSize, total: result.total, approximate };
     },
 
     facets(input) {
@@ -219,7 +239,7 @@ export function createWorkService(repository: WorkRepository): WorkService {
       return {
         items: rated.map(({ ratingSum, ...work }) => ({
           ...work,
-          ratingAverage: Math.round((ratingSum / work.ratingCount) * 10) / 10,
+          ratingAverage: averageRating(ratingSum, work.ratingCount),
         })),
       };
     },
@@ -230,7 +250,7 @@ export function createWorkService(repository: WorkRepository): WorkService {
       const { ratingSum, personLinks, ...rest } = record;
       const ratingAverage =
         record.ratingCount >= MIN_RATINGS_FOR_AVERAGE
-          ? Math.round((ratingSum / record.ratingCount) * 10) / 10
+          ? averageRating(ratingSum, record.ratingCount)
           : null;
       return { ...rest, credits: groupCredits(record.credits, personLinks), ratingAverage };
     },

@@ -28,11 +28,31 @@ describe('HomeRow', () => {
     expect(wrapper.findAll('ul > .item')).toHaveLength(1)
   })
 
-  it('n’a ni lien ni flèches quand rien ne les demande', async () => {
+  it('grise ses flèches, sans lien, quand tout tient dans la rangée', async () => {
     const wrapper = await mountRow()
 
     expect(wrapper.find('a').exists()).toBe(false)
-    expect(wrapper.find('button').exists()).toBe(false)
+    const buttons = wrapper.findAll('button')
+    expect(buttons).toHaveLength(2)
+    expect(buttons.map((button) => button.attributes('aria-disabled'))).toEqual(['true', 'true'])
+  })
+
+  it('grise la flèche du côté où il n’y a plus rien à voir', async () => {
+    const wrapper = await mountRow()
+    const list = await makeScrollable(wrapper)
+    const greyed = () =>
+      wrapper.findAll('button').map((button) => button.attributes('aria-disabled') === 'true')
+    const scrollTo = async (left: number) => {
+      Object.defineProperty(list, 'scrollLeft', { value: left, configurable: true })
+      await wrapper.get('ul').trigger('scroll')
+    }
+
+    expect(greyed()).toEqual([true, false])
+    await scrollTo(300)
+    expect(greyed()).toEqual([false, false])
+    // La position atteinte peut s'arrêter à une fraction de pixel du bout.
+    await scrollTo(599.5)
+    expect(greyed()).toEqual([false, true])
   })
 
   it('montre le lien de la section avec son nom complet', async () => {

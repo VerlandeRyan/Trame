@@ -10,7 +10,7 @@ import {
   type RatedWork,
 } from '~/utils/home'
 import { countEntriesOfAllStatuses, type ListedEntry, type ListPage } from '~/utils/reading-list'
-import type { WorkPage } from '~/utils/search'
+import type { SearchSort, WorkPage } from '~/utils/search'
 import { coverUrl } from '~/utils/work'
 
 /**
@@ -137,31 +137,32 @@ const popularCards = ({ items, isRecent }: PopularList): RowCard[] =>
     popularity: { rank: index + 1, additions: work.additions, isRecent },
   }))
 
+/** A row of covers, with « Tout voir » to the catalogue sorted the same way. */
+function coverRow(testId: string, title: string, sort: SearchSort, cards: RowCard[]) {
+  const link = {
+    to: { path: localePath('/search'), query: { sort } },
+    label: t('home.seeAll'),
+    name: t('home.seeAllOf', { section: title }),
+  }
+  return { testId, title, cards, link }
+}
+
 /** The rows of covers, those without any work left out. */
 const rows = computed(() =>
   [
-    {
-      testId: 'home-popular',
-      title: t(data.value?.popular.isRecent ? 'home.popular.titleRecent' : 'home.popular.title'),
-      cards: data.value ? popularCards(data.value.popular) : [],
-      link: undefined,
-    },
-    {
-      testId: 'home-recent',
-      title: t('home.recent.title'),
-      cards: plainCards(data.value?.recent ?? []),
-      link: {
-        to: { path: localePath('/search'), query: { sort: 'recent' } },
-        label: t('home.seeAll'),
-        name: t('home.seeAllOf', { section: t('home.recent.title') }),
-      },
-    },
-    {
-      testId: 'home-top-rated',
-      title: t('home.topRated.title'),
-      cards: plainCards(data.value?.topRated ?? []),
-      link: undefined,
-    },
+    coverRow(
+      'home-popular',
+      t(data.value?.popular.isRecent ? 'home.popular.titleRecent' : 'home.popular.title'),
+      'popular',
+      data.value ? popularCards(data.value.popular) : [],
+    ),
+    coverRow('home-recent', t('home.recent.title'), 'recent', plainCards(data.value?.recent ?? [])),
+    coverRow(
+      'home-top-rated',
+      t('home.topRated.title'),
+      'rating',
+      plainCards(data.value?.topRated ?? []),
+    ),
   ].filter((row) => row.cards.length > 0),
 )
 

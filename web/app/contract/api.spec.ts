@@ -3,7 +3,7 @@ import { ERROR_CODES, LIBRARY_STATUSES, LIST_SORTS, SEARCH_SORTS } from './api'
 
 describe('valeurs du contrat lues par le front', () => {
   it('expose les tris de la recherche et de la liste de lecture', () => {
-    expect(SEARCH_SORTS).toEqual(['relevance', 'title', 'recent'])
+    expect(SEARCH_SORTS).toEqual(['relevance', 'recent', 'popular', 'rating', 'title'])
     expect(LIST_SORTS).toEqual(['updated', 'title', 'rating'])
   })
 

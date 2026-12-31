@@ -21,12 +21,22 @@ defineEmits<{ previous: []; next: [] }>()
 <template>
   <div class="section-head">
     <h2 :id="headingId" class="section-head__title">{{ title }}</h2>
+    <NuxtLink
+      v-if="link"
+      :to="link.to"
+      class="section-head__link"
+      :aria-label="link.name"
+      :data-testid="link.testId"
+    >
+      {{ link.label }}
+    </NuxtLink>
     <div v-if="arrows" class="section-head__arrows">
       <button
         type="button"
         class="section-head__arrow"
         :aria-label="arrows.previous"
         :data-testid="arrows.testId && `${arrows.testId}-prev`"
+        :aria-disabled="arrows.isAtStart || undefined"
         @click="$emit('previous')"
       >
         <Icon name="tabler:chevron-left" size="18" aria-hidden="true" />
@@ -36,6 +46,7 @@ defineEmits<{ previous: []; next: [] }>()
         class="section-head__arrow"
         :aria-label="arrows.next"
         :data-testid="arrows.testId && `${arrows.testId}-next`"
+        :aria-disabled="arrows.isAtEnd || undefined"
         @click="$emit('next')"
       >
         <Icon name="tabler:chevron-right" size="18" aria-hidden="true" />
@@ -49,16 +60,6 @@ defineEmits<{ previous: []; next: [] }>()
       <span class="section-head__arrow" />
       <span class="section-head__arrow" />
     </div>
-    <!-- After the arrows: at the edge whether or not there are any. -->
-    <NuxtLink
-      v-if="link"
-      :to="link.to"
-      class="section-head__link"
-      :aria-label="link.name"
-      :data-testid="link.testId"
-    >
-      {{ link.label }}
-    </NuxtLink>
   </div>
 </template>
 
@@ -127,5 +128,11 @@ defineEmits<{ previous: []; next: [] }>()
   cursor: pointer;
 
   @include hover-background(var(--sunk));
+
+  // `aria-disabled`, not `disabled`: the arrow keeps the keyboard focus when a row reaches its end.
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 </style>
